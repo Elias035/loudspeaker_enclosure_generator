@@ -1,0 +1,83 @@
+import type { Box, Project } from '../core/types';
+import { driverPositions, basketDia } from '../core/layout';
+
+interface Props {
+  project: Project;
+  box: Box;
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Front view of the baffle plus a side section showing driver depth. */
+export function BafflePreview({ project: p, box }: Props) {
+  const { ext } = box;
+  const t = p.material.panel;
+  const tb = p.material.baffle;
+  const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h);
+
+  const maxH = 380;
+  const scale = Math.min(maxH / ext.h, 420 / (ext.w + ext.d + 60));
+  const pad = 36;
+  const gap = 50; // between front and side views, in mm (drawing units)
+  const vbW = ext.w + gap + ext.d + 2 * pad;
+  const vbH = ext.h + 2 * pad;
+  const sx = pad + ext.w + gap; // side-view origin
+  const fontSize = 11 / scale;
+
+  return (
+    <svg
+      className="baffle"
+      width={vbW * scale}
+      height={vbH * scale}
+      viewBox={`${-pad} ${-pad} ${vbW} ${vbH}`}
+      role="img"
+      aria-label="Baffle front view and side section"
+      style={{ fontSize }}
+    >
+      {/* Front view */}
+      <rect x={0} y={0} width={ext.w} height={ext.h} className="panel" />
+      <rect x={t} y={t} width={ext.w - 2 * t} height={ext.h - 2 * t} className="inner" />
+      {pos.map(({ driver, x, y }) => (
+        <g key={driver.id}>
+          <circle cx={x} cy={y} r={driver.flangeDia / 2} className="flange" />
+          <circle cx={x} cy={y} r={driver.cutoutDia / 2} className="cutout" />
+          <line x1={x - 6} y1={y} x2={x + 6} y2={y} className="centre" />
+          <line x1={x} y1={y - 6} x2={x} y2={y + 6} className="centre" />
+          <text x={ext.w + 4} y={y + fontSize / 3} className="dim">
+            {r1(y)}
+          </text>
+        </g>
+      ))}
+      <text x={ext.w / 2} y={-8} textAnchor="middle" className="dim">
+        W {r1(ext.w)}
+      </text>
+      <text x={-8} y={ext.h / 2} textAnchor="middle" className="dim" transform={`rotate(-90 ${-8} ${ext.h / 2})`}>
+        H {r1(ext.h)}
+      </text>
+      <text x={ext.w / 2} y={ext.h + fontSize * 1.4} textAnchor="middle" className="muted-text">
+        front (centres from top)
+      </text>
+
+      {/* Side section: baffle on the left, back on the right */}
+      <g transform={`translate(${sx - pad} 0)`}>
+        <rect x={0} y={0} width={ext.d} height={ext.h} className="panel" />
+        <rect x={tb} y={t} width={ext.d - tb - t} height={ext.h - 2 * t} className="inner" />
+        {pos.map(({ driver, y }) => {
+          const b = basketDia(driver);
+          return (
+            <g key={driver.id}>
+              <rect x={-2} y={y - driver.flangeDia / 2} width={2} height={driver.flangeDia} className="flange" />
+              <rect x={0} y={y - b / 2} width={driver.mountDepth} height={b} className="driverbody" />
+            </g>
+          );
+        })}
+        <text x={ext.d / 2} y={-8} textAnchor="middle" className="dim">
+          D {r1(ext.d)}
+        </text>
+        <text x={ext.d / 2} y={ext.h + fontSize * 1.4} textAnchor="middle" className="muted-text">
+          side
+        </text>
+      </g>
+    </svg>
+  );
+}

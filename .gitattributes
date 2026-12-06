@@ -1,0 +1,12 @@
+# Normalize line endings to LF in the repo; check out natively per platform
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+package-lock.json linguist-generated=true -diff
