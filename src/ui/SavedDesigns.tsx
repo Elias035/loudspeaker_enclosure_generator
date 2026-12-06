@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { SavedDesign } from './storage';
-import { internalLitres } from '../core/solver';
 
 interface Props {
   saved: SavedDesign[];
@@ -9,6 +8,22 @@ interface Props {
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
+
+interface CompareRow {
+  label: string;
+  unit: string;
+  value: (d: SavedDesign) => string | number;
+  /** Leave the row out when every design has the same value. */
+  hideIfSame?: boolean;
+}
+
+const COMPARE_ROWS: CompareRow[] = [
+  { label: 'Footprint', unit: 'cm²', value: (d) => r1((d.box.ext.w * d.box.ext.d) / 100) },
+  { label: 'Baffle area', unit: 'cm²', value: (d) => r1((d.box.ext.w * d.box.ext.h) / 100) },
+  { label: 'Net volume', unit: 'L', value: (d) => d.project.netVolumeL },
+  { label: 'Panel / baffle', unit: 'mm', value: (d) => `${d.project.material.panel} / ${d.project.material.baffle}` },
+  { label: 'Drivers', unit: '', value: (d) => d.project.drivers.map((x) => x.name).join(', '), hideIfSame: true },
+];
 
 export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
   const [compare, setCompare] = useState<Set<string>>(new Set());
@@ -30,10 +45,11 @@ export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
         <table className="saved">
           <thead>
             <tr>
-              <th title="Compare">⇄</th>
+              <th title="Tick to compare">⇄</th>
               <th>Name</th>
-              <th>Ext W×H×D (mm)</th>
-              <th>Net</th>
+              <th className="right">W × H × D</th>
+              <th className="right gapl">Net</th>
+              <th></th>
               <th></th>
             </tr>
           </thead>
@@ -47,7 +63,8 @@ export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
                 <td className="numcell">
                   {r1(d.box.ext.w)} × {r1(d.box.ext.h)} × {r1(d.box.ext.d)}
                 </td>
-                <td className="numcell">{d.project.netVolumeL} L</td>
+                <td className="numcell gapl">{d.project.netVolumeL}</td>
+                <td className="unit">L</td>
                 <td className="nowrap">
                   <button onClick={() => onLoad(d)} title="Restore this design's inputs and dimensions">
                     Load
@@ -71,35 +88,30 @@ export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
                 <tr>
                   <th></th>
                   {chosen.map((d) => (
-                    <th key={d.id}>{d.name}</th>
+                    <th key={d.id} className="right">
+                      {d.name}
+                    </th>
                   ))}
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
-                {(
-                  [
-                    ['Ext W', (d) => r1(d.box.ext.w)],
-                    ['Ext H', (d) => r1(d.box.ext.h)],
-                    ['Ext D', (d) => r1(d.box.ext.d)],
-                    ['Int W×H×D', (d) => `${r1(d.box.int.w)}×${r1(d.box.int.h)}×${r1(d.box.int.d)}`],
-                    ['Footprint (cm²)', (d) => r1((d.box.ext.w * d.box.ext.d) / 100)],
-                    ['Baffle area (cm²)', (d) => r1((d.box.ext.w * d.box.ext.h) / 100)],
-                    ['External vol. (L)', (d) => ((d.box.ext.w * d.box.ext.h * d.box.ext.d) / 1e6).toFixed(1)],
-                    ['Internal vol. (L)', (d) => internalLitres(d.box.int).toFixed(2)],
-                    ['Net (L)', (d) => d.project.netVolumeL],
-                    ['Panel / baffle', (d) => `${d.project.material.panel} / ${d.project.material.baffle}`],
-                    ['Drivers', (d) => d.project.drivers.map((x) => x.name).join(', ')],
-                  ] as [string, (d: SavedDesign) => string | number][]
-                ).map(([label, f]) => (
-                  <tr key={label}>
-                    <td>{label}</td>
-                    {chosen.map((d) => (
-                      <td key={d.id} className="numcell">
-                        {f(d)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {COMPARE_ROWS.map(({ label, unit, value, hideIfSame }) => {
+                  const vals = chosen.map((d) => String(value(d)));
+                  const same = vals.every((v) => v === vals[0]);
+                  if (same && hideIfSame) return null;
+                  return (
+                    <tr key={label} className={same ? 'same' : ''}>
+                      <td>{label}</td>
+                      {vals.map((v, k) => (
+                        <td key={chosen[k].id} className="numcell">
+                          {v}
+                        </td>
+                      ))}
+                      <td className="unit">{unit}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

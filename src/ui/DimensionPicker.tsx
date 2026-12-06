@@ -26,7 +26,6 @@ function rampColor(t: number): string {
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const LETTER: Record<DimKey, string> = { w: 'W', h: 'H', d: 'D' };
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 
 const M = { l: 44, r: 10, t: 10, b: 34 };
@@ -81,6 +80,7 @@ export function DimensionPicker({ project, onProjectChange, result, selected, on
           unit="mm"
           onChange={(v) => v !== undefined && v >= 1 && onProjectChange({ ...project, step: v })}
         />
+        {result.points.length > 0 && <Legend result={result} />}
       </div>
 
       <div className="constraints">
@@ -123,6 +123,21 @@ export function DimensionPicker({ project, onProjectChange, result, selected, on
         })}
       </div>
     </section>
+  );
+}
+
+/** Colour scale for the solved dimension, shown under the map. */
+function Legend({ result }: { result: FeasibleResult }) {
+  const s = result.solvedDim;
+  const vals = result.points.map((p) => p.ext[s]);
+  return (
+    <span className="legend" title={`${cap(DIM_NAMES[s])} (external, mm)`}>
+      <span className="muted small">{cap(DIM_NAMES[s])}</span>
+      <span className="small">{r1(Math.min(...vals))}</span>
+      <span className="ramp" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
+      <span className="small">{r1(Math.max(...vals))}</span>
+      <span className="unit">mm</span>
+    </span>
   );
 }
 
@@ -180,8 +195,10 @@ function Pad({ result, selected, onSelect }: PadProps) {
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const rect = svgRef.current!.getBoundingClientRect();
-    const fi = (e.clientX - rect.left - M.l) / cw - 0.5;
-    const fj = (M.t + PAD_H - (e.clientY - rect.top)) / ch - 0.5;
+    // The SVG scales to the container width; map screen pixels back to drawing units.
+    const k = (M.l + PAD_W + M.r) / rect.width;
+    const fi = ((e.clientX - rect.left) * k - M.l) / cw - 0.5;
+    const fj = (M.t + PAD_H - (e.clientY - rect.top) * k) / ch - 0.5;
     const pt = nearest(fi, fj);
     if (!selected || pt.ext[a] !== selected.ext[a] || pt.ext[b] !== selected.ext[b]) onSelect(pt);
   };
@@ -213,26 +230,10 @@ function Pad({ result, selected, onSelect }: PadProps) {
 
   return (
     <div className="pad" ref={wrapRef}>
-      <div className="readout">
-        {selected ? (
-          <span>
-            {LETTER[a]} <b>{r1(selected.ext[a])}</b> × {LETTER[b]} <b>{r1(selected.ext[b])}</b> → {LETTER[s]}{' '}
-            <b>{r1(selected.ext[s])}</b> mm
-          </span>
-        ) : (
-          <span className="muted">Click or drag in the map to pick a size</span>
-        )}
-        <span className="legend">
-          <span className="muted small">{LETTER[s]}</span>
-          <span className="small">{r1(lo)}</span>
-          <span className="ramp" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
-          <span className="small">{r1(hi)}</span>
-        </span>
-      </div>
       <svg
         ref={svgRef}
-        width={M.l + PAD_W + M.r}
-        height={M.t + PAD_H + M.b}
+        viewBox={`0 0 ${M.l + PAD_W + M.r} ${M.t + PAD_H + M.b}`}
+        width="100%"
         tabIndex={0}
         role="slider"
         aria-label={`${DIM_NAMES[a]} and ${DIM_NAMES[b]}`}
@@ -283,7 +284,8 @@ function Pad({ result, selected, onSelect }: PadProps) {
             <line className="shadow" x1={pxX(sel.i)} x2={pxX(sel.i)} y1={M.t} y2={M.t + PAD_H} />
             <line x1={M.l} x2={M.l + PAD_W} y1={pxY(sel.j)} y2={pxY(sel.j)} />
             <line x1={pxX(sel.i)} x2={pxX(sel.i)} y1={M.t} y2={M.t + PAD_H} />
-            <circle cx={pxX(sel.i)} cy={pxY(sel.j)} r={6} fill={RAMP[0]} />
+            <circle className="halo" cx={pxX(sel.i)} cy={pxY(sel.j)} r={8} />
+            <circle cx={pxX(sel.i)} cy={pxY(sel.j)} r={6} fill="#061a3a" />
           </g>
         )}
       </svg>

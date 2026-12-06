@@ -3,7 +3,7 @@ import type { Project } from './types';
 /** Sealed 2-way: generic 1" dome tweeter over a generic 6.5" woofer, 12 L net, 18 mm MDF. */
 export function sampleProject(): Project {
   return {
-    name: 'Sealed 2-way (sample)',
+    name: '',
     netVolumeL: 12,
     drivers: [
       { id: 'tw', name: '1" tweeter', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },

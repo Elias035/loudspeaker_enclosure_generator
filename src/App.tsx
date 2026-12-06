@@ -77,9 +77,10 @@ export function App() {
       <header>
         <h1>Enclosure Generator</h1>
         <label className="projectlabel">
-          Project name:
+          Name (for export):
           <input
             className="projectname"
+            placeholder="empty"
             value={project.name}
             onChange={(e) => setProject({ ...project, name: e.target.value })}
           />

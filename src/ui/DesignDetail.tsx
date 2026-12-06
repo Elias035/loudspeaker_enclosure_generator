@@ -25,6 +25,13 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
   const vb = volumeBreakdown(project);
   const box = result?.box;
 
+  const canSave = !!box && !!result && result.violations.length === 0;
+  const save = () => {
+    if (!canSave || !box) return;
+    onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
+    setName('');
+  };
+
   return (
     <section className="card">
       <div className="row saverow">
@@ -33,15 +40,12 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           placeholder="Design name"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
         />
         <button
-          disabled={!box || !result || result.violations.length > 0}
+          disabled={!canSave}
           title={result && result.violations.length > 0 ? 'Only feasible designs can be saved' : ''}
-          onClick={() => {
-            if (!box) return;
-            onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
-            setName('');
-          }}
+          onClick={save}
         >
           Save design
         </button>

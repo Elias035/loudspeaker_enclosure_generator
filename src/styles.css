@@ -115,8 +115,6 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 .pad .axis { font-size: 11px; fill: var(--ink-2); }
 .pad .handle line { stroke: #ffffff; stroke-opacity: 0.55; stroke-width: 1; }
 .pad .handle circle { fill: rgba(25, 25, 25, 0.35); stroke: #ffffff; stroke-width: 2.5; }
-.readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; min-height: 20px; }
-.readout b { font-variant-numeric: tabular-nums; }
 .legend { display: inline-flex; align-items: center; gap: 6px; }
 .legend .ramp { width: 100px; height: 10px; border-radius: 2px; }
 
@@ -180,3 +178,12 @@ details.cardfold[open] > summary { margin-bottom: 8px; }
 td.center { text-align: center; }
 svg.baffle .leader { stroke: var(--ink-2); stroke-dasharray: 2 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 svg.baffle .ordinate line { stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+.steprow .legend { margin-left: auto; padding-right: 10px; }
+.pad .handle circle.halo { fill: none; stroke: #000; stroke-opacity: 0.55; stroke-width: 2; }
+
+/* Saved designs + compare */
+table.saved th.right, table.compare th.right { text-align: right; }
+table.saved .gapl { padding-left: 22px; }
+table.saved td.unit, table.compare td.unit { color: var(--ink-2); font-size: 13px; padding-left: 2px; width: 1%; white-space: nowrap; }
+table.compare tr.same td { color: #6e6e6e; }
