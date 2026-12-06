@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
-import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
+import { loadState, newId, normalizeProject, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
 import { DriverList } from './ui/DriverList';
-import { FeasibleSet } from './ui/FeasibleSet';
+import { DimensionPicker } from './ui/DimensionPicker';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 
@@ -13,6 +13,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 
 export function App() {
   const [state, setState] = useState<AppState>(loadState);
+  const fileRef = useRef<HTMLInputElement>(null);
   // Start with the first feasible combination selected so the design panel isn't empty.
   const [initial] = useState(() => {
     const r = feasibleSet(state.project);
@@ -48,7 +49,7 @@ export function App() {
   };
 
   const load = (d: SavedDesign) => {
-    setState((s) => ({ ...s, project: d.project }));
+    setState((s) => ({ ...s, project: normalizeProject(d.project) }));
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
   };
@@ -75,24 +76,47 @@ export function App() {
     <div className="app">
       <header>
         <h1>Enclosure Generator</h1>
-        <input
-          className="projectname"
-          value={project.name}
-          onChange={(e) => setProject({ ...project, name: e.target.value })}
-          aria-label="Project name"
-        />
-        <span className="muted">Sealed box · vertical driver stack · all sizes in mm</span>
-        <button
-          className="right"
-          onClick={() => {
-            if (confirm('Replace the current inputs with the sample project? Saved designs are kept.')) {
-              setProject(sampleProject());
-              setFixed({});
-            }
-          }}
-        >
-          Load sample
-        </button>
+        <label className="projectlabel">
+          Project name:
+          <input
+            className="projectname"
+            value={project.name}
+            onChange={(e) => setProject({ ...project, name: e.target.value })}
+          />
+        </label>
+        <span className="right row tight">
+          <button onClick={exportJson} title="Download the whole project, including saved designs, as a JSON file">
+            Export JSON
+          </button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            title="Open a project JSON file. Replaces the current inputs and saved designs."
+          >
+            Import JSON
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importJson(f);
+              e.target.value = '';
+            }}
+          />
+          <button
+            title="Replace the current inputs with the example 2-way project. Saved designs are kept."
+            onClick={() => {
+              if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
+                setProject(sampleProject());
+                setFixed({});
+              }
+            }}
+          >
+            Reset to example
+          </button>
+        </span>
       </header>
       <main>
         <div className="col inputs">
@@ -100,7 +124,13 @@ export function App() {
           <ProjectForm project={project} onChange={setProject} />
         </div>
         <div className="col">
-          <FeasibleSet result={result} material={project.material} selected={exact?.box ?? null} onSelect={select} />
+          <DimensionPicker
+            project={project}
+            onProjectChange={setProject}
+            result={result}
+            selected={exact?.box ?? null}
+            onSelect={select}
+          />
         </div>
         <div className="col">
           <DesignDetail
@@ -118,8 +148,6 @@ export function App() {
             saved={saved}
             onLoad={load}
             onDelete={(id) => setState((s) => ({ ...s, saved: s.saved.filter((d) => d.id !== id) }))}
-            onExport={exportJson}
-            onImport={importJson}
           />
         </div>
       </main>

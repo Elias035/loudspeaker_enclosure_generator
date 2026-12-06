@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { SavedDesign } from './storage';
 import { internalLitres } from '../core/solver';
 
@@ -6,15 +6,12 @@ interface Props {
   saved: SavedDesign[];
   onLoad: (d: SavedDesign) => void;
   onDelete: (id: string) => void;
-  onExport: () => void;
-  onImport: (file: File) => void;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-export function SavedDesigns({ saved, onLoad, onDelete, onExport, onImport }: Props) {
+export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
   const [compare, setCompare] = useState<Set<string>>(new Set());
-  const fileRef = useRef<HTMLInputElement>(null);
   const toggle = (id: string) =>
     setCompare((s) => {
       const n = new Set(s);
@@ -28,7 +25,7 @@ export function SavedDesigns({ saved, onLoad, onDelete, onExport, onImport }: Pr
     <section className="card">
       <h2>Saved designs</h2>
       {saved.length === 0 ? (
-        <p className="muted">None yet. Select a feasible combination and save it.</p>
+        <p className="muted">None yet. Pick a size and press Save design.</p>
       ) : (
         <table className="saved">
           <thead>
@@ -110,21 +107,6 @@ export function SavedDesigns({ saved, onLoad, onDelete, onExport, onImport }: Pr
       )}
       {saved.length > 0 && chosen.length < 2 && <p className="muted small">Tick two or more designs to compare.</p>}
 
-      <div className="row">
-        <button onClick={onExport}>Export JSON</button>
-        <button onClick={() => fileRef.current?.click()}>Import JSON</button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) onImport(f);
-            e.target.value = '';
-          }}
-        />
-      </div>
     </section>
   );
 }

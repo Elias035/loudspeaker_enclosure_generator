@@ -18,7 +18,7 @@ export function BafflePreview({ project: p, box }: Props) {
   const maxH = 380;
   const scale = Math.min(maxH / ext.h, 420 / (ext.w + ext.d + 60));
   const pad = 36;
-  const gap = 50; // between front and side views, in mm (drawing units)
+  const gap = 70; // between front and side views, in mm (drawing units)
   const vbW = ext.w + gap + ext.d + 2 * pad;
   const vbH = ext.h + 2 * pad;
   const sx = pad + ext.w + gap; // side-view origin
@@ -43,7 +43,8 @@ export function BafflePreview({ project: p, box }: Props) {
           <circle cx={x} cy={y} r={driver.cutoutDia / 2} className="cutout" />
           <line x1={x - 6} y1={y} x2={x + 6} y2={y} className="centre" />
           <line x1={x} y1={y - 6} x2={x} y2={y + 6} className="centre" />
-          <text x={ext.w + 4} y={y + fontSize / 3} className="dim">
+          <line x1={x + driver.flangeDia / 2} y1={y} x2={ext.w + 3} y2={y} className="leader" />
+          <text x={ext.w + 16} y={y + fontSize / 3} className="dim">
             {r1(y)}
           </text>
         </g>
@@ -54,9 +55,16 @@ export function BafflePreview({ project: p, box }: Props) {
       <text x={-8} y={ext.h / 2} textAnchor="middle" className="dim" transform={`rotate(-90 ${-8} ${ext.h / 2})`}>
         H {r1(ext.h)}
       </text>
-      <text x={ext.w / 2} y={ext.h + fontSize * 1.4} textAnchor="middle" className="muted-text">
-        front (centres from top)
-      </text>
+      {pos.length > 0 && (
+        <g className="ordinate">
+          <title>Driver centre distances from the top edge</title>
+          <line x1={ext.w + 8} y1={0} x2={ext.w + 8} y2={pos[pos.length - 1].y} />
+          <line x1={ext.w + 3} y1={0} x2={ext.w + 13} y2={0} />
+          {pos.map(({ driver, y }) => (
+            <line key={driver.id} x1={ext.w + 3} y1={y} x2={ext.w + 13} y2={y} />
+          ))}
+        </g>
+      )}
 
       {/* Side section: baffle on the left, back on the right */}
       <g transform={`translate(${sx - pad} 0)`}>
@@ -73,9 +81,6 @@ export function BafflePreview({ project: p, box }: Props) {
         })}
         <text x={ext.d / 2} y={-8} textAnchor="middle" className="dim">
           D {r1(ext.d)}
-        </text>
-        <text x={ext.d / 2} y={ext.h + fontSize * 1.4} textAnchor="middle" className="muted-text">
-          side
         </text>
       </g>
     </svg>

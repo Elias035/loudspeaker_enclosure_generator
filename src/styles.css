@@ -77,28 +77,61 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .drivers td:first-child input.name { min-width: 70px; }
 .drivers td.nowrap button { padding: 2px 6px; }
 .driverwrap { overflow-x: auto; }
-.ranges td.muted { font-size: 12px; }
-.constraints td { padding: 2px 4px; }
 
 .diagnosis { border: 1px solid #6b2a24; background: #2a1412; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
 .diagnosis ul { margin: 4px 0 0; padding-left: 18px; }
 
 .tablewrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
-.points thead th { position: sticky; top: 0; background: var(--surface); }
-.points tbody tr { cursor: pointer; }
-.points tbody tr:hover { background: #202a36; }
-.points tbody tr.selected, .points tbody tr.selected:hover { background: #1d3a5e; }
-.points td.muted { font-size: 12px; }
-th.sortable { cursor: pointer; user-select: none; }
 
-.heatmap svg { display: block; }
-.heatmap .tick { font-size: 10px; fill: var(--ink-2); }
-.heatmap .axis { font-size: 11px; fill: var(--ink-2); }
-.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 6px; min-height: 18px; }
-.legend .ramp { width: 120px; height: 10px; border-radius: 2px; }
+/* Top bar */
+.projectlabel { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.row.tight { margin-top: 0; }
+
+/* Collapsible sections */
+details.collapsible { margin-top: 10px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+details.collapsible > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px;
+  font-size: 13px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em;
+}
+details.collapsible > summary::-webkit-details-marker { display: none; }
+details.collapsible > summary::before { content: '▸'; display: inline-block; width: 10px; transition: transform 0.15s; }
+details.collapsible[open] > summary::before { transform: rotate(90deg); }
+details.collapsible > summary:hover { color: var(--ink); }
+details.collapsible[open] > summary { margin-bottom: 6px; }
+.summary-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; color: #7a7a7a; }
+
+/* Dimensions card */
+.constraints {
+  display: grid; grid-template-columns: auto auto auto auto 1fr; gap: 4px 8px; align-items: center;
+}
+.constraints label { padding-right: 6px; }
+
+.pad { margin-top: 14px; }
+.pad svg { display: block; cursor: crosshair; touch-action: none; user-select: none; }
+.pad svg:focus { outline: none; }
+.pad svg:focus-visible .pad-bg { stroke: var(--accent); }
+.pad .pad-bg { fill: var(--page); stroke: var(--line); }
+.pad .tick { font-size: 10px; fill: var(--ink-2); }
+.pad .axis { font-size: 11px; fill: var(--ink-2); }
+.pad .handle line { stroke: #ffffff; stroke-opacity: 0.55; stroke-width: 1; }
+.pad .handle circle { fill: rgba(25, 25, 25, 0.35); stroke: #ffffff; stroke-width: 2.5; }
+.readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; min-height: 20px; }
+.readout b { font-variant-numeric: tabular-nums; }
+.legend { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ramp { width: 100px; height: 10px; border-radius: 2px; }
+
+/* Design card */
+.saverow { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 
 .volume tr.total td { font-weight: 600; border-top: 1px solid var(--ink-2); }
-.exact td { padding: 2px 6px; }
+table.exact { table-layout: fixed; }
+table.exact th:nth-child(1) { width: auto; }
+table.exact th:nth-child(2), table.exact th:nth-child(3) { width: 96px; }
+table.exact th:nth-child(4) { width: 84px; }
+.exact td, .exact th { padding: 3px 8px; }
+.exact .right { text-align: right; }
+.exact .center { text-align: center; }
+.exact .solved { display: inline-block; width: 72px; padding: 2px 5px; text-align: right; font-variant-numeric: tabular-nums; }
 
 svg.baffle { display: block; margin: 4px 0; }
 svg.baffle .panel { fill: #4a3c2a; stroke: #b49c78; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -109,3 +142,41 @@ svg.baffle .driverbody { fill: #338ced; fill-opacity: 0.3; stroke: #6aabf1; stro
 svg.baffle .centre { stroke: #efefef; stroke-width: 1; vector-effect: non-scaling-stroke; }
 svg.baffle .dim { fill: var(--ink); }
 svg.baffle .muted-text { fill: var(--ink-2); }
+
+/* Units after values */
+.withunit { display: inline-flex; align-items: center; gap: 6px; }
+.unit { color: var(--ink-2); font-size: 13px; }
+
+/* Label | value | unit rows that line up across sections */
+.form3 { display: grid; grid-template-columns: 1fr 84px 84px; gap: 4px 8px; align-items: center; }
+.form3 .val { display: flex; justify-content: flex-end; }
+.form3 .val input.num { width: 100% !important; }
+.form3 .val select { width: 100%; }
+.form3 .unit select { width: 100%; }
+
+/* Collapsible card (title only when closed) */
+details.cardfold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.cardfold > summary::-webkit-details-marker { display: none; }
+details.cardfold > summary::before { content: '▸'; color: var(--ink-2); transition: transform 0.15s; }
+details.cardfold[open] > summary::before { transform: rotate(90deg); }
+details.cardfold > summary h2 { margin: 0; }
+details.cardfold[open] > summary { margin-bottom: 8px; }
+
+/* Dimensions card */
+.steprow {
+  display: flex; align-items: center; gap: 14px; margin-top: 12px;
+}
+.constraints {
+  grid-template-columns: auto auto auto auto; justify-content: start;
+  margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft);
+  align-items: start; row-gap: 8px;
+}
+.constraints > label, .constraints > .dash { padding-top: 3px; }
+.mincell { display: flex; flex-direction: column; gap: 1px; }
+.mincell .small { font-size: 11px; }
+.pad { width: 100%; }
+.pad .handle line.shadow { stroke: #000; stroke-opacity: 0.45; stroke-width: 3; }
+
+td.center { text-align: center; }
+svg.baffle .leader { stroke: var(--ink-2); stroke-dasharray: 2 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg.baffle .ordinate line { stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }

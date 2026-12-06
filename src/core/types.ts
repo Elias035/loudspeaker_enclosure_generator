@@ -94,6 +94,8 @@ export interface Violation {
   /** Value (internal mm) that violates the limit. */
   value: number;
   limit: number;
+  /** Short source of the limit. */
+  label: string;
   reason: string;
 }
 

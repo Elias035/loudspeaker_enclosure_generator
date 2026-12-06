@@ -10,10 +10,12 @@ interface Props {
   width?: number;
   title?: string;
   placeholder?: string;
+  /** Unit shown after the field, e.g. 'mm'. */
+  unit?: string;
 }
 
 /** Number input that keeps its own text while typing and only reports valid numbers. */
-export function NumField({ value, onChange, optional, step, min, width = 72, title, placeholder }: Props) {
+export function NumField({ value, onChange, optional, step, min, width = 72, title, placeholder, unit }: Props) {
   const [text, setText] = useState(value === undefined ? '' : String(value));
 
   useEffect(() => {
@@ -23,7 +25,7 @@ export function NumField({ value, onChange, optional, step, min, width = 72, tit
 
   const invalid = text.trim() === '' ? !optional : !Number.isFinite(Number(text));
 
-  return (
+  const input = (
     <input
       type="number"
       className={invalid ? 'num invalid' : 'num'}
@@ -43,5 +45,13 @@ export function NumField({ value, onChange, optional, step, min, width = 72, tit
         }
       }}
     />
+  );
+  return unit ? (
+    <span className="withunit">
+      {input}
+      <span className="unit">{unit}</span>
+    </span>
+  ) : (
+    input
   );
 }

@@ -34,8 +34,10 @@ export function DriverList({ drivers, onChange }: Props) {
     onChange([...drivers, { id: newId(), name: `Driver ${drivers.length + 1}`, cutoutDia: 145, flangeDia: 166, mountDepth: 78 }]);
 
   return (
-    <section className="card">
-      <h2>Drivers (top → bottom)</h2>
+    <details className="card cardfold" open>
+      <summary>
+        <h2>Drivers</h2>
+      </summary>
       <div className="driverwrap">
       <table className="drivers">
         <thead>
@@ -85,6 +87,6 @@ export function DriverList({ drivers, onChange }: Props) {
       </table>
       </div>
       <button onClick={add}>+ Add driver</button>
-    </section>
+    </details>
   );
 }

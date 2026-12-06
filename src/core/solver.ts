@@ -8,6 +8,7 @@ export const VOLUME_TOLERANCE = 0.005;
 
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function boxFromInt(p: Project, int: Dims): Box {
   const m = p.material;
@@ -25,9 +26,9 @@ export function checkRanges(ranges: Ranges, int: Dims): Violation[] {
     const r = ranges[dim];
     const v = int[dim];
     const eps = 1e-6;
-    if (v < r.min.value - eps) out.push({ dim, kind: 'min', value: v, limit: r.min.value, reason: r.min.reason });
+    if (v < r.min.value - eps) out.push({ dim, kind: 'min', value: v, limit: r.min.value, label: r.min.label, reason: r.min.reason });
     if (r.max && v > r.max.value + eps)
-      out.push({ dim, kind: 'max', value: v, limit: r.max.value, reason: r.max.reason });
+      out.push({ dim, kind: 'max', value: v, limit: r.max.value, label: r.max.label, reason: r.max.reason });
   }
   return out;
 }
@@ -80,14 +81,15 @@ export function feasibleSet(p: Project): FeasibleResult {
   const grossL = volumeBreakdown(p).gross;
   const V = grossL * MM3_PER_L;
   const base = { ranges, grossL, truncated: false };
+  const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [];
   for (const dim of DIMS) {
     const r = ranges[dim];
     if (r.max && r.max.value < r.min.value) {
       diagnosis.push(
-        `Conflicting ${DIM_NAMES[dim]}: needs at least ${fmt(r.min.value)} mm internal (${r.min.reason}), ` +
-          `but at most ${fmt(r.max.value)} mm is allowed (${r.max.reason}).`,
+        `${cap(DIM_NAMES[dim])}: needs ≥ ${ext(dim, r.min.value)} (${r.min.label}), ` +
+          `but max is ${ext(dim, r.max.value)} (${r.max.label}).`,
       );
     }
   }
@@ -107,8 +109,7 @@ export function feasibleSet(p: Project): FeasibleResult {
       solvedDim,
       gridDims: [a, b],
       diagnosis: [
-        `All three dimensions are fixed: the box encloses ${got.toFixed(2)} L internally, ` +
-          `but ${grossL.toFixed(2)} L is needed. Free up one dimension.`,
+        `All three dimensions fixed: ${got.toFixed(2)} L inside, ${grossL.toFixed(2)} L needed. Free one up.`,
       ],
     };
   }
@@ -139,23 +140,20 @@ export function feasibleSet(p: Project): FeasibleResult {
   }
 
   if (points.length === 0) {
-    const sName = DIM_NAMES[solvedDim];
+    const S = cap(DIM_NAMES[solvedDim]);
     const largest = V / (ra.min.value * rb.min.value);
     if (largest < rs.min.value) {
       diagnosis.push(
-        `Too small in ${sName}: even at minimum ${DIM_NAMES[a]} × ${DIM_NAMES[b]} ` +
-          `(${fmt(ra.min.value)} × ${fmt(rb.min.value)} mm internal) the ${sName} is only ${fmt(largest)} mm, ` +
-          `but it must be at least ${fmt(rs.min.value)} mm (${rs.min.reason}). ` +
-          `Lower the ${DIM_NAMES[a]}/${DIM_NAMES[b]} limits or increase the volume.`,
+        `${S} too small: at most ${ext(solvedDim, largest)}, needs ≥ ${ext(solvedDim, rs.min.value)} (${rs.min.label}). ` +
+          `Lower the ${DIM_NAMES[a]}/${DIM_NAMES[b]} minimums or raise the volume.`,
       );
     } else if (rs.max && ra.max && rb.max && V / (ra.max.value * rb.max.value) > rs.max.value) {
-      const smallest = V / (ra.max.value * rb.max.value);
       diagnosis.push(
-        `Too large in ${sName}: even at maximum ${DIM_NAMES[a]} × ${DIM_NAMES[b]} the ${sName} must be ` +
-          `${fmt(smallest)} mm, but at most ${fmt(rs.max.value)} mm is allowed (${rs.max.reason}).`,
+        `${S} too large: at least ${ext(solvedDim, V / (ra.max.value * rb.max.value))}, ` +
+          `max is ${ext(solvedDim, rs.max.value)} (${rs.max.label}).`,
       );
     } else {
-      diagnosis.push(`No grid point lands inside the allowed ${sName} range. Try a smaller step.`);
+      diagnosis.push(`No grid point fits the ${DIM_NAMES[solvedDim]} range. Try a smaller step.`);
     }
   }
 

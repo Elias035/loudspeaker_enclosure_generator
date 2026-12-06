@@ -88,7 +88,7 @@ describe('bounds', () => {
     expect(r.w.min.value).toBe(216 - 36);
     expect(r.h.min.value).toBe(340 - 36);
     expect(r.d.min.value).toBe(78 - 18 + 10);
-    expect(r.d.min.reason).toMatch(/driver depth/);
+    expect(r.d.min.label).toBe('driver depth');
     expect(r.w.max).toBeNull();
   });
 
@@ -162,7 +162,7 @@ describe('feasible set', () => {
     const c: Project = { ...p, constraints: { ...p.constraints, w: { ref: 'ext', max: 200 } } };
     const res = feasibleSet(c);
     expect(res.points).toHaveLength(0);
-    expect(res.diagnosis[0]).toMatch(/Conflicting width/);
+    expect(res.diagnosis[0]).toBe('Width: needs ≥ 216 (driver flange), but max is 200 (manual constraint).');
   });
 
   it('all three fixed: volume must match', () => {
@@ -170,7 +170,7 @@ describe('feasible set', () => {
       ...p,
       constraints: { w: { ref: 'ext', fixed: 220 }, h: { ref: 'ext', fixed: 340 }, d: { ref: 'ext', fixed: 300 } },
     };
-    expect(feasibleSet(c).diagnosis[0]).toMatch(/All three dimensions are fixed/);
+    expect(feasibleSet(c).diagnosis[0]).toMatch(/All three dimensions fixed/);
   });
 });
 

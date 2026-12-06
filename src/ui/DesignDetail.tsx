@@ -3,7 +3,7 @@ import type { DimKey, Dims, Project } from '../core/types';
 import type { ExactResult } from '../core/solver';
 import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
-import { DIM_NAMES } from '../core/bounds';
+import { DIM_NAMES, toExt } from '../core/bounds';
 import { NumField } from './NumField';
 import { BafflePreview } from './BafflePreview';
 
@@ -27,24 +27,49 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
 
   return (
     <section className="card">
+      <div className="row saverow">
+        <input
+          className="name"
+          placeholder="Design name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button
+          disabled={!box || !result || result.violations.length > 0}
+          title={result && result.violations.length > 0 ? 'Only feasible designs can be saved' : ''}
+          onClick={() => {
+            if (!box) return;
+            onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
+            setName('');
+          }}
+        >
+          Save design
+        </button>
+      </div>
       <h2>Design</h2>
-      <p className="muted">
-        Fix two external dimensions; the third is solved from the volume. Selecting a feasible combination fills these in.
-      </p>
+      <p className="muted small">Fix two external dimensions; the third is solved from the volume.</p>
       <table className="exact">
         <thead>
           <tr>
             <th></th>
-            <th>Solve for</th>
-            <th>External</th>
-            <th>Internal</th>
+            <th className="right">External</th>
+            <th className="right">Internal</th>
+            <th className="center">Solve for</th>
           </tr>
         </thead>
         <tbody>
           {DIMS.map((dim) => (
             <tr key={dim}>
               <td>{cap(DIM_NAMES[dim])}</td>
-              <td>
+              <td className="right">
+                {dim === solveFor ? (
+                  <b className="solved">{box ? r1(box.ext[dim]) : '—'}</b>
+                ) : (
+                  <NumField value={fixed[dim]} optional onChange={(v) => onFixedChange({ ...fixed, [dim]: v }, solveFor)} />
+                )}
+              </td>
+              <td className="numcell muted">{box ? r1(box.int[dim]) : '—'}</td>
+              <td className="center">
                 <input
                   type="radio"
                   name="solveFor"
@@ -52,14 +77,6 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
                   onChange={() => onFixedChange({ ...fixed, ...(box ? { [solveFor]: r1(box.ext[solveFor]) } : {}) }, dim)}
                 />
               </td>
-              <td>
-                {dim === solveFor ? (
-                  <b className="numcell">{box ? r1(box.ext[dim]) : '—'}</b>
-                ) : (
-                  <NumField value={fixed[dim]} optional onChange={(v) => onFixedChange({ ...fixed, [dim]: v }, solveFor)} />
-                )}
-              </td>
-              <td className="numcell muted">{box ? r1(box.int[dim]) : '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -67,20 +84,26 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
 
       {result && result.violations.length > 0 && (
         <div className="diagnosis" role="alert">
-          <b>Not feasible:</b>
+          <b>constraints violated:</b>
           <ul>
             {result.violations.map((v) => (
-              <li key={`${v.dim}${v.kind}`}>
-                {cap(DIM_NAMES[v.dim])} {r1(v.value)} mm internal is {v.kind === 'min' ? 'below' : 'above'} {r1(v.limit)} mm (
-                {v.reason})
+              <li key={`${v.dim}${v.kind}`} title={v.reason}>
+                {cap(DIM_NAMES[v.dim])}: {r1(toExt(v.dim, v.value, project.material))} {v.kind === 'min' ? '<' : '>'}{' '}
+                {r1(toExt(v.dim, v.limit, project.material))} ({v.label})
               </li>
             ))}
           </ul>
         </div>
       )}
-      {result && result.violations.length === 0 && <p className="ok">✓ Meets all bounds.</p>}
+      {result && result.violations.length === 0 && <p className="ok">✓ everything fits</p>}
 
-      <h3>Volume breakdown</h3>
+      <details className="collapsible">
+        <summary>
+          Volume
+          <span className="summary-hint">
+            {vb.gross.toFixed(2)} L gross · {vb.net.toFixed(2)} L net
+          </span>
+        </summary>
       <table className="volume">
         <tbody>
           <tr>
@@ -112,29 +135,12 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           )}
         </tbody>
       </table>
+      </details>
 
       {box && (
         <>
           <h3>Baffle</h3>
           <BafflePreview project={project} box={box} />
-          <div className="row">
-            <input
-              className="name"
-              placeholder="Design name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <button
-              disabled={!result || result.violations.length > 0}
-              title={result && result.violations.length > 0 ? 'Only feasible designs can be saved' : ''}
-              onClick={() => {
-                onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
-                setName('');
-              }}
-            >
-              Save design
-            </button>
-          </div>
         </>
       )}
     </section>
