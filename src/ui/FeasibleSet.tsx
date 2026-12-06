@@ -10,8 +10,8 @@ interface Props {
   onSelect: (pt: FeasiblePoint) => void;
 }
 
-// Sequential blue ramp, light → dark (steps 100–700).
-const RAMP = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+// Sequential blue ramp for the dark surface: low values recede (dark) → high values bright (steps 700–100).
+const RAMP = ['#0e3d7e', '#1757ac', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7', '#cce3fd'];
 
 function rampColor(t: number): string {
   const x = Math.min(1, Math.max(0, t)) * (RAMP.length - 1);
@@ -208,7 +208,7 @@ function Heatmap({ result, selected, hover, setHover, onSelect }: HeatmapProps) 
               height={cell - 1}
               rx={Math.min(3, cell / 4)}
               fill={rampColor(hi === lo ? 0.5 : (p.ext[solvedDim] - lo) / (hi - lo))}
-              stroke={isSel ? '#191919' : hover === p ? '#666' : 'none'}
+              stroke={isSel ? '#ffffff' : hover === p ? '#9c9c9c' : 'none'}
               strokeWidth={isSel ? 2 : 1}
               onMouseEnter={() => setHover(p)}
               onClick={() => onSelect(p)}
