@@ -243,3 +243,5 @@ svg.schematic .dimline.hot text { fill: var(--accent); font-weight: 600; }
 .form3 label.inactive { color: var(--ink-2); }
 svg.schematic .dimline.inactive:not(.hot) { opacity: 0.55; }
 svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
+.autonotes { margin: 6px 0 0; padding-left: 0; list-style: none; font-size: 12px; color: var(--ink-2); }
+.autonotes li { margin: 2px 0; }

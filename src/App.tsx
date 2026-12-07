@@ -3,7 +3,7 @@ import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
 import { baffleOf } from './core/bounds';
-import { loadState, newId, normalizeProject, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
+import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
 import { DriverList } from './ui/DriverList';
 import { DimensionPicker } from './ui/DimensionPicker';
@@ -58,7 +58,7 @@ export function App() {
   };
 
   const load = (d: SavedDesign) => {
-    setState((s) => ({ ...s, project: normalizeProject(d.project) }));
+    setState((s) => ({ ...s, project: d.project }));
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
   };

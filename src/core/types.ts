@@ -80,29 +80,28 @@ export type Constraints = Record<DimKey, DimConstraint>;
 /** Enclosure type, named as in VituixCAD. */
 export type Enclosure = 'closed' | 'vented';
 
-/** A straight vent. Sizes are per vent; the solver chooses location and arrangement. */
+/**
+ * Straight vent(s). Settings: total area, length, wall, gap. Requirements (count, shape, location, arrangement)
+ * may be 'auto': the solver chooses. Clearances to the walls and at the inner end are automatic (see vent.ts).
+ */
 export interface VentSpec {
-  shape: 'round' | 'rect';
-  /** Round vents: whether `diameter` or `areaCm2` is the input. Rectangular vents always use area. */
-  sizeBy: 'diameter' | 'area';
-  /** Inner diameter (round, sizeBy 'diameter'). */
-  diameter: number;
-  /** Inner cross-section area per vent, cm². */
+  /** 'auto': round or rectangular. */
+  shape: 'round' | 'rect' | 'auto';
+  /** Total inner cross-section area of all vents, cm². Two vents each get half. */
   areaCm2: number;
   /** Physical tube length, including the panel it is mounted in. */
   length: number;
   /** Tube wall thickness. */
   wall: number;
-  /** Minimum clearance between the inner end of the tube and whatever is opposite it. */
-  endGap: number;
-  /** Minimum distance from a tube's outer edge to the inner face of a side, top or bottom panel. */
-  sideClearance: number;
   /**
-   * Front vents: minimum distance from the tube's outer profile to the nearest driver flange, and between two
-   * front tubes. 0 = they may touch but never overlap (a manufacturing requirement).
+   * Minimum distance from a tube's outer profile to the nearest driver flange, and between two tubes.
+   * 0 = they may touch but never overlap (a manufacturing requirement).
    */
   flangeGap: number;
-  count: 1 | 2;
+  count: 1 | 2 | 'auto';
+  location: VentLocation | 'auto';
+  /** Two vents: side by side or stacked. Two front vents always sit side by side. */
+  arrangement: 'side' | 'stacked' | 'auto';
   /** Rectangular vents: largest allowed long side / short side. Square when possible. */
   maxAspect: number;
 }
@@ -153,6 +152,9 @@ export type VentArrangement = 'single' | 'side' | 'stacked';
 /** Inner cross-section of one vent. */
 export type VentSection = { kind: 'round'; dia: number } | { kind: 'rect'; w: number; h: number };
 
+/** A side, top or bottom panel, seen from the front. */
+export type PanelSide = 'left' | 'right' | 'top' | 'bottom';
+
 /** Where and how the solver placed the vent(s) in a given box. */
 export interface VentPlacement {
   location: VentLocation;
@@ -160,11 +162,13 @@ export interface VentPlacement {
   section: VentSection;
   /** Long side / short side (1 for round). */
   aspect: number;
-  /** Outer footprint of one tube (inner + 2 × wall). */
+  /** Outer footprint of one tube: inner + wall on each side that has one. */
   outerW: number;
   outerH: number;
-  /** Tube centres on the panel, external mm from the top-left corner seen from the front. */
+  /** Tube centres (of the outer footprint) on the panel, external mm from the top-left corner seen from the front. */
   centres: { x: number; y: number }[];
+  /** Per tube: the panel that forms one wall of its airway (no tube wall there), or null. */
+  open: (PanelSide | null)[];
   /** Tube length inside the box. */
   insideLength: number;
   /** Free space at the inner end (to the opposite panel or a driver behind/in front of it). */

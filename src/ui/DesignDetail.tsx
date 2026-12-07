@@ -141,7 +141,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           </tr>
           {vented && (
             <tr>
-              <td>+ {project.vent.count === 2 ? 'Vents' : 'Vent'}</td>
+              <td>+ {result?.vent && result.vent.arrangement !== 'single' ? 'Vents' : 'Vent'}</td>
               <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>
             </tr>
           )}

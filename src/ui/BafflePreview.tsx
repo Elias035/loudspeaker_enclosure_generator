@@ -1,7 +1,7 @@
 import type { Box, Driver, Project, VentPlacement } from '../core/types';
 import { driverPositions } from '../core/layout';
 import { profileOutline } from '../core/driver';
-import { ventStackRow } from '../core/vent';
+import { boreRect, ventStackRow } from '../core/vent';
 import { baffleOf } from '../core/bounds';
 
 interface Props {
@@ -66,13 +66,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
         ) : (
           <g key={`v${i}`} className={ventCls}>
             <rect x={x - vent.outerW / 2} y={y - vent.outerH / 2} width={vent.outerW} height={vent.outerH} />
-            <rect
-              x={x - vent.section.w / 2}
-              y={y - vent.section.h / 2}
-              width={vent.section.w}
-              height={vent.section.h}
-              className="bore"
-            />
+            {(() => {
+              const b = boreRect(vent, i);
+              return <rect x={b.x} y={b.y} width={b.w} height={b.h} className="bore" />;
+            })()}
           </g>
         ),
       )}

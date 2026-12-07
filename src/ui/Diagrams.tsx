@@ -256,8 +256,8 @@ export function ClearancesDiagram({ vented, ...h }: HotProps & { vented: boolean
             <rect x={110} y={188} width={130} height={26} />
             <rect className="bore" x={110} y={192} width={130} height={18} />
           </g>
-          <Dim {...h} id="vent.sideClearance" label="Vent side" x1={180} y1={214} x2={180} y2={H} lx={310} ly={232} />
-          <Dim {...h} id="vent.endGap" label="Vent back" x1={240} y1={201} x2={290} y2={201} lx={310} ly={205} />
+          <Dim {...h} id="vent.sideClearance" label="Vent side (auto)" x1={180} y1={214} x2={180} y2={H} lx={310} ly={232} />
+          <Dim {...h} id="vent.endGap" label="Vent back (auto)" x1={240} y1={201} x2={290} y2={201} lx={310} ly={205} />
         </>
       )}
     </Svg>
@@ -278,7 +278,7 @@ export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec
   const xs = pair ? [112 + 14 + R, 308 - 14 - R] : [210];
   const cx0 = xs[0];
   const cxl = xs[xs.length - 1];
-  const round = vent.shape === 'round';
+  const round = vent.shape !== 'rect';
   const on = (id: string) => show.includes(id);
   const tube = (cx: number, k: number) =>
     round ? (
@@ -318,7 +318,7 @@ export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec
         <Dim
           {...h}
           id="vent.size"
-          label="Inner size (each)"
+          label="Inner area (total)"
           x1={cxl - r}
           y1={cy}
           x2={cxl + r}

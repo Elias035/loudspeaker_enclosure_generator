@@ -1,6 +1,6 @@
 import type { DimKey, DimRef, Material, Project } from './types';
 import { baffleRequirements, basketDia } from './layout';
-import { ventInsideLength } from './vent';
+import { ventConfigs } from './vent';
 
 /** Baffle thickness: the panel thickness unless set separately. */
 export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
@@ -76,8 +76,14 @@ export function computeRanges(p: Project): Ranges {
   }
 
   if (p.enclosure === 'vented') {
-    const inside = Math.min(ventInsideLength(p, 'front'), ventInsideLength(p, 'rear'));
-    mins.d.push({ value: inside + p.vent.endGap, label: 'vent length', reason: 'vent length inside the box + free space at its end' });
+    const need = ventConfigs(p).map((c) => c.insideLength + c.endGap);
+    if (need.length) {
+      mins.d.push({
+        value: Math.min(...need),
+        label: 'vent length',
+        reason: 'vent length inside the box + free space at its end (one vent Ø or short side)',
+      });
+    }
   }
 
   for (const dim of ['w', 'h', 'd'] as DimKey[]) {

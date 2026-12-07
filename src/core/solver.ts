@@ -1,7 +1,7 @@
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
-import { chooseVent, ventConfigs, ventIssues, type VentConfig } from './vent';
+import { chooseVent, ventConfigs, ventIssues, ventSpecIssue, type VentConfig } from './vent';
 
 export const MAX_POINTS = 40000;
 /** Relative tolerance on enclosed volume when all three dimensions are fixed. */
@@ -91,7 +91,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [];
-  if (vented && configs.length === 0) diagnosis.push('Vent size must be positive.');
+  if (vented && configs.length === 0) diagnosis.push(ventSpecIssue(p.vent) ?? 'No vent configuration to try.');
   for (const dim of DIMS) {
     const r = ranges[dim];
     if (r.max && r.max.value < r.min.value) {
@@ -221,7 +221,8 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>): ExactResult | n
   const configs = ventConfigs(p);
   if (configs.length === 0) {
     const box = solve(grossL);
-    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: ['vent size must be positive'] };
+    const why = ventSpecIssue(p.vent) ?? 'No vent configuration to try.';
+    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why] };
   }
   const ch = chooseVent(configs, p, (cfg) => {
     const b = solve(grossL + cfg.displacementL);

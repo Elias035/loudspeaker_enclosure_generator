@@ -151,18 +151,24 @@ fields whose placeholder shows the estimate.
 left-aligned. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
-- **Vent** (vented only, always open: primary inputs): Number of vents · Vent length
-  (incl. panel) · Shape · Inner size (each) (`mm Ø` / `cm²` select for round, `cm²` plus
-  `Max squeeze (long : short)` `[4] : 1` for rectangular) · Wall thickness. The solver
-  picks location and arrangement; there are no controls for them (two front vents always
-  sit side by side, spread to the side clearances).
+- **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
+  Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
+  hidden when the count is 1) · Vent length (incl. panel) · Shape (auto / round /
+  rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
+  round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
+  chooses. Two front vents always sit side by side, spread with equal free air left,
+  between and right. Front + 2 + stacked is reported in "Nothing fits". A rectangular
+  tube may use a panel as one airway wall (no option for it: the solver uses it when a
+  free-standing tube of the same squareness doesn't fit).
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (vented; tube outside to flange, 0 = may
   touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
   The top margin says `(sets position)` in top mode and `(min only)` when centred.
-- **Clearances** (collapsible): Driver side · Driver back · Vent side · Vent back (vent
-  rows when vented). One combined side-section diagram: driver above, vent below.
+- **Clearances** (collapsible): Driver side (min) · Driver back (min). Vented: no vent
+  fields; two dimmed notes (`ul.autonotes`) state the automatic rules (vent side: may
+  touch; vent back: at least one vent Ø or short side), and the diagram labels them
+  `(auto)`. One combined side-section diagram: driver above, vent below.
 
 Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
 in the Vent section.
@@ -175,9 +181,11 @@ The map fills the card width.
 Volume breakdown is collapsible; collapsed it reads gross → net; vented adds a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
 gets one small line under the status, `vent: front, 2 side by side, Ø 50 mm, 38 mm
-clearance at end`.
+clearance at end` (a tube using a panel as a wall adds `against bottom panel` /
+`against side panels`).
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
-dashed (hidden behind the baffle), tubes show in the side section.
+dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
+draws its airway flush with that panel (no wall there).
 
 **Saved designs** — headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column.

@@ -92,55 +92,76 @@ export function ProjectForm({ project: p, onChange }: Props) {
           <h3 className="section">Vent</h3>
           <div className="form3">
             <Row label="Number of vents">
-              <select value={V.count} onChange={(e) => setVent({ count: Number(e.target.value) as 1 | 2 })}>
+              <select
+                value={V.count}
+                title="Auto: one vent when it fits, else two"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
+                }}
+              >
+                <option value="auto">auto</option>
                 <option value={1}>1</option>
                 <option value={2}>2</option>
               </select>
             </Row>
+            <Row label="Location">
+              <select
+                value={V.location}
+                title="Auto: front when it fits, else rear"
+                onChange={(e) => setVent({ location: e.target.value as VentSpec['location'] })}
+              >
+                <option value="auto">auto</option>
+                <option value="front">front</option>
+                <option value="rear">rear</option>
+              </select>
+            </Row>
+            {V.count !== 1 && (
+              <Row label="Arrangement (2 vents)">
+                <select
+                  value={V.arrangement}
+                  title="Auto: side by side when it fits, else stacked. Two front vents always sit side by side."
+                  onChange={(e) => setVent({ arrangement: e.target.value as VentSpec['arrangement'] })}
+                >
+                  <option value="auto">auto</option>
+                  <option value="side">side by side</option>
+                  <option value="stacked">stacked</option>
+                </select>
+              </Row>
+            )}
             <Row label="Vent length (incl. panel)" unit="mm" dim="vent.length" hot={hot}>
               {num(V.length, (v) => setVent({ length: v }))}
             </Row>
             <Row label="Shape">
-              <select value={V.shape} onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}>
+              <select
+                value={V.shape}
+                title="Auto: round or square when it fits, else flatter rectangles"
+                onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}
+              >
+                <option value="auto">auto</option>
                 <option value="round">round</option>
                 <option value="rect">rectangular</option>
               </select>
             </Row>
-            {V.shape === 'round' ? (
-              <Row
-                label="Inner size (each)"
-                dim="vent.size"
-                hot={hot}
-                unit={
-                  <select
-                    value={V.sizeBy}
-                    title="Give the inner diameter or the inner area"
-                    onChange={(e) => setVent({ sizeBy: e.target.value as VentSpec['sizeBy'] })}
-                  >
-                    <option value="diameter">mm Ø</option>
-                    <option value="area">cm²</option>
-                  </select>
-                }
-              >
-                {V.sizeBy === 'diameter'
-                  ? num(V.diameter, (v) => setVent({ diameter: v }))
-                  : num(V.areaCm2, (v) => setVent({ areaCm2: v }), 0.1)}
+            <Row label="Inner area (total)" unit="cm²" dim="vent.size" hot={hot}>
+              <NumField
+                value={V.areaCm2}
+                step={0.1}
+                min={0}
+                title="All vents together; two vents each get half"
+                onChange={(v) => v !== undefined && setVent({ areaCm2: v })}
+              />
+            </Row>
+            {V.shape !== 'round' && (
+              <Row label="Max squeeze (long : short)" unit=": 1">
+                <NumField
+                  value={V.maxAspect}
+                  step={0.5}
+                  min={1}
+                  title="Square when it fits; flattened up to this ratio only when that helps placement"
+                  onChange={(v) => v !== undefined && v >= 1 && setVent({ maxAspect: v })}
+                />
               </Row>
-            ) : (
-              <>
-                <Row label="Inner size (each)" unit="cm²" dim="vent.size" hot={hot}>
-                  {num(V.areaCm2, (v) => setVent({ areaCm2: v }), 0.1)}
-                </Row>
-                <Row label="Max squeeze (long : short)" unit=": 1">
-                  <NumField
-                    value={V.maxAspect}
-                    step={0.5}
-                    min={1}
-                    title="Square when it fits; flattened up to this ratio only when that helps placement"
-                    onChange={(v) => v !== undefined && v >= 1 && setVent({ maxAspect: v })}
-                  />
-                </Row>
-              </>
             )}
             <Row label="Wall thickness" unit="mm" dim="vent.wall" hot={hot}>
               {num(V.wall, (v) => setVent({ wall: v }))}
@@ -200,23 +221,19 @@ export function ProjectForm({ project: p, onChange }: Props) {
       <details className="collapsible">
         <summary>Clearances</summary>
         <div className="form3">
-          <Row label="Driver side" unit="mm" dim="clearances.basket" hot={hot}>
+          <Row label="Driver side (min)" unit="mm" dim="clearances.basket" hot={hot}>
             {num(p.clearances.basket, (v) => set('clearances', { ...p.clearances, basket: v }))}
           </Row>
-          <Row label="Driver back" unit="mm" dim="clearances.rear" hot={hot}>
+          <Row label="Driver back (min)" unit="mm" dim="clearances.rear" hot={hot}>
             {num(p.clearances.rear, (v) => set('clearances', { ...p.clearances, rear: v }))}
           </Row>
-          {vented && (
-            <>
-              <Row label="Vent side" unit="mm" dim="vent.sideClearance" hot={hot}>
-                {num(V.sideClearance, (v) => setVent({ sideClearance: v }))}
-              </Row>
-              <Row label="Vent back" unit="mm" dim="vent.endGap" hot={hot}>
-                {num(V.endGap, (v) => setVent({ endGap: v }))}
-              </Row>
-            </>
-          )}
         </div>
+        {vented && (
+          <ul className="autonotes">
+            <li>Vent side: automatic, tubes may touch the panels.</li>
+            <li>Vent back: automatic, at least one vent Ø (rectangular: the short side).</li>
+          </ul>
+        )}
         <Diagram>
           <ClearancesDiagram vented={vented} {...hot} />
         </Diagram>

@@ -1,16 +1,14 @@
 import type { Project, VentSpec } from './types';
 
 export const defaultVent = (): VentSpec => ({
-  shape: 'round',
-  sizeBy: 'diameter',
-  diameter: 50,
+  shape: 'auto',
   areaCm2: 20,
   length: 150,
   wall: 3,
-  endGap: 50,
-  sideClearance: 25,
   flangeGap: 10,
-  count: 1,
+  count: 'auto',
+  location: 'auto',
+  arrangement: 'auto',
   maxAspect: 4,
 });
 
