@@ -1,0 +1,142 @@
+# GUI style guide
+
+Rules for the Enclosure Generator interface, collected from the GUI review rounds
+(dark theme → "GUI cleanup" → "More GUI refinement"). Follow these when adding
+features, e.g. port support, so new UI looks like it was always there.
+
+## 1. Principles
+
+1. **Self-explanatory.** Every control must say what it does without prior knowledge.
+   Prefer a clear label over a tooltip, and a tooltip over nothing.
+2. **Show only what helps the next decision.** Don't repeat a number that is already
+   shown in another card. Remove lists, lines and columns that don't change what the
+   user does ("All combinations" list, `W × H → D` line, ext. volume in compare).
+3. **Few words.** Short labels beat sentences: `manual constraint`, not
+   `your external width maximum`.
+4. **Set-and-forget settings get folded away.** Parameters you set once (baffle layout,
+   clearances, volume breakdown) go into collapsible sections.
+5. **Group by meaning.** Controls that do the same thing sit together: dimension limits
+   are axis ranges, so they sit with the depth map; search step sits under it.
+6. **Clean alignment.** Number cells line up in columns across sections; table headers
+   align with their content (numbers → right-aligned headers).
+7. **Make differences stand out.** When comparing, dim what's equal and hide rows
+   where nothing differs.
+8. **Defaults to external dimensions.** Don't offer ext/int toggles; use external.
+   Internal values appear only where they're the point (volume breakdown).
+9. **Drop features for now rather than half-show them** (e.g. horizontal driver offset
+   was removed until it's needed).
+
+## 2. Theme and colours
+
+Dark theme only. All colours come from CSS variables in [src/styles.css](../src/styles.css):
+
+| Token | Value | Use |
+|---|---|---|
+| `--page` | `#0b0b0b` | Page background, depth-map background |
+| `--surface` | `#191919` | Cards, top bar |
+| `--raised` | `#232323` | Buttons |
+| `--field` / `--field-line` | `#111111` / `#3a3a3a` | Inputs |
+| `--line` / `--line-soft` | `#2e2e2e` / `#242424` | Card borders / dividers inside cards |
+| `--ink` / `--ink-2` | `#efefef` / `#9c9c9c` | Text / secondary text, units, headers |
+| `--accent` | `#338ced` | Focus, hover, selection, checkboxes |
+| `--good` | `#3ccf55` | "✓ everything fits" |
+| `--bad` | `#ff6b5e` | Invalid input border, problems |
+| (dimmed) | `#6e6e6e` | Placeholders, values equal in a comparison |
+
+- Depth map uses a sequential **blue ramp** (dark = low, bright = high). Don't introduce
+  other hues for magnitudes.
+- Markers drawn on top of the ramp must be visible on both its dark and its light end:
+  the crosshair is a white-outlined dot filled **dark blue (`#061a3a`)** with a black
+  halo, slightly smaller than before (r = 6), outline thickness unchanged.
+- Add a new colour as a variable in `:root`, not inline.
+
+## 3. Typography
+
+- System UI font, 14 px base. `h1` 18 px, card titles (`h2`) 15 px.
+- Section headings (`h3`, collapsible summaries): 13 px, uppercase, `--ink-2`, slight
+  letter spacing.
+- Numbers in tables and solved cells use `font-variant-numeric: tabular-nums`.
+- Titles show **only the title**: no counts in parentheses (`Drivers`, not
+  `Drivers (2)`), no small hint text on title lines.
+
+## 4. Layout
+
+- Three columns: **inputs** (Drivers, Box) | **Dimensions** (depth map) |
+  **Design** + **Saved designs**. Collapses to 2, then 1 column on narrow screens.
+- Everything lives in a `.card` (surface, 1 px border, 8 px radius, 12×14 px padding).
+- Leave visible space between unrelated groups inside a card (e.g. between search
+  step and dimension limits: divider + extra top margin).
+
+## 5. Components and patterns
+
+### Numbers and units
+- Units go **after** the value cell, never in the label: `[ 250 ] mm`, not
+  `Width (mm) [ 250 ]`. Use `NumField`'s `unit` prop, or a separate unit column in tables.
+- In tables, units get their own narrow right-most column (`td.unit`), or are dropped
+  where the column header makes them obvious (saved-designs dimensions column).
+- Numeric inputs are right-aligned. Invalid values get a red border, not a message.
+- Empty optional fields show a lowercase placeholder that says what empty means:
+  `none`, `auto`, `empty`. Don't pre-fill example text (the project name starts empty).
+
+### Forms
+- Label | value | unit rows use the `.form3` grid so value cells align across every
+  section of a card.
+- A reason shown for an automatic limit sits **under the cell it explains**
+  (e.g. "driver depth" under D min), never beside an unrelated cell.
+
+### Collapsibles
+- `details.collapsible` — section inside a card, ▸ marker, uppercase summary.
+- `details.cardfold` — whole card collapses to just its title (Drivers).
+- Use them for set-and-forget parameters; keep primary controls always visible.
+
+### Interaction
+- Prefer direct manipulation to tiny targets: the depth map is a 2-D pad you drag
+  across, not a grid of dots to click.
+- Text fields that have a matching action submit on **Enter** (design name → Save).
+- Buttons in the top bar carry a tooltip explaining what they do and what they replace.
+- Destructive actions confirm first.
+
+### Tables
+- Headers right-aligned over numeric columns; columns line up with fixed widths where
+  values are compared row to row (`table.exact`).
+- Comparison tables: rows where both designs are equal are dimmed (`tr.same`); rows that
+  can't differ meaningfully are hidden (Drivers line when identical).
+
+### Status text
+- Plain, lowercase, short: `✓ everything fits` (green), `constraints violated:` (red,
+  followed by a list).
+
+## 6. Card-specific decisions
+
+**Top bar** — title, `Name (for export):` field, then Export JSON / Import JSON /
+Reset to example, each with a tooltip.
+
+**Drivers** — whole card collapsible to its title.
+
+**Box** — Baffle layout and Clearances are collapsible. "Stack position" is worded
+`Place drivers in`. All values have units.
+
+**Dimensions** — order: depth map → search step row (with the depth colour scale on the
+right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only).
+The map fills the card width.
+
+**Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
+Volume breakdown is collapsible; collapsed it reads gross → net. Baffle preview has no
+`front` / `side` labels.
+
+**Saved designs** — headers aligned with content, extra room between dimensions and
+net volume, no units in the dimensions column.
+
+**Compare** — external dimensions only; no internal dimensions, internal or external
+volume lines; units in their own right-most column; equal values dimmed.
+
+## 7. Checklist for new UI
+
+- [ ] Would a first-time user understand every label without asking?
+- [ ] Is any number here already shown elsewhere? Remove it.
+- [ ] Units after the value, not in the label?
+- [ ] Number cells aligned with their neighbours; numeric headers right-aligned?
+- [ ] Set-and-forget settings collapsible?
+- [ ] Colours from CSS variables; readable on the dark background?
+- [ ] Titles without counts or hint text?
+- [ ] Enter submits where there's an obvious action?
