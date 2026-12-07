@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { baffleRequirements, driverPositions } from './layout';
-import { computeRanges } from './bounds';
+import { computeRanges, extOffset } from './bounds';
 import { volumeBreakdown, driverDisplacement, DISPLACEMENT_FILL_FACTOR } from './volume';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { sampleProject } from './sample';
-import { chooseVent, placeVent, ventConfigs, ventStackRow, ventDisplacementL, ventShapes } from './vent';
+import { chooseVent, placeVent, ventConfigs, ventInsideLength, ventStackRow, ventDisplacementL, ventShapes } from './vent';
 import type { Driver, Project, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
@@ -80,6 +80,20 @@ describe('volume', () => {
 
   it('bracing in litres', () => {
     expect(volumeBreakdown({ ...p, bracing: { mode: 'litres', value: 0.3 } }).bracing).toBe(0.3);
+  });
+});
+
+describe('baffle thickness', () => {
+  it('empty means same as the panels', () => {
+    expect(p.material.baffle).toBeUndefined();
+    expect(extOffset('d', p.material)).toBe(36);
+    expect(extOffset('d', { panel: 18, baffle: 25 })).toBe(43);
+  });
+
+  it('front vent inside length uses the fallback', () => {
+    const vp: Project = { ...p, enclosure: 'vented', material: { panel: 12 } };
+    expect(ventInsideLength(vp, 'front')).toBe(vp.vent.length - 12);
+    expect(ventInsideLength({ ...vp, material: { panel: 12, baffle: 30 } }, 'front')).toBe(vp.vent.length - 30);
   });
 });
 

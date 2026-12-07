@@ -1,6 +1,7 @@
 import type { Box, Project, VentPlacement } from '../core/types';
 import { driverPositions, basketDia } from '../core/layout';
 import { ventStackRow } from '../core/vent';
+import { baffleOf } from '../core/bounds';
 
 interface Props {
   project: Project;
@@ -14,7 +15,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 export function BafflePreview({ project: p, box, vent }: Props) {
   const { ext } = box;
   const t = p.material.panel;
-  const tb = p.material.baffle;
+  const tb = baffleOf(p.material);
   const front = vent?.location === 'front';
   const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h, vent && ventStackRow(p, vent));
   // Rear vents are hidden behind the baffle: drawn dashed in the front view.

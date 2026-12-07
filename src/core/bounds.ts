@@ -2,9 +2,12 @@ import type { DimKey, DimRef, Material, Project } from './types';
 import { baffleRequirements, basketDia } from './layout';
 import { ventInsideLength } from './vent';
 
+/** Baffle thickness: the panel thickness unless set separately. */
+export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
+
 /** External minus internal size for each dimension (simple joinery: baffle and back cover the full front/rear). */
 export function extOffset(dim: DimKey, m: Material): number {
-  return dim === 'd' ? m.baffle + m.panel : 2 * m.panel;
+  return dim === 'd' ? baffleOf(m) + m.panel : 2 * m.panel;
 }
 
 export const toInt = (dim: DimKey, v: number, ref: DimRef, m: Material): number =>
@@ -66,7 +69,7 @@ export function computeRanges(p: Project): Ranges {
     mins.w.push({ value: req.minIntW, label: 'driver basket', reason: `internal width: ${widestBasket.name} basket + clearance` });
     mins.h.push({ value: req.minExtH - extOffset('h', m), label: 'driver stack', reason: 'baffle height: driver stack + margins' });
     mins.d.push({
-      value: deepest.mountDepth - m.baffle + p.clearances.rear,
+      value: deepest.mountDepth - baffleOf(m) + p.clearances.rear,
       label: 'driver depth',
       reason: `driver depth: ${deepest.name} + rear clearance`,
     });

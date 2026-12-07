@@ -8,6 +8,7 @@ import type {
   VentSpec,
 } from './types';
 import { baffleRequirements, basketDia, stackPositions, type StackRow } from './layout';
+import { baffleOf } from './bounds';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -53,7 +54,7 @@ export function ventShapes(spec: VentSpec): VentShape[][] {
 
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
 export function ventInsideLength(p: Project, location: VentLocation): number {
-  return Math.max(0, p.vent.length - (location === 'front' ? p.material.baffle : p.material.panel));
+  return Math.max(0, p.vent.length - (location === 'front' ? baffleOf(p.material) : p.material.panel));
 }
 
 /** Volume the tubes take inside the box (outer cross-section × inside length × count), litres. */
@@ -139,8 +140,9 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   const t = m.panel;
   const c = p.clearances.basket;
   const sc = p.vent.sideClearance;
-  const ext: Dims = { w: int.w + 2 * t, h: int.h + 2 * t, d: int.d + m.baffle + t };
-  const extD = (dInt: number) => fmt(dInt + m.baffle + t);
+  const tb = baffleOf(m);
+  const ext: Dims = { w: int.w + 2 * t, h: int.h + 2 * t, d: int.d + tb + t };
+  const extD = (dInt: number) => fmt(dInt + tb + t);
   const where = `${cfg.location} vent`;
 
   const finish = (x0: number, y0: number, row: ReturnType<typeof rowOf>, obstacle: number): VentPlacement => {
@@ -191,7 +193,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   const sp = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h);
   const bands = sp.drivers.map(({ driver, x, y }) => {
     const r = basketDia(driver) / 2 + c;
-    return { rect: { x0: x - r, y0: y - r, x1: x + r, y1: y + r }, depth: Math.max(0, driver.mountDepth - m.baffle) };
+    return { rect: { x0: x - r, y0: y - r, x1: x + r, y1: y + r }, depth: Math.max(0, driver.mountDepth - tb) };
   });
 
   const xl = t + sc;

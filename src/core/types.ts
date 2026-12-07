@@ -18,8 +18,8 @@ export interface Driver {
 export interface Material {
   /** Thickness of sides, top, bottom and back. */
   panel: number;
-  /** Thickness of the front baffle. */
-  baffle: number;
+  /** Thickness of the front baffle. Empty = same as the panels. */
+  baffle?: number;
 }
 
 export type VerticalAlign = 'top' | 'center' | 'bottom';

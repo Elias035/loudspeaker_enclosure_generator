@@ -64,7 +64,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 ## 4. Layout
 
-- Three columns: **inputs** (Drivers, Box) | **Dimensions** (depth map) |
+- Three columns: **inputs** (Drivers, Enclosure) | **Dimensions** (depth map) |
   **Design** + **Saved designs**. Collapses to 2, then 1 column on narrow screens.
 - Everything lives in a `.card` (surface, 1 px border, 8 px radius, 12×14 px padding).
 - Leave visible space between unrelated groups inside a card (e.g. between search
@@ -79,9 +79,13 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   where the column header makes them obvious (saved-designs dimensions column).
 - Numeric inputs are right-aligned. Invalid values get a red border, not a message.
 - Empty optional fields show a lowercase placeholder that says what empty means:
-  `none`, `auto`, `empty`. Don't pre-fill example text (the project name starts empty).
+  `none`, `auto`, `empty`. When empty means "same as another field", the placeholder is
+  that field's current value (baffle thickness shows the panel thickness). Don't pre-fill example text (the project name starts empty).
 
 ### Forms
+- Field names put details in parentheses, drawn dimmed (`#6e6e6e`): `Inner size (each)`,
+  `Vent length (incl. panel)`, `Side margin (min)`. `Row` and diagram labels split them
+  automatically (`LabelText`).
 - Label | value | unit rows use the `.form3` grid so value cells align across every
   section of a card.
 - A reason shown for an automatic limit sits **under the cell it explains**
@@ -91,6 +95,23 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - `details.collapsible` — section inside a card, ▸ marker, uppercase summary.
 - `details.cardfold` — whole card collapses to just its title (Drivers).
 - Use them for set-and-forget parameters; keep primary controls always visible.
+- `details.diagram` — small lowercase `▸ diagram` fold at the end of a section, holding a
+  schematic of what that section's fields measure. Open the first time its section is
+  opened; once the user folds it, it stays folded.
+
+### Diagrams
+- Fixed schematics, not to scale, so small values stay readable. Each dimension is labelled
+  with its field's exact label.
+- Field ↔ dimension link: hovering or focusing a field lights its dimension in `--accent`;
+  hovering a dimension lights the field label. Fields with no dimension aren't linked.
+- Reuse the preview's drawing classes (panel, flange, driver body, vent) so colours match
+  the Design card. Labels go in a column to the right, with dashed leaders.
+- Cut-away views: show only the part that matters (e.g. the bottom of the box for the vent
+  length) and let the rest run off the edge, rather than drawing a whole box.
+- A field that only acts as a minimum under the current settings is shown dimmed, with
+  `(min only)` in its name, and its dimension dashed and faded; the one in force says
+  `(sets position)`. A selector that decides this (Driver position) highlights the
+  dimension it puts in force.
 
 ### Interaction
 - Text and number fields **commit on blur or Enter**; Escape reverts to the last committed
@@ -119,14 +140,23 @@ Reset to example, each with a tooltip.
 
 **Drivers** — whole card collapsible to its title.
 
-**Box** — `Enclosure` (closed / vented) is the first row. Baffle layout and Clearances
-are collapsible. "Stack position" is worded `Place drivers in`. All values have units.
-When vented, a `Vent` section (always open: these are primary inputs) follows the box
-rows: Shape · Inner size (each) with a `mm Ø` / `cm²` unit select for round, or Inner
-area (each) + `Max squeeze (long : short)` `[4] : 1` for rectangular · Tube length
-(incl. panel) · Wall thickness · Clearance at inner end · Clearance from inner sides ·
-Gap between vent and flange · Number of vents. The solver picks location and arrangement; there are no controls for
-them (two front vents always sit side by side, spread to the side clearances).
+**Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
+left-aligned. Then Net volume and Bracing allowance, then sections, each with a diagram
+fold. All values have units.
+- **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
+- **Vent** (vented only, always open: primary inputs): Number of vents · Vent length
+  (incl. panel) · Shape · Inner size (each) (`mm Ø` / `cm²` select for round, `cm²` plus
+  `Max squeeze (long : short)` `[4] : 1` for rectangular) · Wall thickness. The solver
+  picks location and arrangement; there are no controls for them (two front vents always
+  sit side by side, spread to the side clearances).
+- **Baffle layout** (collapsible): Top margin · Driver flange gap · Vent and driver gap
+  (vented) · Bottom margin · Side margin (min) · Driver position (top / centre / bottom).
+  The top and bottom margin names say whether each `(sets position)` or is `(min only)`.
+- **Clearances** (collapsible): Driver side · Driver back · Vent side · Vent back (vent
+  rows when vented). One combined side-section diagram: driver above, vent below.
+
+Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
+in the Vent section.
 
 **Dimensions** — order: depth map → search step row (with the depth colour scale on the
 right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only).
@@ -158,3 +188,4 @@ volume lines; units in their own right-most column; equal values dimmed. `Vent` 
 - [ ] Titles without counts or hint text?
 - [ ] Enter submits where there's an obvious action?
 - [ ] VituixCAD terms (`closed`, `vented`, `vent`)?
+- [ ] New dimensional field? Add it to its section's diagram and link it.

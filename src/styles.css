@@ -196,3 +196,43 @@ svg.baffle .vent rect, svg.baffle .vent circle, svg.baffle rect.vent {
 svg.baffle .vent .bore { fill: var(--page); fill-opacity: 0.7; }
 svg.baffle .vent.hidden rect, svg.baffle .vent.hidden circle { fill-opacity: 0.08; stroke-dasharray: 4 3; }
 svg.baffle .vent.hidden .bore { fill: none; }
+
+/* Enclosure card */
+select.enclosure-type { margin: 0 0 10px; }
+.form3 label.hot { color: var(--accent); }
+/* Parenthesised detail of a field name, e.g. "(each)", "(incl. panel)" */
+.form3 label .detail { color: #6e6e6e; }
+svg.schematic text tspan.detail { fill: #6e6e6e; }
+svg.schematic .dimline.hot text tspan.detail { fill: var(--accent); fill-opacity: 0.7; font-weight: 400; }
+
+/* Folded diagram under a section */
+details.diagram { margin-top: 8px; }
+details.diagram > summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: baseline; gap: 6px;
+  font-size: 12px; color: var(--ink-2);
+}
+details.diagram > summary::-webkit-details-marker { display: none; }
+details.diagram > summary::before { content: '▸'; display: inline-block; width: 10px; transition: transform 0.15s; }
+details.diagram[open] > summary::before { transform: rotate(90deg); }
+details.diagram > summary:hover { color: var(--ink); }
+
+/* Schematics: fixed drawings, not to scale; dimensions light up with their field */
+svg.schematic { width: 100%; height: auto; max-height: 240px; margin-top: 6px; }
+svg.schematic text { font-size: 11px; fill: var(--ink-2); }
+svg.schematic text.note { font-size: 10px; fill: #6e6e6e; }
+svg.schematic .dimline { cursor: default; }
+svg.schematic .dimline line.d { stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg.schematic .dimline polygon { fill: var(--ink-2); }
+svg.schematic .dimline line.ext,
+svg.schematic .dimline line.leader {
+  stroke: var(--ink-2); stroke-opacity: 0.55; stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke;
+}
+svg.schematic .dimline line.hit { stroke: transparent; stroke-width: 12; pointer-events: stroke; }
+svg.schematic .dimline.hot line.d { stroke: var(--accent); stroke-width: 2; }
+svg.schematic .dimline.hot line.ext, svg.schematic .dimline.hot line.leader { stroke: var(--accent); stroke-opacity: 1; }
+svg.schematic .dimline.hot polygon { fill: var(--accent); }
+svg.schematic .dimline.hot text { fill: var(--accent); font-weight: 600; }
+/* A margin that only sets a minimum with the current Driver position */
+.form3 label.inactive { color: var(--ink-2); }
+svg.schematic .dimline.inactive:not(.hot) { opacity: 0.55; }
+svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }

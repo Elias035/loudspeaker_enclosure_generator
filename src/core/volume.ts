@@ -1,5 +1,6 @@
 import type { Driver, Project } from './types';
 import { basketDia } from './layout';
+import { baffleOf } from './bounds';
 
 export const MM3_PER_L = 1e6;
 
@@ -39,7 +40,7 @@ export interface VolumeBreakdown {
 
 /** Net + displacements. `ventL` is the chosen vent's displacement; it depends on the placement, so the caller passes it. */
 export function volumeBreakdown(p: Project, ventL = 0): VolumeBreakdown {
-  const drivers = p.drivers.map((d) => driverDisplacement(d, p.material.baffle));
+  const drivers = p.drivers.map((d) => driverDisplacement(d, baffleOf(p.material)));
   const bracing = p.bracing.mode === 'percent' ? (p.netVolumeL * p.bracing.value) / 100 : p.bracing.value;
   const vents = p.enclosure === 'vented' ? ventL : 0;
   const gross = p.netVolumeL + drivers.reduce((s, d) => s + d.litres, 0) + bracing + vents;
