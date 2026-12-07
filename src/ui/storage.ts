@@ -13,19 +13,19 @@ export interface SavedDesign {
 }
 
 export interface AppState {
-  version: 2;
+  version: 3;
   project: Project;
   saved: SavedDesign[];
 }
 
 /** Bump with the version whenever the format changes: older data is then ignored, not converted. */
-const KEY = 'enclosure-generator/v2';
+const KEY = 'enclosure-generator/v3';
 
-export const initialState = (): AppState => ({ version: 2, project: sampleProject(), saved: [] });
+export const initialState = (): AppState => ({ version: 3, project: sampleProject(), saved: [] });
 
 export function parseState(json: string): AppState {
   const s = JSON.parse(json);
-  if (s?.version !== 2 || !s.project || !Array.isArray(s.saved)) throw new Error('Not an enclosure-generator file of this version');
+  if (s?.version !== 3 || !s.project || !Array.isArray(s.saved)) throw new Error('Not an enclosure-generator file of this version');
   return s as AppState;
 }
 

@@ -9,7 +9,7 @@ import type {
   VentSpec,
 } from './types';
 import { depthAtRadius } from './driver';
-import { baffleRequirements, basketDia, stackPositions, type StackRow } from './layout';
+import { basketDia, stackPositions } from './layout';
 import { baffleOf } from './bounds';
 
 const MM3_PER_L = 1e6;
@@ -82,18 +82,18 @@ export function ventDisplacementL(shape: VentShape, insideLength: number, count:
 export const ventLocations = (spec: VentSpec): VentLocation[] =>
   spec.location === 'auto' ? ['front', 'rear'] : [spec.location];
 
-/** Arrangements the requirements allow. Two front vents always sit side by side. */
-export function ventArrangements(spec: VentSpec, location: VentLocation, count: 1 | 2): VentArrangement[] {
+/** Arrangements the requirements allow. */
+export function ventArrangements(spec: VentSpec, location: VentLocation, count: 1 | 2, symmetric = false): VentArrangement[] {
   if (count === 1) return ['single'];
-  const possible: VentArrangement[] = location === 'front' ? ['side'] : ['side', 'stacked'];
+  // Front pairs may also sit apart (different row and column); only 'auto' allows that.
+  // A pair apart can't be mirrored.
+  const possible: VentArrangement[] = location === 'front' && !symmetric ? ['side', 'stacked', 'apart'] : ['side', 'stacked'];
   return spec.arrangement === 'auto' ? possible : possible.filter((a) => a === spec.arrangement);
 }
 
 /** Why the requirements leave nothing to try, or null when they don't. */
 export function ventSpecIssue(spec: VentSpec): string | null {
   if (!(ventTotalArea(spec) > 0)) return 'Vent area must be positive.';
-  const none = ventCounts(spec).every((n) => ventLocations(spec).every((loc) => ventArrangements(spec, loc, n).length === 0));
-  if (none) return 'Two front vents can only sit side by side: choose side by side, or the rear.';
   return null;
 }
 
@@ -103,11 +103,15 @@ export function ventSpecIssue(spec: VentSpec): string | null {
  */
 export type Against = PanelSide | 'sides' | null;
 
-/** Panels a tube may use as a wall, per location and arrangement. Front tubes sit below the drivers, never at the top. */
-function againstOptions(location: VentLocation, arrangement: VentArrangement): Against[] {
-  if (arrangement === 'single') return location === 'front' ? ['bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
-  if (arrangement === 'side') return location === 'front' ? ['bottom', 'sides'] : ['bottom', 'top', 'sides'];
-  return ['left', 'right'];
+/**
+ * Panels a tube may use as a wall, per arrangement. A pair apart (front only) has none. Symmetric: single tubes and
+ * stacked pairs stay on the centre line, so never against a side panel.
+ */
+function againstOptions(arrangement: VentArrangement, symmetric: boolean): Against[] {
+  if (arrangement === 'single') return symmetric ? ['top', 'bottom'] : ['left', 'right', 'top', 'bottom'];
+  if (arrangement === 'side') return ['bottom', 'top', 'sides'];
+  if (arrangement === 'stacked') return symmetric ? [] : ['left', 'right'];
+  return [];
 }
 
 /** The tube's footprint without the wall on the panel side. */
@@ -147,9 +151,9 @@ export function ventConfigs(p: Project): VentConfig[] {
       let any = false;
       for (const location of ventLocations(p.vent)) {
         const insideLength = ventInsideLength(p, location);
-        for (const arrangement of ventArrangements(p.vent, location, count)) {
+        for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
           for (const base of group) {
-            const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(location, arrangement)] : [null];
+            const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
             for (const against of variants) {
               const shape = againstShape(base, against, p.vent.wall);
               any = true;
@@ -192,12 +196,163 @@ function rowOf(
   return { w: ow, h: oh, tubes: [{ dx: 0, dy: 0 }] };
 }
 
-function wallDistance(rects: Rect[], ext: Dims, t: number): number {
+/**
+ * Smallest distance from a tube's airway centre to the inner face of a side, top or bottom panel. Pushes vents away
+ * from the walls; a tube against a panel is only half its inner size from it.
+ */
+function wallDistance(rects: Rect[], open: (PanelSide | null)[], section: VentSection, ext: Dims, t: number): number {
+  const iw = section.kind === 'round' ? section.dia : section.w;
+  const ih = section.kind === 'round' ? section.dia : section.h;
   let d = Infinity;
-  for (const r of rects) d = Math.min(d, r.x0 - t, ext.w - t - r.x1, r.y0 - t, ext.h - t - r.y1);
+  rects.forEach((r, i) => {
+    const x = open[i] === 'left' ? r.x0 + iw / 2 : open[i] === 'right' ? r.x1 - iw / 2 : (r.x0 + r.x1) / 2;
+    const y = open[i] === 'top' ? r.y0 + ih / 2 : open[i] === 'bottom' ? r.y1 - ih / 2 : (r.y0 + r.y1) / 2;
+    d = Math.min(d, x - t, ext.w - t - x, y - t, ext.h - t - y);
+  });
   return d;
 }
 
+/** Tube rectangles of a row whose top-left corner is at (x0, y0). */
+const rowRects = (x0: number, y0: number, row: ReturnType<typeof rowOf>, ow: number, oh: number): Rect[] =>
+  row.tubes.map(({ dx, dy }) => ({ x0: x0 + dx, y0: y0 + dy, x1: x0 + dx + ow, y1: y0 + dy + oh }));
+
+
+/** Distance from a point to a rectangle (0 inside). */
+function rectDist(r: Rect, x: number, y: number): number {
+  return Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1));
+}
+
+/** Gap between two rectangles (0 when they touch or overlap). */
+function rectGap(a: Rect, b: Rect): number {
+  return Math.hypot(Math.max(a.x0 - b.x1, 0, b.x0 - a.x1), Math.max(a.y0 - b.y1, 0, b.y0 - a.y1));
+}
+
+const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS;
+
+/** Most candidate spots kept per box before pairing them up (bounds the pair search). */
+const MAX_SPOTS = 30;
+
+/**
+ * Front vents: anywhere on the baffle. Candidate spots are combinations of horizontal and vertical positions: the
+ * centre line, beside each flange, between flanges, midway to the panels, and flush with the panels. A spot is
+ * valid when the tube stays inside the panels, keeps `vent.flangeGap` from every flange, and clears every driver
+ * body (grown by the basket clearance) inside the box. Pairs: two valid spots of the configuration's arrangement
+ * that keep the gap between them.
+ */
+function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (rects: Rect[], obstacle: number) => VentPlacement): VentFit {
+  const m = p.material;
+  const t = m.panel;
+  const tb = baffleOf(m);
+  const c = p.clearances.basket;
+  const gap = p.vent.flangeGap;
+  const { outerW: ow, outerH: oh } = cfg.shape;
+  const extD = (dInt: number) => fmt(dInt + tb + t);
+
+  const needD = cfg.insideLength + cfg.endGap;
+  if (int.d < needD - EPS) return { issue: `front vent: depth needs ≥ ${extD(needD)}` };
+  if (ow > int.w + EPS) return { issue: `front vent: width needs ≥ ${fmt(ow + 2 * t)}` };
+  if (oh > int.h + EPS) return { issue: `front vent: height needs ≥ ${fmt(oh + 2 * t)}` };
+
+  const drivers = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h).drivers.map((d) => ({
+    ...d,
+    r: d.driver.flangeDia / 2,
+  }));
+
+  const valid = (r: Rect): boolean => {
+    if (r.x0 < t - EPS || r.x1 > ext.w - t + EPS || r.y0 < t - EPS || r.y1 > ext.h - t + EPS) return false;
+    for (const d of drivers) {
+      const rho = rectDist(r, d.x, d.y);
+      if (rho < d.r + gap - EPS) return false;
+      if (depthAtRadius(d.driver, rho - c + EPS) - tb > EPS) return false;
+    }
+    return true;
+  };
+
+  // Candidate centres. Symmetric: single tubes and stacked pairs on the centre line; side-by-side pairs mirrored.
+  const centreOnly = p.symmetric && cfg.arrangement !== 'side';
+  const xs = new Set<number>([ext.w / 2, t + ow / 2, ext.w - t - ow / 2]);
+  const ys = new Set<number>([ext.h / 2, t + oh / 2, ext.h - t - oh / 2]);
+  for (const d of drivers) {
+    const xl = d.x - d.r - gap - ow / 2;
+    const xr = d.x + d.r + gap + ow / 2;
+    xs.add(xl).add(xr).add((t + d.x - d.r) / 2).add((d.x + d.r + ext.w - t) / 2);
+    ys.add(d.y).add(d.y - d.r - gap - oh / 2).add(d.y + d.r + gap + oh / 2);
+  }
+  const byY = [...drivers].sort((a, b) => a.y - b.y);
+  if (byY.length) {
+    ys.add((t + byY[0].y - byY[0].r) / 2);
+    const last = byY[byY.length - 1];
+    ys.add((last.y + last.r + ext.h - t) / 2);
+    for (let i = 1; i < byY.length; i++) ys.add((byY[i - 1].y + byY[i - 1].r + byY[i].y - byY[i].r) / 2);
+  }
+
+  if (centreOnly) {
+    xs.clear();
+    xs.add(ext.w / 2);
+  }
+  const rectAt = (x: number, y: number): Rect => ({ x0: x - ow / 2, y0: y - oh / 2, x1: x + ow / 2, y1: y + oh / 2 });
+  // Spots flush with a panel, for tubes that use it as a wall.
+  const flush: Record<PanelSide, (r: Rect) => boolean> = {
+    left: (r) => Math.abs(r.x0 - t) < EPS,
+    right: (r) => Math.abs(r.x1 - (ext.w - t)) < EPS,
+    top: (r) => Math.abs(r.y0 - t) < EPS,
+    bottom: (r) => Math.abs(r.y1 - (ext.h - t)) < EPS,
+  };
+  const open = tubeOpen(cfg.against, cfg.count);
+  const okFor = (i: number) => (r: Rect) => open[i] === null || flush[open[i]!](r);
+
+  const spots: { r: Rect; wd: number }[] = [];
+  for (const x of xs) for (const y of ys) {
+    const r = rectAt(x, y);
+    if (valid(r)) spots.push({ r, wd: wallDistance([r], [null], cfg.shape.section, ext, t) });
+  }
+  if (spots.length === 0) return { issue: 'front vent: no free spot on the baffle' };
+  spots.sort((a, b) => b.wd - a.wd);
+
+  if (cfg.count === 1) {
+    const s = spots.find((s) => okFor(0)(s.r));
+    return s ? { placement: finish([s.r], 0) } : { issue: `front vent: no free spot against the ${cfg.against} panel` };
+  }
+
+  if (p.symmetric && cfg.arrangement === 'side') {
+    // Mirrored pair: a left tube and its mirror image, which is valid too (the drivers are centred).
+    let pair: Rect[] | null = null;
+    for (const s of spots) {
+      const a = s.r;
+      if (a.x1 > ext.w / 2 + EPS || !okFor(0)(a)) continue;
+      const b = { x0: ext.w - a.x1, x1: ext.w - a.x0, y0: a.y0, y1: a.y1 };
+      if (!okFor(1)(b) || overlaps(a, b) || rectGap(a, b) < gap - EPS || !valid(b)) continue;
+      pair = [a, b];
+      break; // spots are sorted best first
+    }
+    return pair ? { placement: finish(pair, 0) } : { issue: 'front vents: no room for a mirrored pair on the baffle' };
+  }
+
+  // Best spots per tube (a tube against a panel only takes spots flush with it).
+  const as = spots.filter((s) => okFor(0)(s.r)).slice(0, MAX_SPOTS);
+  const bs = spots.filter((s) => okFor(1)(s.r)).slice(0, MAX_SPOTS);
+  const sameY = (a: Rect, b: Rect) => Math.abs(a.y0 - b.y0) < EPS;
+  const sameX = (a: Rect, b: Rect) => Math.abs(a.x0 - b.x0) < EPS;
+  let best: Rect[] | null = null;
+  let bestWd = -Infinity;
+  for (let i = 0; i < as.length; i++) {
+    for (let j = 0; j < bs.length; j++) {
+      const a = as[i].r;
+      const b = bs[j].r;
+      // Order: left tube first (side), upper tube first (stacked), else either way.
+      if (cfg.arrangement === 'side' && !(sameY(a, b) && a.x0 < b.x0)) continue;
+      if (cfg.arrangement === 'stacked' && !(sameX(a, b) && a.y0 < b.y0)) continue;
+      if (cfg.arrangement === 'apart' && (sameX(a, b) || sameY(a, b) || a.y0 > b.y0)) continue;
+      if (overlaps(a, b) || rectGap(a, b) < gap - EPS) continue;
+      const wd = Math.min(as[i].wd, bs[j].wd);
+      if (wd > bestWd + EPS) {
+        best = [a, b];
+        bestWd = wd;
+      }
+    }
+  }
+  return best ? { placement: finish(best, 0) } : { issue: 'front vents: no room for two on the baffle' };
+}
 
 export interface VentFit {
   placement?: VentPlacement;
@@ -220,13 +375,8 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   const extD = (dInt: number) => fmt(dInt + tb + t);
   const where = `${cfg.location} vent`;
 
-  const finish = (x0: number, y0: number, row: ReturnType<typeof rowOf>, obstacle: number): VentPlacement => {
-    const rects = row.tubes.map(({ dx, dy }) => ({
-      x0: x0 + dx,
-      y0: y0 + dy,
-      x1: x0 + dx + cfg.shape.outerW,
-      y1: y0 + dy + cfg.shape.outerH,
-    }));
+  const open = tubeOpen(cfg.against, cfg.count);
+  const finish = (rects: Rect[], obstacle: number): VentPlacement => {
     return {
       location: cfg.location,
       arrangement: cfg.arrangement,
@@ -235,39 +385,15 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       outerW: cfg.shape.outerW,
       outerH: cfg.shape.outerH,
       centres: rects.map((r) => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 })),
-      open: tubeOpen(cfg.against, cfg.count),
+      open,
       insideLength: cfg.insideLength,
       endClearance: int.d - cfg.insideLength - obstacle,
-      wallDist: wallDistance(rects, ext, t),
+      wallDist: wallDistance(rects, open, cfg.shape.section, ext, t),
       displacementL: cfg.displacementL,
     };
   };
 
-  if (cfg.location === 'front') {
-    const row = rowOf(cfg, gap);
-    const stackRow = frontStackRow(p, cfg.arrangement, cfg.shape.outerW, cfg.shape.outerH);
-    const req = baffleRequirements(p.drivers, p.layout, m, p.clearances, stackRow);
-    if (ext.w < req.minExtW - EPS) return { issue: `${where}: width needs ≥ ${fmt(req.minExtW)}` };
-    if (int.w < req.minIntW - EPS) return { issue: `${where}: width needs ≥ ${fmt(req.minIntW + 2 * t)}` };
-    if (ext.h < req.minExtH - EPS) return { issue: `${where}: height needs ≥ ${fmt(req.minExtH)}` };
-    const needD = cfg.insideLength + cfg.endGap;
-    if (int.d < needD - EPS) return { issue: `${where}: depth needs ≥ ${extD(needD)}` };
-    const sp = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h, stackRow);
-    const ow = cfg.shape.outerW;
-    // Against the bottom panel: pinned there. The stack leaves at least the flange gap above it.
-    const y0 = cfg.against === 'bottom' ? ext.h - t - cfg.shape.outerH : sp.rowTop!;
-    if (cfg.arrangement === 'side') {
-      if (cfg.against === 'sides') {
-        return { placement: finish(t, y0, { ...row, tubes: [{ dx: 0, dy: 0 }, { dx: int.w - ow, dy: 0 }] }, 0) };
-      }
-      // Spread the pair so the free air left, between and right is equal.
-      const free = (int.w - 2 * ow) / 3;
-      const spread = { ...row, tubes: [{ dx: 0, dy: 0 }, { dx: ow + free, dy: 0 }] };
-      return { placement: finish(t + free, y0, spread, 0) };
-    }
-    const x0 = cfg.against === 'left' ? t : cfg.against === 'right' ? ext.w - t - ow : sp.x - row.w / 2;
-    return { placement: finish(x0, y0, row, 0) };
-  }
+  if (cfg.location === 'front') return placeFront(p, int, ext, cfg, finish);
 
   // Rear panel: tubes run forward, towards the baffle and the drivers mounted in it.
   const row = rowOf(cfg, gap);
@@ -295,7 +421,8 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       xs.push({ x0: t + free, tubes: [{ dx: 0, dy: 0 }, { dx: cfg.shape.outerW + free, dy: 0 }] });
     }
   }
-  if (bands.length) {
+  // Beside the driver column is off-centre: not symmetric.
+  if (bands.length && !p.symmetric) {
     const colL = Math.min(...bands.map((b) => b.rect.x0));
     const colR = Math.max(...bands.map((b) => b.rect.x1));
     if (colL - t - sc >= row.w) xs.push({ x0: clampX((t + colL) / 2 - row.w / 2) });
@@ -349,8 +476,9 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       const need = cfg.insideLength + cfg.endGap + obstacle;
       leastNeed = Math.min(leastNeed, need);
       if (int.d < need - EPS) continue;
-      const pl = finish(xc.x0, y0, r, obstacle);
-      if (!best || pl.wallDist > best.wallDist + EPS) best = pl;
+      const pl = finish(rowRects(xc.x0, y0, r, cfg.shape.outerW, cfg.shape.outerH), obstacle);
+      // Most free space at the tube end first, then to the side panels.
+      if (!best || lexLess([-pl.endClearance, -pl.wallDist], [-best.endClearance, -best.wallDist])) best = pl;
     }
   }
   if (best) return { placement: best };
@@ -360,12 +488,13 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   };
 }
 
-const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1 };
+const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1, apart: 2 };
 
 /**
  * Pick the best fitting placement. `intFor` gives the box for a configuration (its volume depends on the
  * vent's displacement) or null when that box breaks a dimension limit.
- * Preference (until goals rank them): fewer vents → squarest shape → front → side by side → most free air.
+ * Preference (until goals rank them): fewer vents → squarest shape → front → side by side → stacked → apart →
+ * most free space at the tube end → most free space to the side panels.
  */
 export function chooseVent(
   configs: VentConfig[],
@@ -385,6 +514,7 @@ export function chooseVent(
       const key = [
         cfg.location === 'front' ? 0 : 1,
         ARR_ORDER[cfg.arrangement],
+        -placement.endClearance,
         -placement.wallDist,
       ];
       if (!best || lexLess(key, best.key)) best = { cfg, int, placement, key };
@@ -420,28 +550,6 @@ export function ventIssues(configs: VentConfig[], p: Project, intFor: (cfg: Vent
   }
   return out;
 }
-
-/**
- * The front vent row as the driver stack sees it. The solver and the preview must both use this, or the
- * drivers end up in different places (alignment shifts depend on the row's clearances).
- */
-export function frontStackRow(p: Project, arrangement: VentArrangement, outerW: number, outerH: number): StackRow {
-  const row = rowOf({ arrangement, shape: { outerW, outerH } }, p.vent.flangeGap);
-  // Tubes may touch the panels.
-  const edge = p.material.panel;
-  return {
-    w: row.w, // a pair spreads across the width; this is only its minimum width
-    h: row.h,
-    sideMin: edge,
-    bottomMin: edge,
-    // Measured from the tube's outer profile; 0 = touching, never overlapping.
-    flangeGap: Math.max(0, p.vent.flangeGap),
-  };
-}
-
-/** Front placements: the row to lay out the driver stack with. Undefined for rear vents. */
-export const ventStackRow = (p: Project, pl: VentPlacement): StackRow | undefined =>
-  pl.location === 'front' ? frontStackRow(p, pl.arrangement, pl.outerW, pl.outerH) : undefined;
 
 /**
  * Inner airway of tube `i` (rectangular), external mm. Centred in the tube footprint, or flush with the panel that

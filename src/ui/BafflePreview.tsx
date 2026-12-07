@@ -1,7 +1,7 @@
 import type { Box, Driver, Project, VentPlacement } from '../core/types';
 import { driverPositions } from '../core/layout';
 import { profileOutline } from '../core/driver';
-import { boreRect, ventStackRow } from '../core/vent';
+import { boreRect } from '../core/vent';
 import { baffleOf } from '../core/bounds';
 
 interface Props {
@@ -18,7 +18,7 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   const t = p.material.panel;
   const tb = baffleOf(p.material);
   const front = vent?.location === 'front';
-  const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h, vent && ventStackRow(p, vent));
+  const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h);
   // Rear vents are hidden behind the baffle: drawn dashed in the front view.
   const ventCls = front ? 'vent' : 'vent hidden';
   const tubeRows = vent ? [...new Set(vent.centres.map((c) => c.y))] : [];

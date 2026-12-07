@@ -121,6 +121,8 @@ export interface Project {
   constraints: Constraints;
   /** Grid step for the feasible-set search. */
   step: number;
+  /** Every element on the vertical centre line or in a mirrored pair. */
+  symmetric: boolean;
 }
 
 export interface Dims {
@@ -147,7 +149,8 @@ export interface Violation {
 }
 
 export type VentLocation = 'front' | 'rear';
-export type VentArrangement = 'single' | 'side' | 'stacked';
+/** apart: a front pair in different rows and columns. */
+export type VentArrangement = 'single' | 'side' | 'stacked' | 'apart';
 
 /** Inner cross-section of one vent. */
 export type VentSection = { kind: 'round'; dia: number } | { kind: 'rect'; w: number; h: number };
@@ -173,7 +176,7 @@ export interface VentPlacement {
   insideLength: number;
   /** Free space at the inner end (to the opposite panel or a driver behind/in front of it). */
   endClearance: number;
-  /** Smallest distance from a tube's outer edge to a side, top or bottom wall (inside). */
+  /** Smallest distance from a tube's airway centre to a side, top or bottom panel (inner face). */
   wallDist: number;
   /** Volume the tubes take inside the box, litres (all vents). */
   displacementL: number;

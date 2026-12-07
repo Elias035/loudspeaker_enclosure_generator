@@ -148,7 +148,8 @@ inside) (`Body Ø` for a cylinder) · Mounting depth · Magnet Ø · Magnet dept
 fields whose placeholder shows the estimate.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
-left-aligned. Then Net volume and Bracing allowance, then sections, each with a diagram
+left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
+element on the centre line or in a mirrored pair). Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
 - **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
@@ -156,10 +157,10 @@ fold. All values have units.
   hidden when the count is 1) · Vent length (incl. panel) · Shape (auto / round /
   rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
   round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
-  chooses. Two front vents always sit side by side, spread with equal free air left,
-  between and right. Front + 2 + stacked is reported in "Nothing fits". A rectangular
-  tube may use a panel as one airway wall (no option for it: the solver uses it when a
-  free-standing tube of the same squareness doesn't fit).
+  chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
+  pair may also sit apart (different row and column), which only `auto` allows. A
+  rectangular tube may use a panel as one airway wall (no option for it; the solver
+  picks it like any other shape).
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (vented; tube outside to flange, 0 = may

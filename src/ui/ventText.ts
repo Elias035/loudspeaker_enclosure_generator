@@ -6,7 +6,12 @@ const r0 = (v: number) => Math.round(v).toString();
 export const ventSize = (pl: VentPlacement): string =>
   pl.section.kind === 'round' ? `Ø ${r0(pl.section.dia)}` : `${r0(pl.section.w)} × ${r0(pl.section.h)}`;
 
-const ARR: Record<VentPlacement['arrangement'], string> = { single: '', side: '2 side by side', stacked: '2 stacked' };
+const ARR: Record<VentPlacement['arrangement'], string> = {
+  single: '',
+  side: '2 side by side',
+  stacked: '2 stacked',
+  apart: '2 apart',
+};
 
 /** Which panel(s) form one wall of the airway, e.g. `against bottom panel`. */
 function againstText(pl: VentPlacement): string {

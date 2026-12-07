@@ -29,5 +29,6 @@ export function sampleProject(): Project {
     bracing: { mode: 'percent', value: 5 },
     constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
     step: 5,
+    symmetric: false,
   };
 }

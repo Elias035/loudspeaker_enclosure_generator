@@ -205,7 +205,8 @@ svg.baffle .vent.hidden rect, svg.baffle .vent.hidden circle { fill-opacity: 0.0
 svg.baffle .vent.hidden .bore { fill: none; }
 
 /* Enclosure card */
-select.enclosure-type { margin: 0 0 10px; }
+.enclosure-head { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+.enclosure-head label { display: inline-flex; align-items: center; gap: 4px; }
 .form3 label.hot { color: var(--accent); }
 /* Parenthesised detail of a field name, e.g. "(each)", "(incl. panel)" */
 .form3 label .detail { color: #6e6e6e; }

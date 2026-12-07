@@ -5,7 +5,7 @@ import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { sampleProject } from './sample';
-import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventStackRow, ventDisplacementL, ventShapes } from './vent';
+import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
 import type { Driver, Project, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
@@ -273,15 +273,6 @@ describe('vent', () => {
     expect(r.d.min.label).toBe('vent length');
   });
 
-  it('front vent extends the baffle below the drivers', () => {
-    const row = { w: 56, h: 56, sideMin: 18 + 25, bottomMin: 18 + 25 };
-    const r = baffleRequirements([tweeter, woofer], p.layout, p.material, p.clearances, row);
-    // 30 + 104 + 10 + 166 + 10 (gap) + 56 + panel + side clearance
-    expect(r.minExtH).toBe(30 + 104 + 10 + 166 + 10 + 56 + 43);
-    expect(r.minExtW).toBe(216); // flange rule still wider than 56 + 2 × 43
-    expect(r.rowTop).toBe(30 + 104 + 10 + 166 + 10);
-  });
-
   it('every vented point holds net + displacements + vent, and keeps the end free', () => {
     const vp = vented();
     const res = feasibleSet(vp);
@@ -297,9 +288,6 @@ describe('vent', () => {
   it('prefers the front baffle when it fits', () => {
     const r = exactSolve(vented(), { w: 220, h: 450 })!;
     expect(r.vent?.location).toBe('front');
-    // flange bottom at 30 + 104 + 10 + 166 = 310; tube outside (Ø 56) 10 below it → centre 348
-    expect(r.vent!.centres[0].x).toBeCloseTo(110, 9);
-    expect(r.vent!.centres[0].y).toBeCloseTo(348, 9);
     expect(r.ventIssues).toEqual([]);
   });
 
@@ -319,55 +307,55 @@ describe('vent', () => {
     expect(fit.placement!.centres[0].y - 28).toBeGreaterThanOrEqual(227 + 77.5 - 1e-9);
   });
 
-  it('gap between vent and flange is measured to the tube outside', () => {
-    const r = exactSolve(vented({ flangeGap: 40 }), { w: 220, h: 500 })!;
-    expect(r.vent?.location).toBe('front');
-    // flange bottom at 310; tube outside (Ø 56) 40 below it → centre at 310 + 40 + 28
-    expect(r.vent!.centres[0].y).toBeCloseTo(310 + 40 + 28, 9);
-    // 0: the tube touches the flange but never goes under it
-    const tight = exactSolve(vented({ flangeGap: 0 }), { w: 220, h: 500 })!;
-    expect(tight.vent!.centres[0].y).toBeCloseTo(310 + 28, 9);
-    const req = baffleRequirements([tweeter, woofer], p.layout, p.material, p.clearances, {
-      w: 56,
-      h: 56,
-      sideMin: 43,
-      bottomMin: 43,
-      flangeGap: 40,
-    });
-    expect(req.minExtH).toBe(310 + 40 + 56 + 43);
+  it('front tubes keep the vent gap from every flange and from each other, inside the panels', () => {
+    for (const vp of [
+      vented({ location: 'front' }),
+      vented({ location: 'front', flangeGap: 30 }),
+      vented({ location: 'front', count: 2, areaCm2: 2 * A50 }),
+      vented({ location: 'front', shape: 'rect', areaCm2: 80, count: 2, flangeGap: 0 }),
+    ]) {
+      const res = feasibleSet(vp);
+      expect(res.points.length).toBeGreaterThan(0);
+      const gap = vp.vent.flangeGap;
+      for (const pt of res.points) {
+        const v = pt.vent!;
+        const rects = v.centres.map((c) => ({ x0: c.x - v.outerW / 2, x1: c.x + v.outerW / 2, y0: c.y - v.outerH / 2, y1: c.y + v.outerH / 2 }));
+        for (const r of rects) {
+          expect(r.x0).toBeGreaterThanOrEqual(18 - 1e-6);
+          expect(r.y0).toBeGreaterThanOrEqual(18 - 1e-6);
+          expect(r.x1).toBeLessThanOrEqual(pt.ext.w - 18 + 1e-6);
+          expect(r.y1).toBeLessThanOrEqual(pt.ext.h - 18 + 1e-6);
+          for (const d of driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, pt.ext.w, pt.ext.h)) {
+            const dist = Math.hypot(Math.max(r.x0 - d.x, 0, d.x - r.x1), Math.max(r.y0 - d.y, 0, d.y - r.y1));
+            expect(dist).toBeGreaterThanOrEqual(d.driver.flangeDia / 2 + gap - 1e-6);
+          }
+        }
+        if (rects.length === 2) {
+          const [a, b] = rects;
+          expect(Math.hypot(Math.max(a.x0 - b.x1, 0, b.x0 - a.x1), Math.max(a.y0 - b.y1, 0, b.y0 - a.y1))).toBeGreaterThanOrEqual(gap - 1e-6);
+          expect(a.x0 < b.x1 - 1e-6 && b.x0 < a.x1 - 1e-6 && a.y0 < b.y1 - 1e-6 && b.y0 < a.y1 - 1e-6).toBe(false);
+        }
+      }
+    }
   });
 
-  it('preview layout matches the solver: centred 18" driver keeps the flange gap', () => {
-    const big: Driver = { id: 'wf', name: 'UMII18', cutoutDia: 426.7, flangeDia: 470, mountDepth: 220, basketDia: 350 };
-    const vp = vented(
-      { shape: 'rect', areaCm2: 300, length: 450, wall: 18, flangeGap: 30 },
-      { netVolumeL: 361, drivers: [big], layout: { ...p.layout, align: 'center' } },
-    );
-    const r = exactSolve(vp, { w: 680, h: 920 })!;
+  it('a front vent may sit beside a driver when there is no room above or below', () => {
+    // smallest baffle height for the drivers: no room below the woofer, but space beside the tweeter
+    const r = exactSolve(vented({ location: 'front' }), { w: 300, h: 340 })!;
+    expect(r.ventIssues).toEqual([]);
     const v = r.vent!;
-    expect(v.location).toBe('front');
-    const [d] = driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, 680, 920, ventStackRow(vp, v));
-    const outside = v.centres[0].y - v.outerH / 2;
-    expect(outside - (d.y + big.flangeDia / 2)).toBeCloseTo(30, 9);
+    const [tw] = driverPositions(p.drivers, p.layout, p.material, p.clearances, 300, 340);
+    expect(Math.abs(v.centres[0].x - tw.x)).toBeGreaterThan(52 + 10);
   });
 
-  it('two front vents sit side by side, with equal free air left, between and right', () => {
-    const r = exactSolve(vented({ count: 2, areaCm2: 2 * A50 }), { w: 260, h: 400 })!;
-    expect(r.vent?.location).toBe('front');
-    expect(r.vent?.arrangement).toBe('side');
-    // inside 264, two tubes of 56: (264 − 112) / 3 free each → centres at 18 + 50.67 + 28 and mirrored
-    const free = (224 - 112) / 3;
-    const xs = r.vent!.centres.map((c) => c.x);
-    expect(xs[0]).toBeCloseTo(18 + free + 28, 9);
-    expect(xs[1]).toBeCloseTo(260 - 18 - free - 28, 9);
-    expect(ventConfigs(vented({ count: 2 })).some((c) => c.location === 'front' && c.arrangement === 'stacked')).toBe(false);
-  });
-
-  it('a front pair needs 2 × outer + gap + 2 × panel of width', () => {
-    const vp = vented({ count: 2, areaCm2: 2 * A50, flangeGap: 150 });
-    const cfg = ventConfigs(vp).find((c) => c.location === 'front')!;
-    const fit = placeVent(vp, { w: 184, h: 564, d: 200 }, cfg);
-    expect(fit.issue).toBe(`front vent: width needs ≥ ${2 * 56 + 150 + 2 * 18}`);
+  it('two front vents: one on each side of the tweeter', () => {
+    const r = exactSolve(vented({ location: 'front', count: 2, areaCm2: 2 * A50 }), { w: 300, h: 340 })!;
+    expect(r.ventIssues).toEqual([]);
+    const v = r.vent!;
+    const [tw] = driverPositions(p.drivers, p.layout, p.material, p.clearances, 300, 340);
+    const xs = v.centres.map((c) => c.x).sort((a, b) => a - b);
+    expect(xs[0]).toBeLessThan(tw.x);
+    expect(xs[1]).toBeGreaterThan(tw.x);
   });
 
   it('rect vent stays square when it can', () => {
@@ -428,7 +416,7 @@ describe('vent requirements', () => {
     expect(ventConfigs(vented({ location: 'rear' })).every((c) => c.location === 'rear')).toBe(true);
     const stacked = ventConfigs(vented({ count: 2, arrangement: 'stacked' }));
     expect(stacked.length).toBeGreaterThan(0);
-    expect(stacked.every((c) => c.arrangement === 'stacked' && c.location === 'rear')).toBe(true);
+    expect(stacked.every((c) => c.arrangement === 'stacked')).toBe(true);
   });
 
   it('every listed design honours a fixed location', () => {
@@ -437,10 +425,10 @@ describe('vent requirements', () => {
     expect(res.points.every((pt) => pt.vent?.location === 'rear')).toBe(true);
   });
 
-  it('two front vents stacked is impossible, and says why', () => {
-    const vp = vented({ count: 2, location: 'front', arrangement: 'stacked' });
-    expect(ventConfigs(vp)).toEqual([]);
-    expect(feasibleSet(vp).diagnosis[0]).toMatch(/side by side/);
+  it('front pairs may be stacked or apart too', () => {
+    const arr = (v: Partial<VentSpec>) => new Set(ventConfigs(vented({ location: 'front', count: 2, ...v })).map((c) => c.arrangement));
+    expect(arr({})).toEqual(new Set(['side', 'stacked', 'apart']));
+    expect(arr({ arrangement: 'stacked' })).toEqual(new Set(['stacked']));
   });
 });
 
@@ -498,9 +486,9 @@ describe('vent against a panel', () => {
     expect(bottom.displacementL).toBeLessThan(free.displacementL);
   });
 
-  it('front tubes never use the top panel; stacked pairs use a side panel', () => {
-    const front = ventConfigs(vented({ shape: 'rect', location: 'front' }));
-    expect(front.some((c) => c.against === 'top')).toBe(false);
+  it('pairs apart never use a panel; stacked pairs use a side panel', () => {
+    const front = ventConfigs(vented({ shape: 'rect', count: 2, location: 'front' }));
+    expect(front.filter((c) => c.arrangement === 'apart').every((c) => c.against === null)).toBe(true);
     const stacked = ventConfigs(vented({ shape: 'rect', count: 2, location: 'rear', arrangement: 'stacked' }));
     expect(new Set(stacked.map((c) => c.against))).toEqual(new Set([null, 'left', 'right']));
   });
@@ -536,5 +524,80 @@ describe('vent against a panel', () => {
     expect(tight.placement.outerW).toBeCloseTo(180, 9);
     const roomy = chooseVent(ventConfigs(vp), vp, () => ({ w: 300, h: 600, d: 400 }))!;
     expect(roomy.placement.open).toEqual([null]);
+  });
+
+  it('side clearance: airway centre to the nearest panel', () => {
+    const vp = vented({ shape: 'rect', areaCm2: 289, wall: 10, maxAspect: 1, location: 'rear' });
+    const left = ventConfigs(vp).find((c) => c.against === 'left')!;
+    // airway against the left panel: its centre is half the 170 mm airway from it
+    expect(placeVent(vp, { w: 300, h: 600, d: 400 }, left).placement!.wallDist).toBeCloseTo(85, 9);
+    const free = ventConfigs(vp).find((c) => c.against === null)!;
+    // centred in 300 inside
+    expect(placeVent(vp, { w: 300, h: 600, d: 400 }, free).placement!.wallDist).toBeCloseTo(150, 9);
+  });
+});
+
+describe('symmetry', () => {
+  const A50 = (Math.PI * 25 ** 2) / 100;
+  const sym = (vent: Partial<VentSpec> = {}): Project => ({
+    ...p,
+    symmetric: true,
+    enclosure: 'vented',
+    vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
+  });
+
+  it('no pairs apart and no single tube against a side panel', () => {
+    const cfgs = ventConfigs(sym({ shape: 'rect', count: 'auto' }));
+    expect(cfgs.some((c) => c.arrangement === 'apart')).toBe(false);
+    expect(cfgs.some((c) => c.count === 1 && (c.against === 'left' || c.against === 'right'))).toBe(false);
+    expect(cfgs.some((c) => c.arrangement === 'stacked' && c.against !== null)).toBe(false);
+  });
+
+  it('every vent sits on the centre line or in a mirrored pair', () => {
+    for (const vp of [
+      sym(),
+      sym({ location: 'rear' }),
+      sym({ count: 2, areaCm2: 2 * A50 }),
+      sym({ count: 2, areaCm2: 2 * A50, location: 'rear' }),
+      sym({ shape: 'rect', count: 'auto', areaCm2: 80 }),
+    ]) {
+      const res = feasibleSet(vp);
+      expect(res.points.length).toBeGreaterThan(0);
+      for (const pt of res.points) {
+        const v = pt.vent!;
+        const mid = pt.ext.w / 2;
+        if (v.centres.length === 1 || v.arrangement === 'stacked') {
+          for (const c of v.centres) expect(c.x).toBeCloseTo(mid, 6);
+        } else {
+          const [a, b] = v.centres;
+          expect(a.x + b.x).toBeCloseTo(2 * mid, 6);
+          expect(a.y).toBeCloseTo(b.y, 6);
+        }
+      }
+    }
+  });
+
+  it('a mirrored pair either side of the tweeter', () => {
+    const r = exactSolve(sym({ location: 'front', count: 2, areaCm2: 2 * A50 }), { w: 300, h: 340 })!;
+    expect(r.ventIssues).toEqual([]);
+    const [a, b] = r.vent!.centres;
+    expect(a.x + b.x).toBeCloseTo(300, 6);
+  });
+});
+
+describe('vent preference', () => {
+  it('a square vent is never given up for side clearance', () => {
+    const vp: Project = {
+      ...p,
+      enclosure: 'vented',
+      vent: { ...p.vent, shape: 'rect', count: 1, areaCm2: 150, length: 100, maxAspect: 4, location: 'front' },
+    };
+    const int = { w: 184, h: 444, d: 400 };
+    const cfgs = ventConfigs(vp);
+    const chosen = chooseVent(cfgs, vp, () => int)!;
+    const flat = chooseVent(cfgs.filter((c) => c.shape.aspect === 2), vp, () => int)!;
+    // a 2 : 1 vent would sit farther from the walls, but the square still wins
+    expect(flat.placement.wallDist).toBeGreaterThan(chosen.placement.wallDist + 1);
+    expect(chosen.placement.aspect).toBe(1);
   });
 });

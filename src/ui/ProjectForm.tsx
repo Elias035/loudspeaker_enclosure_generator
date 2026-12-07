@@ -35,15 +35,20 @@ export function ProjectForm({ project: p, onChange }: Props) {
   return (
     <section className="card">
       <h2>Enclosure</h2>
-      <select
-        className="enclosure-type"
-        value={p.enclosure}
-        title="Enclosure type"
-        onChange={(e) => set('enclosure', e.target.value as Enclosure)}
-      >
-        <option value="closed">closed</option>
-        <option value="vented">vented</option>
-      </select>
+      <div className="enclosure-head">
+        <select
+          className="enclosure-type"
+          value={p.enclosure}
+          title="Enclosure type"
+          onChange={(e) => set('enclosure', e.target.value as Enclosure)}
+        >
+          <option value="closed">closed</option>
+          <option value="vented">vented</option>
+        </select>
+        <label title="Every element on the vertical centre line, or in a mirrored left/right pair">
+          <input type="checkbox" checked={p.symmetric} onChange={(e) => set('symmetric', e.target.checked)} /> symmetric
+        </label>
+      </div>
 
       <div className="form3">
         <Row label="Net volume" unit="L">
@@ -108,7 +113,7 @@ export function ProjectForm({ project: p, onChange }: Props) {
             <Row label="Location">
               <select
                 value={V.location}
-                title="Auto: front when it fits, else rear"
+                title="Auto: front when it fits, else rear. Front vents may sit anywhere on the baffle, also beside a driver."
                 onChange={(e) => setVent({ location: e.target.value as VentSpec['location'] })}
               >
                 <option value="auto">auto</option>
@@ -120,7 +125,7 @@ export function ProjectForm({ project: p, onChange }: Props) {
               <Row label="Arrangement (2 vents)">
                 <select
                   value={V.arrangement}
-                  title="Auto: side by side when it fits, else stacked. Two front vents always sit side by side."
+                  title="Auto: side by side when it fits, else stacked; front vents may also sit apart (different row and column)."
                   onChange={(e) => setVent({ arrangement: e.target.value as VentSpec['arrangement'] })}
                 >
                   <option value="auto">auto</option>
