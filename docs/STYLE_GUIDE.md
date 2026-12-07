@@ -188,8 +188,9 @@ search limits, not goals) → **Goals** → **Best trade-offs**. The map fills t
   a row; built-in goals are never labelled) · W · H · D · mm. Each dimension is coloured on the blue ramp over its range across
   the whole front (dark = smallest), so differences show without reading numbers. A line
   under it gives the front's size. Clicking a row selects it like the map; the selected row
-  is highlighted. Without an active goal it shows a one-line hint.
-  Temporary: a `Scoring A / B / C` select on the heading's right (removed in slice 5).
+  is highlighted. Without an active goal it shows a one-line hint. The front counts the
+  built-in clearance goals as goals of their own (size against clearance shows), but only
+  the user's goals get labels; `balanced` weighs both.
 - With an active goal, the map draws front boxes on the ramp and dims the rest; a cell
   with a front member shows that member. Picking a box keeps its vent in the Design card.
 

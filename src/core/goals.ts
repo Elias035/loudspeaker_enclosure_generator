@@ -87,14 +87,6 @@ export function goalValue(g: Pick<Goal, 'quantity' | 'preset'>, pt: FeasiblePoin
   }
 }
 
-/**
- * How the Pareto front is formed (temporary, to compare):
- * - A: user goals and built-in goals are all axes.
- * - B: user goals are the axes; among designs equal on them, the built-in goals decide.
- * - C: user goals only.
- */
-export type ScoringMode = 'A' | 'B' | 'C';
-
 /** Goals that take part: switched on, and an aim has its target. */
 export const activeGoals = (goals: Goal[]): Goal[] =>
   goals.filter((g) => g.on && (g.kind !== 'aim' || g.quantity === 'ratio' || (g.target !== undefined && g.target > 0)));
@@ -175,24 +167,21 @@ export interface FrontScore {
 }
 
 /**
- * The Pareto front: the designs no other design beats on every goal, with differences below the tolerance counted as
- * equal. Designs equal on every goal are kept once: fewest vents and squarest first, then the most free space to the
- * side panels, then grid order. Empty when no user goal is active.
+ * The Pareto front: the designs no other design beats on every goal, the user's and the built-in ones alike, with
+ * differences below the tolerance counted as equal. Designs equal on every goal are kept once: fewest vents and
+ * squarest first, then the most free space to the side panels, then grid order. Empty when no user goal is active.
  *
  * Picks: for each user goal the front member best on it (built-in goals get no label), and the balanced one: the
- * member whose worst goal is least bad, each goal (built-ins included, in every mode) scaled to its range over the front.
+ * member whose worst goal is least bad, each goal (built-ins included) scaled to its range over the front.
  */
-export function scoreFront(points: FeasiblePoint[], p: Project, mode: ScoringMode): FrontScore {
+export function scoreFront(points: FeasiblePoint[], p: Project): FrontScore {
   const goals = activeGoals(p.goals);
   if (goals.length === 0 || points.length === 0) return { front: [], picks: [] };
   const tol = tolerances(points, p.step);
   const items = points.map((pt, i) => {
-    const userRaw = goals.map((g) => cost(g, goalValue(g, pt, p)));
-    // Built-ins always count for balance; for the front only in modes A and B.
-    const builtRaw = builtinDeficits(p, pt);
-    const user = userRaw.map((v, k) => Math.round(v / tol[goals[k].quantity]));
-    const built = mode === 'C' ? [] : builtRaw.map((v) => Math.round(v / p.step));
-    return { i, user, built, all: [...user, ...built], raw: [...userRaw, ...builtRaw], pt };
+    const raw = [...goals.map((g) => cost(g, goalValue(g, pt, p))), ...builtinDeficits(p, pt)];
+    const all = raw.map((v, k) => Math.round(v / (k < goals.length ? tol[goals[k].quantity] : p.step)));
+    return { i, all, raw, pt };
   });
   type Item = (typeof items)[number];
 
@@ -209,13 +198,8 @@ export function scoreFront(points: FeasiblePoint[], p: Project, mode: ScoringMod
   }
   const uniq = [...byVec.values()];
 
-  const leq = (a: number[], b: number[]) => a.every((v, k) => v <= b[k]);
-  const eq = (a: number[], b: number[]) => a.every((v, k) => v === b[k]);
   // Vectors are distinct, so ≤ everywhere means better somewhere.
-  const dominates =
-    mode === 'B'
-      ? (a: Item, b: Item) => leq(a.user, b.user) && (!eq(a.user, b.user) || leq(a.built, b.built))
-      : (a: Item, b: Item) => leq(a.all, b.all);
+  const dominates = (a: Item, b: Item) => a.all.every((v, k) => v <= b.all[k]);
 
   // Lexicographic order: nothing later can dominate anything earlier.
   uniq.sort((a, b) => {

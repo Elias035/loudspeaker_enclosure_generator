@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Po
 import type { Box, DimKey, FeasiblePoint, Goal, GoalKind, GoalQuantity, Project, RatioPreset } from '../core/types';
 import type { FeasibleResult } from '../core/solver';
 import { DIM_NAMES, toExt } from '../core/bounds';
-import { activeGoals, AIM_ONLY, GOAL_HINTS, GOAL_NAMES, GOAL_UNITS, RATIOS, scoreFront, type FrontPick, type ScoringMode } from '../core/goals';
+import { activeGoals, AIM_ONLY, GOAL_HINTS, GOAL_NAMES, GOAL_UNITS, RATIOS, scoreFront, type FrontPick } from '../core/goals';
 import { NumField } from './NumField';
 
 interface Props {
@@ -51,9 +51,7 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
 export function DimensionPicker({ project, onProjectChange, result, selected, selectedVent, onSelect }: Props) {
   const { ranges, diagnosis } = result;
   const m = project.material;
-  // Temporary: compare the three ways of forming the front.
-  const [mode, setMode] = useState<ScoringMode>('A');
-  const { front, picks } = useMemo(() => scoreFront(result.points, project, mode), [result, project, mode]);
+  const { front, picks } = useMemo(() => scoreFront(result.points, project), [result, project]);
   const frontSet = useMemo(() => new Set(front), [front]);
 
   const setCon = (dim: DimKey, key: 'min' | 'max', v: number | undefined) =>
@@ -132,17 +130,7 @@ export function DimensionPicker({ project, onProjectChange, result, selected, se
 
       <Goals goals={project.goals} onChange={(goals) => onProjectChange({ ...project, goals })} />
 
-      <h3 className="section fronthead">
-        Best trade-offs
-        <label className="scoring" title="Temporary: how the built-in clearance goals take part. A: as goals of their own. B: only between designs equal on your goals. C: not at all.">
-          Scoring{' '}
-          <select value={mode} onChange={(e) => setMode(e.target.value as ScoringMode)}>
-            <option>A</option>
-            <option>B</option>
-            <option>C</option>
-          </select>
-        </label>
-      </h3>
+      <h3 className="section">Best trade-offs</h3>
       {activeGoals(project.goals).length === 0 ? (
         <p className="muted small">Add a goal to list the best trade-offs.</p>
       ) : (

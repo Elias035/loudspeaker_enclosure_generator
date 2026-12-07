@@ -611,39 +611,38 @@ describe('goals and the front', () => {
 
   it('no active goal: no front', () => {
     const res = feasibleSet(p);
-    expect(scoreFront(res.points, p, 'A').front).toEqual([]);
+    expect(scoreFront(res.points, p).front).toEqual([]);
     const off = { ...p, goals: [{ ...g('w', 'min'), on: false }] };
-    expect(scoreFront(res.points, off, 'A').front).toEqual([]);
+    expect(scoreFront(res.points, off).front).toEqual([]);
   });
 
-  it('min W and min H: a trade-off curve, nothing on it beaten on both', () => {
+  it('min W and min H: nothing on the front is beaten on W, H and the built-in goals at once', () => {
     const res = feasibleSet(minWD);
-    const front = scoreFront(res.points, minWD, 'C').front;
+    const front = scoreFront(res.points, minWD).front;
     expect(front.length).toBeGreaterThan(2);
-    const pts = front.map((i) => res.points[i]);
-    for (const a of pts)
+    for (const i of front) {
+      const a = res.points[i];
+      const da = builtinDeficits(minWD, a);
       for (const b of res.points) {
-        const beats = b.ext.w <= a.ext.w - 5 && b.ext.h <= a.ext.h - 5;
+        const db = builtinDeficits(minWD, b);
+        const beats = b.ext.w <= a.ext.w - 5 && b.ext.h <= a.ext.h - 5 && db.every((v, k) => v <= da[k] - 5);
         expect(beats).toBe(false);
       }
-    // narrower means taller along the front
-    const byW = [...pts].sort((x, y) => x.ext.w - y.ext.w);
-    for (let k = 1; k < byW.length; k++) expect(byW[k].ext.h).toBeLessThan(byW[k - 1].ext.h);
+    }
   });
 
-  it('aim at: the front is the box closest to the target', () => {
+  it('aim at: the pick for the goal is the box closest to the target', () => {
     const proj = { ...p, goals: [g('w', 'aim', 250)] };
     const res = feasibleSet(proj);
-    const front = scoreFront(res.points, proj, 'C').front;
-    expect(front.every((i) => Math.abs(res.points[i].ext.w - 250) < 2.5)).toBe(true);
+    const pick = scoreFront(res.points, proj).picks.find((x) => x.labels.includes('width on target'))!;
+    expect(Math.abs(res.points[pick.i].ext.w - 250)).toBeLessThan(2.5);
   });
 
-  it('A keeps clearance trade-offs that C drops; B sits in between', () => {
+  it('built-in goals widen the front: size against clearance', () => {
     const proj = { ...p, goals: [g('d', 'min')] };
     const res = feasibleSet(proj);
-    const [A, B, C] = (['A', 'B', 'C'] as const).map((m) => scoreFront(res.points, proj, m).front.length);
-    expect(C).toBeLessThanOrEqual(B);
-    expect(B).toBeLessThanOrEqual(A);
+    const ds = scoreFront(res.points, proj).front.map((i) => res.points[i].ext.d);
+    expect(Math.max(...ds) - Math.min(...ds)).toBeGreaterThan(20);
   });
 
   it('driver back clearance counts up to 100 mm', () => {
@@ -672,7 +671,7 @@ describe('goals and the front', () => {
   it('a design picked from the front keeps its vent in the Design card', () => {
     const vp = { ...vented({ shape: 'auto', count: 'auto', areaCm2: 40 }), goals: [g('d', 'min'), g('h', 'min')] };
     const res = feasibleSet(vp);
-    const { picks } = scoreFront(res.points, vp, 'A');
+    const { picks } = scoreFront(res.points, vp);
     expect(picks.length).toBeGreaterThan(0);
     for (const { i } of picks) {
       const pt = res.points[i];
@@ -684,7 +683,7 @@ describe('goals and the front', () => {
 
   it('picks: the best front member on each goal is labelled, plus a balanced one', () => {
     const res = feasibleSet(minWD);
-    const { front, picks } = scoreFront(res.points, minWD, 'C');
+    const { front, picks } = scoreFront(res.points, minWD);
     const label = (l: string) => picks.find((x) => x.labels.includes(l))!;
     const ws = front.map((i) => res.points[i].ext.w);
     const hs = front.map((i) => res.points[i].ext.h);
@@ -696,15 +695,11 @@ describe('goals and the front', () => {
     expect(new Set(picks.map((x) => x.i)).size).toBe(picks.length);
   });
 
-  it('balanced weighs the built-in goals too, in every mode', () => {
+  it('balanced weighs the built-in goals too', () => {
     const proj = { ...p, goals: [g('d', 'min')] };
     const res = feasibleSet(proj);
-    for (const m of ['A', 'B', 'C'] as const) {
-      const { front, picks } = scoreFront(res.points, proj, m);
-      if (front.length > 1) expect(picks.some((x) => x.labels.includes('balanced'))).toBe(true);
-    }
-    // A: one goal, yet a balanced pick deeper than the shallowest
-    const a = scoreFront(res.points, proj, 'A').picks;
+    // one goal, yet a balanced pick deeper than the shallowest
+    const a = scoreFront(res.points, proj).picks;
     const bal = a.find((x) => x.labels.includes('balanced'))!;
     const sh = a.find((x) => x.labels.includes('shallowest'))!;
     expect(res.points[bal.i].ext.d).toBeGreaterThan(res.points[sh.i].ext.d);
@@ -712,7 +707,7 @@ describe('goals and the front', () => {
 
   it('built-in goals get no label', () => {
     const res = feasibleSet(minWD);
-    const labels = scoreFront(res.points, minWD, 'A').picks.flatMap((x) => x.labels);
+    const labels = scoreFront(res.points, minWD).picks.flatMap((x) => x.labels);
     expect(labels.every((l) => ['narrowest', 'lowest', 'balanced'].includes(l))).toBe(true);
   });
 
@@ -731,9 +726,8 @@ describe('goals and the front', () => {
   it('aim at tweeter height: the front sits at that height', () => {
     const proj = { ...p, goals: [g('twHeight', 'aim', 400)] };
     const res = feasibleSet(proj);
-    const { front } = scoreFront(res.points, proj, 'C');
-    expect(front.length).toBeGreaterThan(0);
-    for (const i of front) expect(Math.abs(goalValue({ quantity: 'twHeight' }, res.points[i], proj) - 400)).toBeLessThan(2.5);
+    const pick = scoreFront(res.points, proj).picks.find((x) => x.labels.includes('tweeter height on target'))!;
+    expect(Math.abs(goalValue({ quantity: 'twHeight' }, res.points[pick.i], proj) - 400)).toBeLessThan(2.5);
   });
 
   it('inner ratio: 0 for an exact match, in any order; the front comes close', () => {
@@ -743,8 +737,7 @@ describe('goals and the front', () => {
     expect(goalValue({ quantity: 'ratio', preset: 'golden' }, box(200 * r, 200 * r * r, 200), p)).toBeGreaterThan(5);
     const proj = { ...p, goals: [{ ...g('ratio', 'aim'), target: undefined }] };
     const res = feasibleSet(proj);
-    const { front } = scoreFront(res.points, proj, 'C');
-    expect(front.length).toBeGreaterThan(0);
-    for (const i of front) expect(goalValue({ quantity: 'ratio' }, res.points[i], proj)).toBeLessThan(5);
+    const pick = scoreFront(res.points, proj).picks.find((x) => x.labels.includes('best inner ratio'))!;
+    expect(goalValue({ quantity: 'ratio' }, res.points[pick.i], proj)).toBeLessThan(5);
   });
 });
