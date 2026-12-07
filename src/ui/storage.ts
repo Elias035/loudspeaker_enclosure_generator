@@ -1,6 +1,6 @@
-import type { Box, DimKey, Project } from '../core/types';
+import type { Box, DimKey, Project, VentPlacement } from '../core/types';
 import { extOffset } from '../core/bounds';
-import { sampleProject } from '../core/sample';
+import { defaultVent, sampleProject } from '../core/sample';
 
 export interface SavedDesign {
   id: string;
@@ -9,6 +9,8 @@ export interface SavedDesign {
   /** Snapshot of the inputs the design was solved for. */
   project: Project;
   box: Box;
+  /** Vented designs: where the vent went. */
+  vent?: VentPlacement;
 }
 
 export interface AppState {
@@ -21,7 +23,10 @@ const KEY = 'enclosure-generator/v1';
 
 export const initialState = (): AppState => ({ version: 1, project: sampleProject(), saved: [] });
 
-/** Bring a project in line with what the UI exposes: external constraints only, no fixed values, no offset. */
+/**
+ * Bring a project in line with what the UI exposes: external constraints only, no fixed values, no offset.
+ * Files from before vent support load as closed boxes with the default vent.
+ */
 export function normalizeProject(p: Project): Project {
   const constraints = { ...p.constraints };
   for (const dim of ['w', 'h', 'd'] as DimKey[]) {
@@ -31,7 +36,8 @@ export function normalizeProject(p: Project): Project {
     constraints[dim] =
       fixed !== undefined ? { ref: 'ext', min: fixed, max: fixed } : { ref: 'ext', min: toExt(c.min), max: toExt(c.max) };
   }
-  return { ...p, layout: { ...p.layout, offsetX: 0 }, constraints };
+  const enclosure = p.enclosure === 'vented' ? 'vented' : 'closed';
+  return { ...p, enclosure, vent: { ...defaultVent(), ...p.vent }, layout: { ...p.layout, offsetX: 0 }, constraints };
 }
 
 export function parseState(json: string): AppState {

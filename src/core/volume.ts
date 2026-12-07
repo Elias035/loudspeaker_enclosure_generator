@@ -31,13 +31,17 @@ export interface VolumeBreakdown {
   net: number;
   drivers: DriverDisplacement[];
   bracing: number;
+  /** Volume the vent tubes take inside the box (vented only). */
+  vents: number;
   /** Internal volume the box must enclose. */
   gross: number;
 }
 
-export function volumeBreakdown(p: Project): VolumeBreakdown {
+/** Net + displacements. `ventL` is the chosen vent's displacement; it depends on the placement, so the caller passes it. */
+export function volumeBreakdown(p: Project, ventL = 0): VolumeBreakdown {
   const drivers = p.drivers.map((d) => driverDisplacement(d, p.material.baffle));
   const bracing = p.bracing.mode === 'percent' ? (p.netVolumeL * p.bracing.value) / 100 : p.bracing.value;
-  const gross = p.netVolumeL + drivers.reduce((s, d) => s + d.litres, 0) + bracing;
-  return { net: p.netVolumeL, drivers, bracing, gross };
+  const vents = p.enclosure === 'vented' ? ventL : 0;
+  const gross = p.netVolumeL + drivers.reduce((s, d) => s + d.litres, 0) + bracing + vents;
+  return { net: p.netVolumeL, drivers, bracing, vents, gross };
 }

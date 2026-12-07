@@ -1,5 +1,6 @@
 import type { Driver } from '../core/types';
 import { NumField } from './NumField';
+import { TextField } from './TextField';
 import { newId } from './storage';
 
 interface Props {
@@ -55,7 +56,7 @@ export function DriverList({ drivers, onChange }: Props) {
           {drivers.map((d, i) => (
             <tr key={d.id}>
               <td>
-                <input className="name" value={d.name} onChange={(e) => update(i, { ...d, name: e.target.value })} />
+                <TextField className="name" value={d.name} onChange={(name) => update(i, { ...d, name })} />
               </td>
               {COLS.map((c) => (
                 <td key={c.key}>

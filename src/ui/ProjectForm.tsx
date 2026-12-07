@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Project, VerticalAlign } from '../core/types';
+import type { Enclosure, Project, VentSpec, VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
 
 interface Props {
@@ -21,6 +21,8 @@ function Row({ label, children, unit }: { label: string; children: ReactNode; un
 export function ProjectForm({ project: p, onChange }: Props) {
   const set = <K extends keyof Project>(k: K, v: Project[K]) => onChange({ ...p, [k]: v });
   const L = p.layout;
+  const V = p.vent;
+  const setVent = (v: Partial<VentSpec>) => set('vent', { ...V, ...v });
   const num = (value: number, onSet: (v: number) => void, step?: number) => (
     <NumField value={value} step={step} min={0} onChange={(v) => v !== undefined && onSet(v)} />
   );
@@ -29,6 +31,12 @@ export function ProjectForm({ project: p, onChange }: Props) {
     <section className="card">
       <h2>Box</h2>
       <div className="form3">
+        <Row label="Enclosure">
+          <select value={p.enclosure} onChange={(e) => set('enclosure', e.target.value as Enclosure)}>
+            <option value="closed">closed</option>
+            <option value="vented">vented</option>
+          </select>
+        </Row>
         <Row label="Net volume" unit="L">
           {num(p.netVolumeL, (v) => set('netVolumeL', v), 0.1)}
         </Row>
@@ -53,6 +61,75 @@ export function ProjectForm({ project: p, onChange }: Props) {
           {num(p.material.baffle, (v) => set('material', { ...p.material, baffle: v }))}
         </Row>
       </div>
+
+      {p.enclosure === 'vented' && (
+        <>
+          <h3>Vent</h3>
+          <div className="form3">
+            <Row label="Shape">
+              <select value={V.shape} onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}>
+                <option value="round">round</option>
+                <option value="rect">rectangular</option>
+              </select>
+            </Row>
+            {V.shape === 'round' ? (
+              <Row
+                label="Inner size (each)"
+                unit={
+                  <select
+                    value={V.sizeBy}
+                    title="Give the inner diameter or the inner area"
+                    onChange={(e) => setVent({ sizeBy: e.target.value as VentSpec['sizeBy'] })}
+                  >
+                    <option value="diameter">mm Ø</option>
+                    <option value="area">cm²</option>
+                  </select>
+                }
+              >
+                {V.sizeBy === 'diameter'
+                  ? num(V.diameter, (v) => setVent({ diameter: v }))
+                  : num(V.areaCm2, (v) => setVent({ areaCm2: v }), 0.1)}
+              </Row>
+            ) : (
+              <>
+                <Row label="Inner area (each)" unit="cm²">
+                  {num(V.areaCm2, (v) => setVent({ areaCm2: v }), 0.1)}
+                </Row>
+                <Row label="Max squeeze (long : short)" unit=": 1">
+                  <NumField
+                    value={V.maxAspect}
+                    step={0.5}
+                    min={1}
+                    title="Square when it fits; flattened up to this ratio only when that helps placement"
+                    onChange={(v) => v !== undefined && v >= 1 && setVent({ maxAspect: v })}
+                  />
+                </Row>
+              </>
+            )}
+            <Row label="Tube length (incl. panel)" unit="mm">
+              {num(V.length, (v) => setVent({ length: v }))}
+            </Row>
+            <Row label="Wall thickness" unit="mm">
+              {num(V.wall, (v) => setVent({ wall: v }))}
+            </Row>
+            <Row label="Clearance at inner end" unit="mm">
+              {num(V.endGap, (v) => setVent({ endGap: v }))}
+            </Row>
+            <Row label="Clearance from inner sides" unit="mm">
+              {num(V.sideClearance, (v) => setVent({ sideClearance: v }))}
+            </Row>
+            <Row label="Gap between vent and flange" unit="mm">
+              {num(V.flangeGap, (v) => setVent({ flangeGap: v }))}
+            </Row>
+            <Row label="Number of vents">
+              <select value={V.count} onChange={(e) => setVent({ count: Number(e.target.value) as 1 | 2 })}>
+                <option value={1}>1</option>
+                <option value={2}>2</option>
+              </select>
+            </Row>
+          </div>
+        </>
+      )}
 
       <details className="collapsible">
         <summary>Baffle layout</summary>

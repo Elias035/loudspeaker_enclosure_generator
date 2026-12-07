@@ -8,6 +8,7 @@ import { DriverList } from './ui/DriverList';
 import { DimensionPicker } from './ui/DimensionPicker';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
+import { TextField } from './ui/TextField';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -44,7 +45,14 @@ export function App() {
 
   const save = (name: string) => {
     if (!exact) return;
-    const d: SavedDesign = { id: newId(), name, savedAt: new Date().toISOString(), project, box: exact.box };
+    const d: SavedDesign = {
+      id: newId(),
+      name,
+      savedAt: new Date().toISOString(),
+      project,
+      box: exact.box,
+      ...(exact.vent ? { vent: exact.vent } : {}),
+    };
     setState((s) => ({ ...s, saved: [...s.saved, d] }));
   };
 
@@ -78,11 +86,11 @@ export function App() {
         <h1>Enclosure Generator</h1>
         <label className="projectlabel">
           Name (for export):
-          <input
+          <TextField
             className="projectname"
             placeholder="empty"
             value={project.name}
-            onChange={(e) => setProject({ ...project, name: e.target.value })}
+            onChange={(name) => setProject({ ...project, name })}
           />
         </label>
         <span className="right row tight">

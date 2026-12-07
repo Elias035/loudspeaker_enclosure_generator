@@ -1,19 +1,25 @@
-import type { Box, Project } from '../core/types';
+import type { Box, Project, VentPlacement } from '../core/types';
 import { driverPositions, basketDia } from '../core/layout';
+import { ventStackRow } from '../core/vent';
 
 interface Props {
   project: Project;
   box: Box;
+  vent?: VentPlacement;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Front view of the baffle plus a side section showing driver depth. */
-export function BafflePreview({ project: p, box }: Props) {
+export function BafflePreview({ project: p, box, vent }: Props) {
   const { ext } = box;
   const t = p.material.panel;
   const tb = p.material.baffle;
-  const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h);
+  const front = vent?.location === 'front';
+  const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h, vent && ventStackRow(p, vent));
+  // Rear vents are hidden behind the baffle: drawn dashed in the front view.
+  const ventCls = front ? 'vent' : 'vent hidden';
+  const tubeRows = vent ? [...new Set(vent.centres.map((c) => c.y))] : [];
 
   const maxH = 380;
   const scale = Math.min(maxH / ext.h, 420 / (ext.w + ext.d + 60));
@@ -49,6 +55,25 @@ export function BafflePreview({ project: p, box }: Props) {
           </text>
         </g>
       ))}
+      {vent?.centres.map(({ x, y }, i) =>
+        vent.section.kind === 'round' ? (
+          <g key={`v${i}`} className={ventCls}>
+            <circle cx={x} cy={y} r={vent.outerW / 2} />
+            <circle cx={x} cy={y} r={vent.section.dia / 2} className="bore" />
+          </g>
+        ) : (
+          <g key={`v${i}`} className={ventCls}>
+            <rect x={x - vent.outerW / 2} y={y - vent.outerH / 2} width={vent.outerW} height={vent.outerH} />
+            <rect
+              x={x - vent.section.w / 2}
+              y={y - vent.section.h / 2}
+              width={vent.section.w}
+              height={vent.section.h}
+              className="bore"
+            />
+          </g>
+        ),
+      )}
       <text x={ext.w / 2} y={-8} textAnchor="middle" className="dim">
         W {r1(ext.w)}
       </text>
@@ -79,6 +104,17 @@ export function BafflePreview({ project: p, box }: Props) {
             </g>
           );
         })}
+        {vent &&
+          tubeRows.map((y) => (
+            <rect
+              key={`t${y}`}
+              className="vent"
+              x={front ? 0 : ext.d - p.vent.length}
+              y={y - vent.outerH / 2}
+              width={p.vent.length}
+              height={vent.outerH}
+            />
+          ))}
         <text x={ext.d / 2} y={-8} textAnchor="middle" className="dim">
           D {r1(ext.d)}
         </text>

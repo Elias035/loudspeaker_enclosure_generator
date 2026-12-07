@@ -61,8 +61,40 @@ export interface DimConstraint {
 
 export type Constraints = Record<DimKey, DimConstraint>;
 
+/** Enclosure type, named as in VituixCAD. */
+export type Enclosure = 'closed' | 'vented';
+
+/** A straight vent. Sizes are per vent; the solver chooses location and arrangement. */
+export interface VentSpec {
+  shape: 'round' | 'rect';
+  /** Round vents: whether `diameter` or `areaCm2` is the input. Rectangular vents always use area. */
+  sizeBy: 'diameter' | 'area';
+  /** Inner diameter (round, sizeBy 'diameter'). */
+  diameter: number;
+  /** Inner cross-section area per vent, cm². */
+  areaCm2: number;
+  /** Physical tube length, including the panel it is mounted in. */
+  length: number;
+  /** Tube wall thickness. */
+  wall: number;
+  /** Minimum clearance between the inner end of the tube and whatever is opposite it. */
+  endGap: number;
+  /** Minimum distance from a tube's outer edge to the inner face of a side, top or bottom panel. */
+  sideClearance: number;
+  /**
+   * Front vents: minimum distance from the vent opening (inner edge of the tube) to the outermost point of the
+   * nearest driver flange. The tube wall never goes under the flange, even when this is less than the wall.
+   */
+  flangeGap: number;
+  count: 1 | 2;
+  /** Rectangular vents: largest allowed long side / short side. Square when possible. */
+  maxAspect: number;
+}
+
 export interface Project {
   name: string;
+  enclosure: Enclosure;
+  vent: VentSpec;
   /** Required net internal volume, litres. */
   netVolumeL: number;
   /** Drivers from top to bottom. */
@@ -99,7 +131,37 @@ export interface Violation {
   reason: string;
 }
 
+export type VentLocation = 'front' | 'rear';
+export type VentArrangement = 'single' | 'side' | 'stacked';
+
+/** Inner cross-section of one vent. */
+export type VentSection = { kind: 'round'; dia: number } | { kind: 'rect'; w: number; h: number };
+
+/** Where and how the solver placed the vent(s) in a given box. */
+export interface VentPlacement {
+  location: VentLocation;
+  arrangement: VentArrangement;
+  section: VentSection;
+  /** Long side / short side (1 for round). */
+  aspect: number;
+  /** Outer footprint of one tube (inner + 2 × wall). */
+  outerW: number;
+  outerH: number;
+  /** Tube centres on the panel, external mm from the top-left corner seen from the front. */
+  centres: { x: number; y: number }[];
+  /** Tube length inside the box. */
+  insideLength: number;
+  /** Free space at the inner end (to the opposite panel or a driver behind/in front of it). */
+  endClearance: number;
+  /** Smallest distance from a tube's outer edge to a side, top or bottom wall (inside). */
+  wallDist: number;
+  /** Volume the tubes take inside the box, litres (all vents). */
+  displacementL: number;
+}
+
 export interface FeasiblePoint extends Box {
+  /** Vented boxes: the chosen vent placement. */
+  vent?: VentPlacement;
   /** Smallest distance (mm) from any range limit, per dimension. */
   slack: Dims;
   /** The dimension closest to one of its limits. */

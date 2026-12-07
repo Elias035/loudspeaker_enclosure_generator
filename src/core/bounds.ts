@@ -1,5 +1,6 @@
 import type { DimKey, DimRef, Material, Project } from './types';
 import { baffleRequirements, basketDia } from './layout';
+import { ventInsideLength } from './vent';
 
 /** External minus internal size for each dimension (simple joinery: baffle and back cover the full front/rear). */
 export function extOffset(dim: DimKey, m: Material): number {
@@ -17,6 +18,7 @@ export type LimitLabel =
   | 'driver basket'
   | 'driver stack'
   | 'driver depth'
+  | 'vent length'
   | 'manual constraint';
 
 export interface Limit {
@@ -68,6 +70,11 @@ export function computeRanges(p: Project): Ranges {
       label: 'driver depth',
       reason: `driver depth: ${deepest.name} + rear clearance`,
     });
+  }
+
+  if (p.enclosure === 'vented') {
+    const inside = Math.min(ventInsideLength(p, 'front'), ventInsideLength(p, 'rear'));
+    mins.d.push({ value: inside + p.vent.endGap, label: 'vent length', reason: 'vent length inside the box + free space at its end' });
   }
 
   for (const dim of ['w', 'h', 'd'] as DimKey[]) {

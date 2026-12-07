@@ -12,6 +12,7 @@
   --accent: #338ced;
   --bad: #ff6b5e;
   --good: #3ccf55;
+  --vent: #5fd0c0;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 14px;
   color: var(--ink);
@@ -187,3 +188,11 @@ table.saved th.right, table.compare th.right { text-align: right; }
 table.saved .gapl { padding-left: 22px; }
 table.saved td.unit, table.compare td.unit { color: var(--ink-2); font-size: 13px; padding-left: 2px; width: 1%; white-space: nowrap; }
 table.compare tr.same td { color: #6e6e6e; }
+
+/* Vents in the baffle preview */
+svg.baffle .vent rect, svg.baffle .vent circle, svg.baffle rect.vent {
+  fill: var(--vent); fill-opacity: 0.18; stroke: var(--vent); stroke-width: 1; vector-effect: non-scaling-stroke;
+}
+svg.baffle .vent .bore { fill: var(--page); fill-opacity: 0.7; }
+svg.baffle .vent.hidden rect, svg.baffle .vent.hidden circle { fill-opacity: 0.08; stroke-dasharray: 4 3; }
+svg.baffle .vent.hidden .bore { fill: none; }

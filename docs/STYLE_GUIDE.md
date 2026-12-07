@@ -2,7 +2,7 @@
 
 Rules for the Enclosure Generator interface, collected from the GUI review rounds
 (dark theme → "GUI cleanup" → "More GUI refinement"). Follow these when adding
-features, e.g. port support, so new UI looks like it was always there.
+features so new UI looks like it was always there.
 
 ## 1. Principles
 
@@ -25,6 +25,8 @@ features, e.g. port support, so new UI looks like it was always there.
    Internal values appear only where they're the point (volume breakdown).
 9. **Drop features for now rather than half-show them** (e.g. horizontal driver offset
    was removed until it's needed).
+10. **Use VituixCAD's terms.** Enclosure types are `closed` and `vented`, never `sealed`;
+    the opening is a `vent`, not a `port`. Applies to labels, messages, code and docs.
 
 ## 2. Theme and colours
 
@@ -41,6 +43,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 | `--accent` | `#338ced` | Focus, hover, selection, checkboxes |
 | `--good` | `#3ccf55` | "✓ everything fits" |
 | `--bad` | `#ff6b5e` | Invalid input border, problems |
+| `--vent` | `#5fd0c0` | Vents in the baffle preview |
 | (dimmed) | `#6e6e6e` | Placeholders, values equal in a comparison |
 
 - Depth map uses a sequential **blue ramp** (dark = low, bright = high). Don't introduce
@@ -90,6 +93,9 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - Use them for set-and-forget parameters; keep primary controls always visible.
 
 ### Interaction
+- Text and number fields **commit on blur or Enter**; Escape reverts to the last committed
+  value, and invalid text reverts on blur. Nothing recalculates while typing (use
+  `NumField` / `TextField`). Selects, radios, checkboxes and dragging apply immediately.
 - Prefer direct manipulation to tiny targets: the depth map is a 2-D pad you drag
   across, not a grid of dots to click.
 - Text fields that have a matching action submit on **Enter** (design name → Save).
@@ -113,22 +119,33 @@ Reset to example, each with a tooltip.
 
 **Drivers** — whole card collapsible to its title.
 
-**Box** — Baffle layout and Clearances are collapsible. "Stack position" is worded
-`Place drivers in`. All values have units.
+**Box** — `Enclosure` (closed / vented) is the first row. Baffle layout and Clearances
+are collapsible. "Stack position" is worded `Place drivers in`. All values have units.
+When vented, a `Vent` section (always open: these are primary inputs) follows the box
+rows: Shape · Inner size (each) with a `mm Ø` / `cm²` unit select for round, or Inner
+area (each) + `Max squeeze (long : short)` `[4] : 1` for rectangular · Tube length
+(incl. panel) · Wall thickness · Clearance at inner end · Clearance from inner sides ·
+Gap between vent and flange · Number of vents. The solver picks location and arrangement; there are no controls for
+them (two front vents always sit side by side, spread to the side clearances).
 
 **Dimensions** — order: depth map → search step row (with the depth colour scale on the
 right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only).
 The map fills the card width.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
-Volume breakdown is collapsible; collapsed it reads gross → net. Baffle preview has no
-`front` / `side` labels.
+Volume breakdown is collapsible; collapsed it reads gross → net; vented adds a
+`+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
+gets one small line under the status, `vent: front, 2 side by side, Ø 50 mm, 38 mm
+clearance at end`.
+Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
+dashed (hidden behind the baffle), tubes show in the side section.
 
 **Saved designs** — headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column.
 
 **Compare** — external dimensions only; no internal dimensions, internal or external
-volume lines; units in their own right-most column; equal values dimmed.
+volume lines; units in their own right-most column; equal values dimmed. `Vent` row
+(location, arrangement, size, or `closed`) is hidden when identical.
 
 ## 7. Checklist for new UI
 
@@ -140,3 +157,4 @@ volume lines; units in their own right-most column; equal values dimmed.
 - [ ] Colours from CSS variables; readable on the dark background?
 - [ ] Titles without counts or hint text?
 - [ ] Enter submits where there's an obvious action?
+- [ ] VituixCAD terms (`closed`, `vented`, `vent`)?

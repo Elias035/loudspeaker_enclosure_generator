@@ -1,9 +1,25 @@
-import type { Project } from './types';
+import type { Project, VentSpec } from './types';
 
-/** Sealed 2-way: generic 1" dome tweeter over a generic 6.5" woofer, 12 L net, 18 mm MDF. */
+export const defaultVent = (): VentSpec => ({
+  shape: 'round',
+  sizeBy: 'diameter',
+  diameter: 50,
+  areaCm2: 20,
+  length: 150,
+  wall: 3,
+  endGap: 50,
+  sideClearance: 25,
+  flangeGap: 10,
+  count: 1,
+  maxAspect: 4,
+});
+
+/** Closed 2-way: generic 1" dome tweeter over a generic 6.5" woofer, 12 L net, 18 mm MDF. */
 export function sampleProject(): Project {
   return {
     name: '',
+    enclosure: 'closed',
+    vent: defaultVent(),
     netVolumeL: 12,
     drivers: [
       { id: 'tw', name: '1" tweeter', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },

@@ -6,6 +6,7 @@ import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES, toExt } from '../core/bounds';
 import { NumField } from './NumField';
 import { BafflePreview } from './BafflePreview';
+import { describeVent } from './ventText';
 
 interface Props {
   project: Project;
@@ -22,10 +23,12 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, onSave }: Props) {
   const [name, setName] = useState('');
-  const vb = volumeBreakdown(project);
+  const vb = volumeBreakdown(project, result?.vent?.displacementL);
   const box = result?.box;
+  const vented = project.enclosure === 'vented';
+  const problems = result ? result.violations.length + result.ventIssues.length : 0;
 
-  const canSave = !!box && !!result && result.violations.length === 0;
+  const canSave = !!box && !!result && problems === 0;
   const save = () => {
     if (!canSave || !box) return;
     onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
@@ -44,7 +47,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         />
         <button
           disabled={!canSave}
-          title={result && result.violations.length > 0 ? 'Only feasible designs can be saved' : ''}
+          title={problems > 0 ? 'Only feasible designs can be saved' : ''}
           onClick={save}
         >
           Save design
@@ -86,7 +89,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         </tbody>
       </table>
 
-      {result && result.violations.length > 0 && (
+      {result && problems > 0 && (
         <div className="diagnosis" role="alert">
           <b>constraints violated:</b>
           <ul>
@@ -96,10 +99,19 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
                 {r1(toExt(v.dim, v.limit, project.material))} ({v.label})
               </li>
             ))}
+            {result.ventIssues.map((v) => (
+              <li key={v}>{v}</li>
+            ))}
           </ul>
         </div>
       )}
-      {result && result.violations.length === 0 && <p className="ok">✓ everything fits</p>}
+      {result && problems === 0 && <p className="ok">✓ everything fits</p>}
+      {vented && result?.vent && (
+        <p className="small">
+          <span className="muted">vent:</span> {describeVent(result.vent)}, {r1(result.vent.endClearance)} mm clearance at
+          end
+        </p>
+      )}
 
       <details className="collapsible">
         <summary>
@@ -127,6 +139,12 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
             <td>+ Bracing allowance</td>
             <td className="numcell">{vb.bracing.toFixed(2)} L</td>
           </tr>
+          {vented && (
+            <tr>
+              <td>+ {project.vent.count === 2 ? 'Vents' : 'Vent'}</td>
+              <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>
+            </tr>
+          )}
           <tr className="total">
             <td>= Gross internal</td>
             <td className="numcell">{vb.gross.toFixed(2)} L</td>
@@ -144,7 +162,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
       {box && (
         <>
           <h3>Baffle</h3>
-          <BafflePreview project={project} box={box} />
+          <BafflePreview project={project} box={box} vent={result?.vent} />
         </>
       )}
     </section>
