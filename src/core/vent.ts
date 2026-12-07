@@ -59,12 +59,15 @@ export function ventShapes(spec: VentSpec, count: 1 | 2 = 1): VentShape[][] {
   return rect;
 }
 
-/** v: the round vent's inner Ø, or the rectangular vent's shorter inner side. */
-export const ventV = (section: VentSection): number =>
-  section.kind === 'round' ? section.dia : Math.min(section.w, section.h);
+/**
+ * v: side of a square with the airway's area. The same for every shape of one vent, so squareness doesn't move the
+ * end-clearance limit or goal.
+ */
+export const ventSquareSide = (section: VentSection): number =>
+  section.kind === 'round' ? (Math.sqrt(Math.PI) / 2) * section.dia : Math.sqrt(section.w * section.h);
 
 /** Least free space at a tube's inner end: v (automatic hard limit). */
-export const ventEndGap = (section: VentSection): number => ventV(section);
+export const ventEndGap = (section: VentSection): number => ventSquareSide(section);
 
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
 export function ventInsideLength(p: Project, location: VentLocation): number {
@@ -490,38 +493,88 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
 
 const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1, apart: 2 };
 
+/** Free space at the inner end counts up to 3 v ("prefer more", saturating). */
+export const VENT_BACK_SATURATION = 3;
+
+/** How far the free space at the tube end falls short of saturation, mm (0 = saturated). */
+export const ventBackDeficit = (pl: VentPlacement): number =>
+  Math.max(0, VENT_BACK_SATURATION * ventSquareSide(pl.section) - pl.endClearance);
+
+/** Identifies a configuration: count, location, arrangement, panel wall and cross-section. */
+export function ventKey(cfg: VentConfig): string {
+  const s = cfg.shape.section;
+  const sec = s.kind === 'round' ? 'round' : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
+  return [cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
+}
+
+export interface VentChoice {
+  cfg: VentConfig;
+  int: Dims;
+  placement: VentPlacement;
+}
+
 /**
- * Pick the best fitting placement. `intFor` gives the box for a configuration (its volume depends on the
- * vent's displacement) or null when that box breaks a dimension limit.
- * Preference (until goals rank them): fewer vents → squarest shape → front → side by side → stacked → apart →
- * most free space at the tube end → most free space to the side panels.
+ * The best fitting placement of each preference group, most preferred group first. Within a group:
+ * front → side by side → stacked → apart → most free space at the tube end → most free space to the side panels.
  */
-export function chooseVent(
+function* groupBests(
   configs: VentConfig[],
   p: Project,
   intFor: (cfg: VentConfig) => Dims | null,
-): { cfg: VentConfig; int: Dims; placement: VentPlacement } | null {
+  worthTrying: (cfg: VentConfig, int: Dims) => boolean = () => true,
+): Generator<VentChoice> {
   let i = 0;
   while (i < configs.length) {
     const rank = configs[i].rank;
-    let best: { cfg: VentConfig; int: Dims; placement: VentPlacement; key: number[] } | null = null;
+    let best: (VentChoice & { key: number[] }) | null = null;
     for (; i < configs.length && configs[i].rank === rank; i++) {
       const cfg = configs[i];
+      const head = [cfg.location === 'front' ? 0 : 1, ARR_ORDER[cfg.arrangement]];
+      // Location and arrangement come first: once one fits, worse ones can't win.
+      if (best && lexLess(best.key.slice(0, 2), head)) continue;
       const int = intFor(cfg);
-      if (!int) continue;
+      if (!int || !worthTrying(cfg, int)) continue;
       const { placement } = placeVent(p, int, cfg);
       if (!placement) continue;
-      const key = [
-        cfg.location === 'front' ? 0 : 1,
-        ARR_ORDER[cfg.arrangement],
-        -placement.endClearance,
-        -placement.wallDist,
-      ];
+      const key = [...head, -placement.endClearance, -placement.wallDist];
       if (!best || lexLess(key, best.key)) best = { cfg, int, placement, key };
     }
-    if (best) return best;
+    if (best) yield best;
   }
+}
+
+/**
+ * Pick the best fitting placement. `intFor` gives the box for a configuration (its volume depends on the
+ * vent's displacement) or null when that box breaks a dimension limit.
+ * Preference: fewer vents → squarest shape → (within a group) see `groupBests`.
+ */
+export function chooseVent(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null): VentChoice | null {
+  for (const b of groupBests(configs, p, intFor)) return b;
   return null;
+}
+
+/**
+ * Vent candidates for one box, for the goals to rank: the most preferred fitting group, then each less preferred
+ * group only while it has more free space at the tube end, by at least a search step (squareness is given up only
+ * for back clearance), until that is saturated.
+ */
+export function ventCandidates(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null): VentChoice[] {
+  const out: VentChoice[] = [];
+  let least = Infinity;
+  // Gains below one search step count as none (the front treats them as equal).
+  const minGain = Math.max(p.step, EPS);
+  // The tube end is at most the box depth minus the tube away from the opposite panel: skip what can't gain enough.
+  const worthTrying = (cfg: VentConfig, int: Dims) =>
+    least === Infinity || VENT_BACK_SATURATION * ventSquareSide(cfg.shape.section) - (int.d - cfg.insideLength) < least - minGain;
+  for (const b of groupBests(configs, p, intFor, worthTrying)) {
+    const def = ventBackDeficit(b.placement);
+    if (def < least - minGain || least === Infinity) {
+      out.push(b);
+      least = def;
+    }
+    if (least <= EPS) break;
+  }
+  return out;
 }
 
 function lexLess(a: number[], b: number[]): boolean {

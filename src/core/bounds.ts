@@ -81,7 +81,7 @@ export function computeRanges(p: Project): Ranges {
       mins.d.push({
         value: Math.min(...need),
         label: 'vent length',
-        reason: 'vent length inside the box + free space at its end (one vent Ø or short side)',
+        reason: 'vent length inside the box + free space at its end (side of a square with one vent’s area)',
       });
     }
   }

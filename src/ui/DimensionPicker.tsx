@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import type { Box, DimKey, FeasiblePoint, Project } from '../core/types';
+import type { Box, DimKey, FeasiblePoint, Goal, GoalKind, GoalQuantity, Project, RatioPreset } from '../core/types';
 import type { FeasibleResult } from '../core/solver';
 import { DIM_NAMES, toExt } from '../core/bounds';
+import { activeGoals, AIM_ONLY, GOAL_HINTS, GOAL_NAMES, GOAL_UNITS, RATIOS, scoreFront, type FrontPick, type ScoringMode } from '../core/goals';
 import { NumField } from './NumField';
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   onProjectChange: (p: Project) => void;
   result: FeasibleResult;
   selected: Box | null;
+  /** `ventKey` of the selected design's vent. */
+  selectedVent?: string;
   onSelect: (pt: FeasiblePoint) => void;
 }
 
@@ -45,9 +48,13 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
   return [ref, w];
 }
 
-export function DimensionPicker({ project, onProjectChange, result, selected, onSelect }: Props) {
+export function DimensionPicker({ project, onProjectChange, result, selected, selectedVent, onSelect }: Props) {
   const { ranges, diagnosis } = result;
   const m = project.material;
+  // Temporary: compare the three ways of forming the front.
+  const [mode, setMode] = useState<ScoringMode>('A');
+  const { front, picks } = useMemo(() => scoreFront(result.points, project, mode), [result, project, mode]);
+  const frontSet = useMemo(() => new Set(front), [front]);
 
   const setCon = (dim: DimKey, key: 'min' | 'max', v: number | undefined) =>
     onProjectChange({
@@ -70,7 +77,7 @@ export function DimensionPicker({ project, onProjectChange, result, selected, on
         </div>
       )}
 
-      {result.points.length > 0 && <Pad result={result} selected={selected} onSelect={onSelect} />}
+      {result.points.length > 0 && <Pad result={result} front={frontSet} selected={selected} onSelect={onSelect} />}
 
       <div className="steprow">
         <label>Search step</label>
@@ -122,7 +129,179 @@ export function DimensionPicker({ project, onProjectChange, result, selected, on
           ];
         })}
       </div>
+
+      <Goals goals={project.goals} onChange={(goals) => onProjectChange({ ...project, goals })} />
+
+      <h3 className="section fronthead">
+        Best trade-offs
+        <label className="scoring" title="Temporary: how the built-in clearance goals take part. A: as goals of their own. B: only between designs equal on your goals. C: not at all.">
+          Scoring{' '}
+          <select value={mode} onChange={(e) => setMode(e.target.value as ScoringMode)}>
+            <option>A</option>
+            <option>B</option>
+            <option>C</option>
+          </select>
+        </label>
+      </h3>
+      {activeGoals(project.goals).length === 0 ? (
+        <p className="muted small">Add a goal to list the best trade-offs.</p>
+      ) : (
+        <FrontList
+          project={project}
+          points={result.points}
+          picks={picks}
+          front={front}
+          selected={selected}
+          selectedVent={selectedVent}
+          onSelect={onSelect}
+        />
+      )}
     </section>
+  );
+}
+
+const KIND_NAMES: Record<GoalKind, string> = { min: 'minimize', max: 'maximize', aim: 'aim at' };
+
+/** Goal rows: on/off · quantity · kind · target (aim only) · unit · ✕. */
+function Goals({ goals, onChange }: { goals: Goal[]; onChange: (g: Goal[]) => void }) {
+  const set = (id: string, patch: Partial<Goal>) => onChange(goals.map((g) => (g.id === id ? { ...g, ...patch } : g)));
+  const add = () =>
+    onChange([...goals, { id: Math.random().toString(36).slice(2, 10), on: true, quantity: 'd', kind: 'min' }]);
+  return (
+    <>
+      <h3 className="section">Goals</h3>
+      {goals.length > 0 && (
+        <div className="goals">
+          {goals.map((g) => {
+            const aimOnly = AIM_ONLY.has(g.quantity);
+            const kind = aimOnly ? 'aim' : g.kind;
+            return (
+              <div key={g.id} className={g.on ? 'goal' : 'goal off'}>
+                <input type="checkbox" checked={g.on} title="Use this goal" onChange={(e) => set(g.id, { on: e.target.checked })} />
+                <select
+                  value={g.quantity}
+                  title={GOAL_HINTS[g.quantity]}
+                  onChange={(e) => {
+                    const q = e.target.value as GoalQuantity;
+                    set(g.id, { quantity: q, ...(AIM_ONLY.has(q) ? { kind: 'aim' as const } : {}) });
+                  }}
+                >
+                  {(Object.keys(GOAL_NAMES) as GoalQuantity[]).map((q) => (
+                    <option key={q} value={q} title={GOAL_HINTS[q]}>
+                      {GOAL_NAMES[q]}
+                    </option>
+                  ))}
+                </select>
+                <select value={kind} disabled={aimOnly} onChange={(e) => set(g.id, { kind: e.target.value as GoalKind })}>
+                  {(Object.keys(KIND_NAMES) as GoalKind[])
+                    .filter((k) => !aimOnly || k === 'aim')
+                    .map((k) => (
+                      <option key={k} value={k}>
+                        {KIND_NAMES[k]}
+                      </option>
+                    ))}
+                </select>
+                {g.quantity === 'ratio' ? (
+                  <select value={g.preset ?? 'cuberoot2'} onChange={(e) => set(g.id, { preset: e.target.value as RatioPreset })}>
+                    {(Object.keys(RATIOS) as RatioPreset[]).map((r) => (
+                      <option key={r} value={r}>
+                        {RATIOS[r].label}
+                      </option>
+                    ))}
+                  </select>
+                ) : kind === 'aim' ? (
+                  <NumField
+                    width={64}
+                    optional
+                    value={g.target}
+                    placeholder="value"
+                    unit={GOAL_UNITS[g.quantity]}
+                    onChange={(v) => set(g.id, { target: v })}
+                  />
+                ) : (
+                  <span />
+                )}
+                <button className="x" title="Remove this goal" onClick={() => onChange(goals.filter((x) => x.id !== g.id))}>
+                  ✕
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <button className="addgoal" onClick={add}>
+        + add goal
+      </button>
+    </>
+  );
+}
+
+interface FrontListProps {
+  project: Project;
+  points: FeasiblePoint[];
+  picks: FrontPick[];
+  /** Every front member: the colour scale of each dimension spans them. */
+  front: number[];
+  selected: Box | null;
+  selectedVent?: string;
+  onSelect: (pt: FeasiblePoint) => void;
+}
+
+/**
+ * The labelled picks of the front: best per goal, then balanced. Each dimension is coloured on the blue ramp over its
+ * range across the whole front (dark = smallest). Clicking a row selects it like the map does.
+ */
+function FrontList({ project, points, picks, front, selected, selectedVent, onSelect }: FrontListProps) {
+  const vented = project.enclosure === 'vented';
+  const isSel = (pt: FeasiblePoint) =>
+    !!selected &&
+    DIMS.every((k) => Math.abs(selected.ext[k] - pt.ext[k]) < 0.06) &&
+    (!vented || pt.ventKey === selectedVent);
+  if (picks.length === 0) return <p className="muted small">Nothing fits.</p>;
+  const range = Object.fromEntries(
+    DIMS.map((k) => {
+      const vs = front.map((i) => points[i].ext[k]);
+      return [k, [Math.min(...vs), Math.max(...vs)]];
+    }),
+  ) as Record<DimKey, [number, number]>;
+  // Start the ramp above its darkest blues so every value stays readable on the card.
+  const colour = (k: DimKey, v: number) => {
+    const [lo, hi] = range[k];
+    return hi > lo ? rampColor(0.3 + (0.7 * (v - lo)) / (hi - lo)) : undefined;
+  };
+  return (
+    <>
+      <table className="front">
+        <thead>
+          <tr>
+            <th />
+            {DIMS.map((k) => (
+              <th key={k} className="right">
+                {k.toUpperCase()}
+              </th>
+            ))}
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {picks.map(({ i, labels }) => {
+            const pt = points[i];
+            return (
+              <tr key={i} className={isSel(pt) ? 'sel' : ''} onClick={() => onSelect(pt)}>
+                <td className="label">{labels.join(', ')}</td>
+                {DIMS.map((k) => (
+                  <td key={k} className="numcell" style={{ color: colour(k, pt.ext[k]) }}>
+                    {Math.round(pt.ext[k])}
+                  </td>
+                ))}
+                <td className="unit">mm</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="muted small">{front.length === 1 ? '1 design' : `${front.length} designs`} on the front, all bright on the map.</p>
+    </>
   );
 }
 
@@ -143,11 +322,13 @@ function Legend({ result }: { result: FeasibleResult }) {
 
 interface PadProps {
   result: FeasibleResult;
+  /** Indices of front members: drawn bright, the other boxes dimmed. Empty = no front. */
+  front: Set<number>;
   selected: Box | null;
   onSelect: (pt: FeasiblePoint) => void;
 }
 
-function Pad({ result, selected, onSelect }: PadProps) {
+function Pad({ result, front, selected, onSelect }: PadProps) {
   const { points, solvedDim: s, gridDims } = result;
   const [a, b] = gridDims;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -160,11 +341,21 @@ function Pad({ result, selected, onSelect }: PadProps) {
     const ys = [...new Set(points.map((p) => p.ext[b]))].sort((p, q) => p - q);
     const xi = new Map(xs.map((v, i) => [v, i]));
     const yi = new Map(ys.map((v, i) => [v, i]));
-    const cells = points.map((p) => ({ p, i: xi.get(p.ext[a])!, j: yi.get(p.ext[b])! }));
+    // One box per cell: a front member when the cell has one, else the most preferred vent.
+    const byCell = new Map<string, { p: FeasiblePoint; i: number; j: number; onFront: boolean }>();
+    points.forEach((p, k) => {
+      const i = xi.get(p.ext[a])!;
+      const j = yi.get(p.ext[b])!;
+      const key = `${i},${j}`;
+      const onFront = front.has(k);
+      const cur = byCell.get(key);
+      if (!cur || (onFront && !cur.onFront)) byCell.set(key, { p, i, j, onFront });
+    });
+    const cells = [...byCell.values()];
     const byIndex = new Map(cells.map((c) => [`${c.i},${c.j}`, c.p]));
     const vals = points.map((p) => p.ext[s]);
     return { xs, ys, cells, byIndex, lo: Math.min(...vals), hi: Math.max(...vals) };
-  }, [points, a, b, s]);
+  }, [points, front, a, b, s]);
 
   const { xs, ys, cells, byIndex, lo, hi } = grid;
   const cw = PAD_W / xs.length;
@@ -246,9 +437,10 @@ function Pad({ result, selected, onSelect }: PadProps) {
         onKeyDown={onKey}
       >
         <rect x={M.l} y={M.t} width={PAD_W} height={PAD_H} className="pad-bg" />
-        {cells.map(({ p, i, j }) => (
+        {cells.map(({ p, i, j, onFront }) => (
           <rect
             key={`${i},${j}`}
+            className={front.size > 0 && !onFront ? 'dim' : undefined}
             x={M.l + i * cw}
             y={M.t + PAD_H - (j + 1) * ch}
             width={cw + 0.6}

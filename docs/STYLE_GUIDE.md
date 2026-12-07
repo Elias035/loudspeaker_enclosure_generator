@@ -77,7 +77,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   `Width (mm) [ 250 ]`. Use `NumField`'s `unit` prop, or a separate unit column in tables.
 - In tables, units get their own narrow right-most column (`td.unit`), or are dropped
   where the column header makes them obvious (saved-designs dimensions column).
-- Numeric inputs are right-aligned. Invalid values get a red border, not a message.
+- Numeric inputs are right-aligned, without spinner arrows. Invalid values get a red border, not a message.
 - Empty optional fields show a lowercase placeholder that says what empty means:
   `none`, `auto`, `empty`. When empty means "same as another field", the placeholder is
   that field's current value (baffle thickness shows the panel thickness). Don't pre-fill example text (the project name starts empty).
@@ -168,15 +168,30 @@ fold. All values have units.
   The top margin says `(sets position)` in top mode and `(min only)` when centred.
 - **Clearances** (collapsible): Driver side (min) · Driver back (min). Vented: no vent
   fields; two dimmed notes (`ul.autonotes`) state the automatic rules (vent side: may
-  touch; vent back: at least one vent Ø or short side), and the diagram labels them
+  touch; vent back: at least the side of a square with one vent's area), and the diagram labels them
   `(auto)`. One combined side-section diagram: driver above, vent below.
 
 Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
 in the Vent section.
 
 **Dimensions** — order: depth map → search step row (with the depth colour scale on the
-right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only).
-The map fills the card width.
+right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only;
+search limits, not goals) → **Goals** → **Best trade-offs**. The map fills the card width.
+- **Goals** (`h3.section`): one row per goal: checkbox (on/off) · quantity (Width / Height /
+  Depth / Bottom area / Baffle area / Inner ratio / Tweeter height / Tweeter to top /
+  Tweeter to side; tooltips say what each measures) · kind (minimize / maximize / aim at;
+  the last four are aim only, so the select is disabled) · value with unit (aim only; the
+  inner ratio picks a ratio instead) · ✕; a `+ add goal` button below. A switched-off goal
+  is dimmed.
+- **Best trade-offs** (`h3.section`): labelled picks from the Pareto front, one row per
+  design: label (`narrowest`, `tweeter height on target`, `balanced`, …; several labels share
+  a row; built-in goals are never labelled) · W · H · D · mm. Each dimension is coloured on the blue ramp over its range across
+  the whole front (dark = smallest), so differences show without reading numbers. A line
+  under it gives the front's size. Clicking a row selects it like the map; the selected row
+  is highlighted. Without an active goal it shows a one-line hint.
+  Temporary: a `Scoring A / B / C` select on the heading's right (removed in slice 5).
+- With an active goal, the map draws front boxes on the ramp and dims the rest; a cell
+  with a front member shows that member. Picking a box keeps its vent in the Design card.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; vented adds a

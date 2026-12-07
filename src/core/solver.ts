@@ -1,7 +1,7 @@
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
-import { chooseVent, ventConfigs, ventIssues, ventSpecIssue, type VentConfig } from './vent';
+import { chooseVent, ventCandidates, ventConfigs, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
 
 export const MAX_POINTS = 40000;
 /** Relative tolerance on enclosed volume when all three dimensions are fixed. */
@@ -40,13 +40,13 @@ function slackOf(r: DimRange, v: number): { slack: number; reason: string } {
   return toMin <= toMax ? { slack: toMin, reason: r.min.reason } : { slack: toMax, reason: r.max!.reason };
 }
 
-function makePoint(p: Project, ranges: Ranges, int: Dims, vent?: VentPlacement): FeasiblePoint {
+function makePoint(p: Project, ranges: Ranges, int: Dims, ch?: VentChoice): FeasiblePoint {
   const box = boxFromInt(p, int);
   const s = { w: slackOf(ranges.w, int.w), h: slackOf(ranges.h, int.h), d: slackOf(ranges.d, int.d) };
   const tightest = DIMS.reduce((a, b) => (s[b].slack < s[a].slack ? b : a));
   return {
     ...box,
-    ...(vent ? { vent } : {}),
+    ...(ch ? { vent: ch.placement, rank: ch.cfg.rank, ventKey: ventKey(ch.cfg) } : {}),
     slack: { w: s.w.slack, h: s.h.slack, d: s.d.slack },
     tightest,
     tightestReason: s[tightest].reason,
@@ -54,6 +54,10 @@ function makePoint(p: Project, ranges: Ranges, int: Dims, vent?: VentPlacement):
 }
 
 export interface FeasibleResult {
+  /**
+   * Grid order. Vented: one point per (box, vent candidate), see `ventCandidates`; the points of one grid cell are
+   * consecutive, most preferred vent first.
+   */
   points: FeasiblePoint[];
   /** Dimension computed from the volume; the other two are stepped on the grid. */
   solvedDim: DimKey;
@@ -111,7 +115,7 @@ export function feasibleSet(p: Project): FeasibleResult {
     const volOk = (L: number) => Math.abs(got - L) / L <= VOLUME_TOLERANCE;
     if (vented) {
       const ch = chooseVent(configs, p, (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
-      if (ch) return { ...base, points: [makePoint(p, ranges, int, ch.placement)], solvedDim, gridDims: [a, b], diagnosis: [] };
+      if (ch) return { ...base, points: [makePoint(p, ranges, int, ch)], solvedDim, gridDims: [a, b], diagnosis: [] };
       const issues = ventIssues(configs, p, () => int);
       if (issues.length && configs.some((c) => volOk(grossL + c.displacementL))) {
         return { ...base, points: [], solvedDim, gridDims: [a, b], diagnosis: [`Vent doesn't fit: ${issues.join('; ')}.`] };
@@ -142,26 +146,31 @@ export function feasibleSet(p: Project): FeasibleResult {
   const inRange = (vs: number) => vs >= rs.min.value - 1e-9 && !(rs.max && vs > rs.max.value + 1e-9);
   const points: FeasiblePoint[] = [];
   let truncated = false;
+  let cells = 0;
   let issues: string[] | null = null;
   outer: for (const va of valsA) {
     for (const vb of valsB) {
       if (Vmax / (va * vb) < rs.min.value - 1e-9) break; // vb only grows, so the solved size only shrinks
-      if (points.length >= MAX_POINTS) {
+      if (cells >= MAX_POINTS) {
         truncated = true;
         break outer;
       }
       const make = (vs: number) => ({ [a]: va, [b]: vb, [solvedDim]: vs }) as unknown as Dims;
       if (!vented) {
         const vs = V / (va * vb);
-        if (inRange(vs)) points.push(makePoint(p, ranges, make(vs)));
+        if (inRange(vs)) {
+          points.push(makePoint(p, ranges, make(vs)));
+          cells++;
+        }
         continue;
       }
       const intFor = (cfg: VentConfig) => {
         const vs = ((grossL + cfg.displacementL) * MM3_PER_L) / (va * vb);
         return inRange(vs) ? make(vs) : null;
       };
-      const ch = chooseVent(configs, p, intFor);
-      if (ch) points.push(makePoint(p, ranges, ch.int, ch.placement));
+      const cands = ventCandidates(configs, p, intFor);
+      for (const ch of cands) points.push(makePoint(p, ranges, ch.int, ch));
+      if (cands.length) cells++;
       else if (!issues && configs.some((c) => intFor(c))) issues = ventIssues(configs, p, intFor);
     }
   }
@@ -195,6 +204,8 @@ export interface ExactResult {
   violations: Violation[];
   /** Vented: the chosen placement, when one fits. */
   vent?: VentPlacement;
+  /** Vented: `ventKey` of the chosen configuration. */
+  ventKey?: string;
   /** Vented: why no vent fits (empty when one does). */
   ventIssues: string[];
 }
@@ -202,8 +213,9 @@ export interface ExactResult {
 /**
  * Fix exactly two external dimensions; compute the third from the gross volume and check all bounds.
  * Returns null unless exactly two of w, h, d are given and positive.
+ * `preferVent`: a `ventKey` to use when that configuration fits (the vent of a design picked from the front).
  */
-export function exactSolve(p: Project, fixedExt: Partial<Dims>): ExactResult | null {
+export function exactSolve(p: Project, fixedExt: Partial<Dims>, preferVent?: string): ExactResult | null {
   const given = DIMS.filter((d) => fixedExt[d] !== undefined && fixedExt[d]! > 0);
   if (given.length !== 2) return null;
   const solvedDim = DIMS.find((d) => !given.includes(d))!;
@@ -224,11 +236,15 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>): ExactResult | n
     const why = ventSpecIssue(p.vent) ?? 'No vent configuration to try.';
     return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why] };
   }
-  const ch = chooseVent(configs, p, (cfg) => {
+  const intFor = (cfg: VentConfig) => {
     const b = solve(grossL + cfg.displacementL);
     return checkRanges(ranges, b).length ? null : b;
-  });
-  if (ch) return { box: boxFromInt(p, ch.int), solvedDim, violations: [], vent: ch.placement, ventIssues: [] };
+  };
+  const preferred = preferVent ? configs.filter((c) => ventKey(c) === preferVent) : [];
+  const ch = (preferred.length ? chooseVent(preferred, p, intFor) : null) ?? chooseVent(configs, p, intFor);
+  if (ch) {
+    return { box: boxFromInt(p, ch.int), solvedDim, violations: [], vent: ch.placement, ventKey: ventKey(ch.cfg), ventIssues: [] };
+  }
   // Nothing fits: show the squarest front configuration's box and say why.
   const fallback = solve(grossL + configs[0].displacementL);
   return {

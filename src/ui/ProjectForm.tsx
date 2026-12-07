@@ -236,7 +236,7 @@ export function ProjectForm({ project: p, onChange }: Props) {
         {vented && (
           <ul className="autonotes">
             <li>Vent side: automatic, tubes may touch the panels.</li>
-            <li>Vent back: automatic, at least one vent Ø (rectangular: the short side).</li>
+            <li>Vent back: automatic, at least the side of a square with one vent's area.</li>
           </ul>
         )}
         <Diagram>

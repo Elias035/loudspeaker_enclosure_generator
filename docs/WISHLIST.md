@@ -12,6 +12,7 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
+- Driver displacement calculation from geometry needs to be revisited or verified.
 
 ## Volume
 - Net volume as a range (bound) or a target (goal).

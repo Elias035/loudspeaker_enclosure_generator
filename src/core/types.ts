@@ -123,6 +123,28 @@ export interface Project {
   step: number;
   /** Every element on the vertical centre line or in a mirrored pair. */
   symmetric: boolean;
+  /** User goals: rank the designs that fit (Pareto front). */
+  goals: Goal[];
+}
+
+/**
+ * What a goal measures (external): a dimension, the bottom area W × D or the baffle area W × H (cm²), the inner
+ * dimension ratio, or the tweeter's height, distance to the top or to the nearest side.
+ */
+export type GoalQuantity = 'w' | 'h' | 'd' | 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
+/** Inner dimension ratio to aim at: 1 : ∛2 : ∛4, or golden. */
+export type RatioPreset = 'cuberoot2' | 'golden';
+export type GoalKind = 'min' | 'max' | 'aim';
+
+export interface Goal {
+  id: string;
+  on: boolean;
+  quantity: GoalQuantity;
+  kind: GoalKind;
+  /** 'aim' only: the value to aim at. */
+  target?: number;
+  /** Inner ratio only: the ratio to aim at (default 1 : 1.26 : 1.59). */
+  preset?: RatioPreset;
 }
 
 export interface Dims {
@@ -191,4 +213,8 @@ export interface FeasiblePoint extends Box {
   tightest: DimKey;
   /** Reason for the limit that dimension is closest to. */
   tightestReason: string;
+  /** Vented: preference group of the vent configuration (0 = fewest vents, squarest). */
+  rank?: number;
+  /** Vented: identifies the vent configuration, so the same vent can be solved again (see `ventKey`). */
+  ventKey?: string;
 }

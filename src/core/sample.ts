@@ -30,5 +30,6 @@ export function sampleProject(): Project {
     constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
     step: 5,
     symmetric: false,
+    goals: [],
   };
 }

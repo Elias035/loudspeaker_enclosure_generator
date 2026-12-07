@@ -26,6 +26,8 @@ export function App() {
   });
   const [fixed, setFixed] = useState<Partial<Dims>>(initial.fixed);
   const [solveFor, setSolveFor] = useState<DimKey>(initial.solveFor);
+  // Vent of the design picked on the map or in the front list (kept until the dimensions are edited by hand).
+  const [preferVent, setPreferVent] = useState<string | undefined>(undefined);
 
   useEffect(() => saveState(state), [state]);
 
@@ -36,12 +38,13 @@ export function App() {
   const exact = useMemo(() => {
     const given = { ...fixed };
     delete given[solveFor];
-    return exactSolve(project, given);
-  }, [project, fixed, solveFor]);
+    return exactSolve(project, given, preferVent);
+  }, [project, fixed, solveFor, preferVent]);
 
   const select = (pt: FeasiblePoint) => {
     setFixed({ w: pt.ext.w, h: pt.ext.h, d: r1(pt.ext.d) });
     setSolveFor(result.solvedDim);
+    setPreferVent(pt.ventKey);
   };
 
   const save = (name: string) => {
@@ -61,6 +64,7 @@ export function App() {
     setState((s) => ({ ...s, project: d.project }));
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
+    setPreferVent(undefined);
   };
 
   const exportJson = () => {
@@ -139,6 +143,7 @@ export function App() {
             onProjectChange={setProject}
             result={result}
             selected={exact?.box ?? null}
+            selectedVent={exact?.ventKey}
             onSelect={select}
           />
         </div>
@@ -151,6 +156,7 @@ export function App() {
             onFixedChange={(f, s) => {
               setFixed(f);
               setSolveFor(s);
+              setPreferVent(undefined);
             }}
             onSave={save}
           />
