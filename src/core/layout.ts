@@ -1,6 +1,7 @@
 import type { Driver, Layout, Material, Clearances } from './types';
 
-export const basketDia = (d: Driver): number => d.basketDia ?? d.cutoutDia;
+export { basketDia } from './driver';
+import { basketDia } from './driver';
 
 /** A row of vents on the front baffle, placed below the driver stack (outer footprint). */
 export interface StackRow {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { baffleRequirements, driverPositions } from './layout';
 import { computeRanges, extOffset } from './bounds';
-import { volumeBreakdown, driverDisplacement, DISPLACEMENT_FILL_FACTOR } from './volume';
+import { volumeBreakdown, driverDisplacement } from './volume';
+import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { sampleProject } from './sample';
 import { chooseVent, placeVent, ventConfigs, ventInsideLength, ventStackRow, ventDisplacementL, ventShapes } from './vent';
@@ -75,7 +76,7 @@ describe('volume', () => {
   it('estimates displacement when missing', () => {
     const d = driverDisplacement({ ...woofer, displacementL: undefined }, 18);
     expect(d.estimated).toBe(true);
-    expect(d.litres).toBeCloseTo((Math.PI * 72.5 ** 2 * 60 * DISPLACEMENT_FILL_FACTOR) / 1e6);
+    expect(d.litres).toBeCloseTo((Math.PI * 72.5 ** 2 * 60 * FILL.cylinder) / 1e6);
   });
 
   it('bracing in litres', () => {
@@ -347,12 +348,21 @@ describe('vent', () => {
   });
 
   it('rect vent squeezes when the square does not fit, never beyond max aspect', () => {
-    const vp = vented({ shape: 'rect', areaCm2: 150, maxAspect: 4, sideClearance: 5 });
+    const base = vented({ shape: 'rect', areaCm2: 150, maxAspect: 4, sideClearance: 5 });
+    const vp = { ...base, drivers: base.drivers.map((d) => ({ ...d, shape: 'cylinder' as const })) };
     const int = { w: 184, h: 364, d: 150 };
     const ch = chooseVent(ventConfigs(vp), vp, () => int);
     expect(ch).not.toBeNull();
     expect(ch!.placement.aspect).toBeGreaterThan(1);
     expect(ch!.placement.aspect).toBeLessThanOrEqual(4);
+  });
+
+  it('a cone driver lets a rear vent end beside its magnet, closer than a cylinder would', () => {
+    const base = vented({ shape: 'rect', areaCm2: 150, maxAspect: 4, sideClearance: 5 });
+    const int = { w: 184, h: 364, d: 150 };
+    const asCone = chooseVent(ventConfigs(base), base, () => int);
+    expect(asCone!.placement.location).toBe('rear');
+    expect(asCone!.placement.aspect).toBe(1);
   });
 
   it('every placement keeps the side clearance to the walls', () => {
@@ -379,3 +389,36 @@ describe('vent', () => {
     expect(fit.issue).toMatch(/rear vent: depth/);
   });
 });
+
+describe('driver shape', () => {
+  const cone: Driver = { ...woofer, shape: 'cone', basketDia: 140, magnetDia: 100, magnetDepth: 38, displacementL: undefined };
+
+  it('cylinder is one segment; cone is basket taper + magnet', () => {
+    expect(driverProfile({ ...woofer, basketDia: 140 })).toEqual([{ z0: 0, z1: 78, r0: 70, r1: 70, fill: FILL.cylinder }]);
+    const segs = driverProfile(cone);
+    expect(segs.map((s) => [s.z0, s.z1, s.r0, s.r1])).toEqual([
+      [0, 40, 70, 50],
+      [40, 78, 50, 50],
+    ]);
+  });
+
+  it('depth at radius follows the outline', () => {
+    expect(depthAtRadius(cone, 0)).toBe(78);
+    expect(depthAtRadius(cone, 50)).toBe(78);
+    expect(depthAtRadius(cone, 60)).toBeCloseTo(20);
+    expect(depthAtRadius(cone, 71)).toBe(0);
+  });
+
+  it('cone displacement: magnet + clipped basket frustum behind the baffle', () => {
+    const basket = ((Math.PI * 22) / 3) * (61 ** 2 + 61 * 50 + 50 ** 2) * FILL.basket;
+    const magnet = Math.PI * 50 ** 2 * 38 * FILL.magnet;
+    expect(filledVolumeBehind(cone, 18)).toBeCloseTo(basket + magnet, 0);
+    expect(driverDisplacement(cone, 18).litres).toBeCloseTo((basket + magnet) / 1e6, 6);
+  });
+
+  it('defaults magnet size from basket and depth', () => {
+    const segs = driverProfile({ ...woofer, shape: 'cone', basketDia: 140 });
+    expect(segs[1]).toMatchObject({ z0: 78 - 35, r0: 42 });
+  });
+});
+

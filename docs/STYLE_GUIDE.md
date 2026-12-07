@@ -95,6 +95,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - `details.collapsible` — section inside a card, ▸ marker, uppercase summary.
 - `details.cardfold` — whole card collapses to just its title (Drivers).
 - Use them for set-and-forget parameters; keep primary controls always visible.
+- An always-open section inside a card (Vent) uses `h3.section`: same divider line above it
+  as a collapsible, so every section in the card is separated the same way.
 - `details.diagram` — small lowercase `▸ diagram` fold at the end of a section, holding a
   schematic of what that section's fields measure. Open the first time its section is
   opened; once the user folds it, it stays folded.
@@ -138,7 +140,12 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 **Top bar** — title, `Name (for export):` field, then Export JSON / Import JSON /
 Reset to example, each with a tooltip.
 
-**Drivers** — whole card collapsible to its title.
+**Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
+dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the driver's definition
+(a new driver opens it): Shape (cone / cylinder) · Flange Ø · Cutout Ø · Basket Ø (max
+inside) (`Body Ø` for a cylinder) · Mounting depth · Magnet Ø · Magnet depth (cone only)
+· Displacement, with a linked diagram of the generic outline. Estimated values are empty
+fields whose placeholder shows the estimate.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned. Then Net volume and Bracing allowance, then sections, each with a diagram

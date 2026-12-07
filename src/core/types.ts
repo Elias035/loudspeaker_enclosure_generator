@@ -1,16 +1,29 @@
 // All lengths in millimetres, all volumes in litres unless the name says otherwise.
 
+/**
+ * Outline of the part behind the baffle front face. More kinds can follow (e.g. a measured profile).
+ * - cylinder: one diameter all the way back (tweeters, or when only the outer size is known).
+ * - cone: basket tapering from the basket Ø to the magnet, then the magnet as a cylinder.
+ */
+export type DriverShapeKind = 'cylinder' | 'cone';
+
 export interface Driver {
   id: string;
   name: string;
+  /** Outline used for clearances to vents and the displacement estimate. Empty = cylinder. */
+  shape?: DriverShapeKind;
   /** Hole cut in the baffle. */
   cutoutDia: number;
   /** Outer diameter of the front flange (sits on the baffle's front face). */
   flangeDia: number;
   /** Depth from the baffle's front face to the rearmost point of the driver. */
   mountDepth: number;
-  /** Largest diameter of the part inside the box (basket/magnet). Defaults to cutoutDia. */
+  /** Largest diameter of the part inside the box (basket, or the whole body of a cylinder). Defaults to cutoutDia. */
   basketDia?: number;
+  /** Cone shape: magnet (motor) outer diameter. Estimated when omitted. */
+  magnetDia?: number;
+  /** Cone shape: magnet length along the axis, ending at the rearmost point. Estimated when omitted. */
+  magnetDepth?: number;
   /** Volume the driver displaces inside the box, litres. Estimated when omitted. */
   displacementL?: number;
 }

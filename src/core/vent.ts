@@ -7,6 +7,7 @@ import type {
   VentSection,
   VentSpec,
 } from './types';
+import { depthAtRadius } from './driver';
 import { baffleRequirements, basketDia, stackPositions, type StackRow } from './layout';
 import { baffleOf } from './bounds';
 
@@ -124,7 +125,6 @@ function wallDistance(rects: Rect[], ext: Dims, t: number): number {
   return d;
 }
 
-const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS;
 
 export interface VentFit {
   placement?: VentPlacement;
@@ -193,7 +193,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   const sp = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h);
   const bands = sp.drivers.map(({ driver, x, y }) => {
     const r = basketDia(driver) / 2 + c;
-    return { rect: { x0: x - r, y0: y - r, x1: x + r, y1: y + r }, depth: Math.max(0, driver.mountDepth - tb) };
+    return { driver, x, y, rect: { x0: x - r, y0: y - r, x1: x + r, y1: y + r } };
   });
 
   const xl = t + sc;
@@ -246,7 +246,13 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
         y1: y0 + dy + cfg.shape.outerH,
       }));
       let obstacle = 0;
-      for (const b of bands) if (rects.some((rc) => overlaps(rc, b.rect))) obstacle = Math.max(obstacle, b.depth);
+      // A tube must clear the driver's outline (grown by the basket clearance) where it reaches the tube.
+      for (const b of bands) {
+        for (const rc of rects) {
+          const rho = Math.hypot(Math.max(rc.x0 - b.x, 0, b.x - rc.x1), Math.max(rc.y0 - b.y, 0, b.y - rc.y1));
+          obstacle = Math.max(obstacle, depthAtRadius(b.driver, rho - c + EPS) - tb);
+        }
+      }
       const need = cfg.insideLength + p.vent.endGap + obstacle;
       leastNeed = Math.min(leastNeed, need);
       if (int.d < need - EPS) continue;

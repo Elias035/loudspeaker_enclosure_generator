@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
+import { baffleOf } from './core/bounds';
 import { loadState, newId, normalizeProject, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
 import { DriverList } from './ui/DriverList';
@@ -129,7 +130,7 @@ export function App() {
       </header>
       <main>
         <div className="col inputs">
-          <DriverList drivers={project.drivers} onChange={(drivers) => setProject({ ...project, drivers })} />
+          <DriverList drivers={project.drivers} baffle={baffleOf(project.material)} onChange={(drivers) => setProject({ ...project, drivers })} />
           <ProjectForm project={project} onChange={setProject} />
         </div>
         <div className="col">

@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { Enclosure, Project, VentSpec, VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
+import { Diagram, Row } from './FormRow';
 import {
   ClearancesDiagram,
-  LabelText,
   LayoutDiagram,
   marginLabels,
   PanelsDiagram,
@@ -15,52 +15,6 @@ import {
 interface Props {
   project: Project;
   onChange: (p: Project) => void;
-}
-
-interface RowProps {
-  label: string;
-  children: ReactNode;
-  unit?: ReactNode;
-  /** Id of the dimension this field sets in a diagram; links field and dimension highlighting. */
-  dim?: string;
-  hot?: HotProps;
-  /** Shown dimmed: the value only acts as a minimum with the current settings. */
-  inactive?: boolean;
-}
-
-/** One form row: label | value | unit. All rows share the same columns so values line up. */
-function Row({ label, children, unit, dim, hot, inactive }: RowProps) {
-  const link =
-    dim && hot
-      ? {
-          onMouseEnter: () => hot.onHot(dim),
-          onMouseLeave: () => hot.onHot(null),
-          onFocus: () => hot.onHot(dim),
-          onBlur: () => hot.onHot(null),
-        }
-      : {};
-  return (
-    <>
-      <label className={[dim && hot?.hot === dim ? 'hot' : '', inactive ? 'inactive' : ''].join(' ').trim() || undefined} {...link}>
-        <LabelText label={label} />
-      </label>
-      <span className="val" {...link}>
-        {children}
-      </span>
-      <span className="unit">{unit}</span>
-    </>
-  );
-}
-
-/** Schematic under a section's fields: open the first time its section is opened, then folds as the user leaves it. */
-function Diagram({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <details className="diagram" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>diagram</summary>
-      {children}
-    </details>
-  );
 }
 
 export function ProjectForm({ project: p, onChange }: Props) {
@@ -134,7 +88,7 @@ export function ProjectForm({ project: p, onChange }: Props) {
 
       {vented && (
         <>
-          <h3>Vent</h3>
+          <h3 className="section">Vent</h3>
           <div className="form3">
             <Row label="Number of vents">
               <select value={V.count} onChange={(e) => setVent({ count: Number(e.target.value) as 1 | 2 })}>

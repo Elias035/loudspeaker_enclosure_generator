@@ -1,5 +1,6 @@
-import type { Box, Project, VentPlacement } from '../core/types';
-import { driverPositions, basketDia } from '../core/layout';
+import type { Box, Driver, Project, VentPlacement } from '../core/types';
+import { driverPositions } from '../core/layout';
+import { profileOutline } from '../core/driver';
 import { ventStackRow } from '../core/vent';
 import { baffleOf } from '../core/bounds';
 
@@ -97,11 +98,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
         <rect x={0} y={0} width={ext.d} height={ext.h} className="panel" />
         <rect x={tb} y={t} width={ext.d - tb - t} height={ext.h - 2 * t} className="inner" />
         {pos.map(({ driver, y }) => {
-          const b = basketDia(driver);
           return (
             <g key={driver.id}>
               <rect x={-2} y={y - driver.flangeDia / 2} width={2} height={driver.flangeDia} className="flange" />
-              <rect x={0} y={y - b / 2} width={driver.mountDepth} height={b} className="driverbody" />
+              <polygon points={outlinePoints(driver, y)} className="driverbody" />
             </g>
           );
         })}
@@ -123,3 +123,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
     </svg>
   );
 }
+
+/** Driver outline in the side section: upper edge front to back, then the lower edge back to front. */
+function outlinePoints(driver: Driver, y: number): string {
+  const pts = profileOutline(driver);
+  return [...pts.map(([z, r]) => `${z},${y - r}`), ...[...pts].reverse().map(([z, r]) => `${z},${y + r}`)].join(' ');
+}
+

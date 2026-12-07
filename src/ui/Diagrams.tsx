@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { VentSpec, VerticalAlign } from '../core/types';
+import type { DriverShapeKind, VentSpec, VerticalAlign } from '../core/types';
 
 /**
  * Fixed schematics (not to scale) explaining what each Enclosure-card field measures.
@@ -389,6 +389,96 @@ export function VentSide({ show, ...h }: VentViewProps) {
       )}
       {show.includes('vent.endGap') && (
         <Dim {...h} id="vent.endGap" label="Vent back" x1={250} y1={48} x2={308} y2={48} lx={330} ly={52} />
+      )}
+    </Svg>
+  );
+}
+
+/**
+ * Driver definition, side section through the baffle (cut away). Generic outline per shape kind, not the
+ * driver's real proportions. Dimension ids are the Driver field names.
+ */
+export function DriverDiagram({ shape, ...h }: HotProps & { shape: DriverShapeKind }) {
+  const cone = shape === 'cone';
+  const body = cone ? '150,48 250,75 300,75 300,145 250,145 150,172' : '150,48 300,48 300,172 150,172';
+  return (
+    <Svg vb="30 -8 400 258" label="Driver outline, side section">
+      <rect className="panel" x={150} y={10} width={14} height={30} />
+      <rect className="panel" x={150} y={180} width={14} height={30} />
+      <polygon className="driverbody" points={body} />
+      <rect className="flange" x={144} y={30} width={6} height={160} />
+      <text className="note" x={157} y={6} textAnchor="middle">
+        baffle
+      </text>
+      <Dim
+        {...h}
+        id="flangeDia"
+        label="Flange Ø"
+        x1={118}
+        y1={30}
+        x2={118}
+        y2={190}
+        lx={110}
+        ly={64}
+        anchor="end"
+        ext={[
+          [144, 30, 114, 30],
+          [144, 190, 114, 190],
+        ]}
+      />
+      <Dim
+        {...h}
+        id="cutoutDia"
+        label="Cutout Ø"
+        x1={134}
+        y1={40}
+        x2={134}
+        y2={180}
+        lx={110}
+        ly={164}
+        anchor="end"
+        ext={[
+          [150, 40, 130, 40],
+          [150, 180, 130, 180],
+        ]}
+      />
+      <Dim {...h} id="basketDia" label={cone ? 'Basket Ø' : 'Body Ø'} x1={157} y1={50} x2={157} y2={170} lx={110} ly={114} anchor="end" />
+      <Dim
+        {...h}
+        id="mountDepth"
+        label="Mounting depth"
+        x1={150}
+        y1={224}
+        x2={300}
+        y2={224}
+        lx={225}
+        ly={242}
+        anchor="middle"
+        ext={[
+          [150, 210, 150, 228],
+          [300, cone ? 145 : 172, 300, 228],
+        ]}
+      />
+      {cone && (
+        <>
+          <Dim {...h} id="magnetDia" label="Magnet Ø" x1={285} y1={75} x2={285} y2={145} lx={320} ly={114} />
+          <Dim
+            {...h}
+            id="magnetDepth"
+            label="Magnet depth"
+            x1={250}
+            y1={60}
+            x2={300}
+            y2={60}
+            lx={275}
+            ly={50}
+            anchor="middle"
+            ext={[
+              [250, 75, 250, 56],
+              [300, 75, 300, 56],
+            ]}
+          />
+        </>
       )}
     </Svg>
   );

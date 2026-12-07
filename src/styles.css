@@ -24,6 +24,7 @@ body { margin: 0; background: var(--page); }
 h1 { font-size: 18px; margin: 0; }
 h2 { font-size: 15px; margin: 0 0 8px; }
 h3 { font-size: 13px; margin: 14px 0 6px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+h3.section { margin: 10px 0 6px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
 p { margin: 6px 0; }
 
 header {
@@ -74,10 +75,16 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .small { font-size: 12px; }
 .ok { color: var(--good); font-weight: 600; }
 
-.drivers td { padding: 2px 2px; }
-.drivers td:first-child input.name { min-width: 70px; }
-.drivers td.nowrap button { padding: 2px 6px; }
-.driverwrap { overflow-x: auto; }
+.driverlist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.driver.open { border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; margin-bottom: 4px; }
+.driverhead { display: grid; grid-template-columns: auto minmax(70px, 1fr) auto auto; gap: 6px; align-items: center; }
+.driverhead input.name { width: 100%; }
+.driverhead button { padding: 2px 6px; }
+.driverhead button.fold { background: none; border: none; color: var(--ink-2); transition: transform 0.15s; }
+.driverhead button.fold:hover { color: var(--ink); }
+.driver.open .driverhead button.fold { transform: rotate(90deg); }
+.drivermeta { font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.drivereditor { margin: 6px 0 0 22px; }
 
 .diagnosis { border: 1px solid #6b2a24; background: #2a1412; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
 .diagnosis ul { margin: 4px 0 0; padding-left: 18px; }
