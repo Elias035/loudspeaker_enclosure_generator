@@ -168,7 +168,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   };
 
   if (cfg.location === 'front') {
-    const row = rowOf(cfg, p.layout.gap);
+    const row = rowOf(cfg, p.vent.flangeGap);
     const stackRow = frontStackRow(p, cfg.arrangement, cfg.shape.outerW, cfg.shape.outerH);
     const req = baffleRequirements(p.drivers, p.layout, m, p.clearances, stackRow);
     if (ext.w < req.minExtW - EPS) return { issue: `${where}: width needs ≥ ${fmt(req.minExtW)}` };
@@ -332,15 +332,15 @@ export function ventIssues(configs: VentConfig[], p: Project, intFor: (cfg: Vent
  * drivers end up in different places (alignment shifts depend on the row's clearances).
  */
 export function frontStackRow(p: Project, arrangement: VentArrangement, outerW: number, outerH: number): StackRow {
-  const row = rowOf({ arrangement, shape: { outerW, outerH } }, p.layout.gap);
+  const row = rowOf({ arrangement, shape: { outerW, outerH } }, p.vent.flangeGap);
   const edge = p.material.panel + p.vent.sideClearance;
   return {
     w: row.w, // a pair spreads to the side clearances; this is only its minimum width
     h: row.h,
     sideMin: edge,
     bottomMin: edge,
-    // The gap is to the opening (inner edge); the row is laid out by its outer edge, so take the wall off.
-    flangeGap: Math.max(0, p.vent.flangeGap - p.vent.wall),
+    // Measured from the tube's outer profile; 0 = touching, never overlapping.
+    flangeGap: Math.max(0, p.vent.flangeGap),
   };
 }
 

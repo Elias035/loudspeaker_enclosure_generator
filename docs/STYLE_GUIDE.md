@@ -156,9 +156,11 @@ fold. All values have units.
   `Max squeeze (long : short)` `[4] : 1` for rectangular) · Wall thickness. The solver
   picks location and arrangement; there are no controls for them (two front vents always
   sit side by side, spread to the side clearances).
-- **Baffle layout** (collapsible): Top margin · Driver flange gap · Vent and driver gap
-  (vented) · Bottom margin · Side margin (min) · Driver position (top / centre / bottom).
-  The top and bottom margin names say whether each `(sets position)` or is `(min only)`.
+- **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
+  neighbouring pair, named after the two drivers (exact; the value stays with the pair when
+  the order flips) · Vent and driver gap (min) (vented; tube outside to flange, 0 = may
+  touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
+  The top margin says `(sets position)` in top mode and `(min only)` when centred.
 - **Clearances** (collapsible): Driver side · Driver back · Vent side · Vent back (vent
   rows when vented). One combined side-section diagram: driver above, vent below.
 

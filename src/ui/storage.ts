@@ -37,7 +37,9 @@ export function normalizeProject(p: Project): Project {
       fixed !== undefined ? { ref: 'ext', min: fixed, max: fixed } : { ref: 'ext', min: toExt(c.min), max: toExt(c.max) };
   }
   const enclosure = p.enclosure === 'vented' ? 'vented' : 'closed';
-  return { ...p, enclosure, vent: { ...defaultVent(), ...p.vent }, layout: { ...p.layout, offsetX: 0 }, constraints };
+  // 'bottom' was removed: its margins acted as minimums on one side, closest to 'center'.
+  const align = p.layout.align === 'top' ? 'top' : 'center';
+  return { ...p, enclosure, vent: { ...defaultVent(), ...p.vent }, layout: { ...p.layout, offsetX: 0, align }, constraints };
 }
 
 export function parseState(json: string): AppState {

@@ -35,11 +35,14 @@ export interface Material {
   baffle?: number;
 }
 
-export type VerticalAlign = 'top' | 'center' | 'bottom';
+/** top: the top margin is exact, spare height goes below. center: both margins are minimums. */
+export type VerticalAlign = 'top' | 'center';
 
 export interface Layout {
-  /** Gap between neighbouring flanges. */
+  /** Gap between neighbouring flanges, for pairs without their own value in `pairGaps`. */
   gap: number;
+  /** Exact gap between two neighbouring flanges, keyed by `pairKey` of the two drivers. */
+  pairGaps?: Record<string, number>;
   /** Baffle top edge to the top driver's flange. */
   marginTop: number;
   /** Bottom driver's flange to the baffle bottom edge. */
@@ -95,8 +98,8 @@ export interface VentSpec {
   /** Minimum distance from a tube's outer edge to the inner face of a side, top or bottom panel. */
   sideClearance: number;
   /**
-   * Front vents: minimum distance from the vent opening (inner edge of the tube) to the outermost point of the
-   * nearest driver flange. The tube wall never goes under the flange, even when this is less than the wall.
+   * Front vents: minimum distance from the tube's outer profile to the nearest driver flange, and between two
+   * front tubes. 0 = they may touch but never overlap (a manufacturing requirement).
    */
   flangeGap: number;
   count: 1 | 2;

@@ -1,5 +1,12 @@
 import type { Driver, Layout, Material, Clearances } from './types';
 
+/** Key of a driver pair; the same whichever of the two is on top. */
+export const pairKey = (a: Driver, b: Driver): string => [a.id, b.id].sort().join('|');
+
+/** Exact gap between the flanges of two neighbouring drivers. */
+export const flangeGap = (layout: Layout, a: Driver, b: Driver): number =>
+  layout.pairGaps?.[pairKey(a, b)] ?? layout.gap;
+
 export { basketDia } from './driver';
 import { basketDia } from './driver';
 
@@ -69,7 +76,7 @@ export function baffleRequirements(
 
   const centreOffsets = [0];
   for (let i = 1; i < drivers.length; i++) {
-    const step = drivers[i - 1].flangeDia / 2 + layout.gap + drivers[i].flangeDia / 2;
+    const step = drivers[i - 1].flangeDia / 2 + flangeGap(layout, drivers[i - 1], drivers[i]) + drivers[i].flangeDia / 2;
     centreOffsets.push(centreOffsets[i - 1] + step);
   }
 
@@ -113,7 +120,7 @@ export function stackPositions(
 ): StackPositions {
   const req = baffleRequirements(drivers, layout, material, clearances, row);
   const spare = Math.max(0, extH - req.minExtH);
-  const shift = layout.align === 'top' ? 0 : layout.align === 'center' ? spare / 2 : spare;
+  const shift = layout.align === 'center' ? spare / 2 : 0;
   const x = extW / 2 + layout.offsetX;
   return {
     x,

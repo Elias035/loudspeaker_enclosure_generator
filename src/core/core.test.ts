@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { baffleRequirements, driverPositions } from './layout';
+import { baffleRequirements, driverPositions, pairKey } from './layout';
+import { normalizeProject } from '../ui/storage';
 import { computeRanges, extOffset } from './bounds';
 import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
@@ -63,6 +64,21 @@ describe('layout', () => {
     );
     expect(centered[0].y).toBe(82 + 30);
     expect(centered[1].x).toBe(108);
+  });
+
+  it('flange gap per neighbouring pair, kept when the order flips', () => {
+    const layout = { ...p.layout, pairGaps: { [pairKey(tweeter, woofer)]: 25 } };
+    const r = baffleRequirements([tweeter, woofer, mid], layout, p.material, p.clearances);
+    // tweeter–woofer 25, woofer–mid falls back to the default 10
+    expect(r.centreOffsets).toEqual([0, 52 + 25 + 83, 52 + 25 + 83 + 83 + 10 + 60]);
+    const flipped = baffleRequirements([woofer, tweeter], layout, p.material, p.clearances);
+    expect(flipped.centreOffsets).toEqual([0, 83 + 25 + 52]);
+  });
+
+  it("old 'bottom' driver position loads as centre", () => {
+    const old = { ...p, layout: { ...p.layout, align: 'bottom' } } as unknown as Project;
+    expect(normalizeProject(old).layout.align).toBe('center');
+    expect(normalizeProject(p).layout.align).toBe('top');
   });
 });
 
@@ -272,8 +288,8 @@ describe('vent', () => {
   it('prefers the front baffle when it fits', () => {
     const r = exactSolve(vented(), { w: 220, h: 450 })!;
     expect(r.vent?.location).toBe('front');
-    // flange bottom at 30 + 104 + 10 + 166 = 310; opening (Ø 50) 10 below it → centre 345
-    expect(r.vent!.centres[0]).toEqual({ x: 110, y: 345 });
+    // flange bottom at 30 + 104 + 10 + 166 = 310; tube outside (Ø 56) 10 below it → centre 348
+    expect(r.vent!.centres[0]).toEqual({ x: 110, y: 348 });
     expect(r.ventIssues).toEqual([]);
   });
 
@@ -293,13 +309,13 @@ describe('vent', () => {
     expect(fit.placement!.centres[0].y - 28).toBeGreaterThanOrEqual(227 + 77.5);
   });
 
-  it('gap between vent and flange is measured to the opening', () => {
+  it('gap between vent and flange is measured to the tube outside', () => {
     const r = exactSolve(vented({ flangeGap: 40 }), { w: 220, h: 500 })!;
     expect(r.vent?.location).toBe('front');
-    // flange bottom at 310; opening (inner top edge, Ø 50) 40 below it → centre at 310 + 40 + 25
-    expect(r.vent!.centres[0].y).toBe(310 + 40 + 25);
-    // a gap smaller than the wall still keeps the tube wall off the flange
-    const tight = exactSolve(vented({ flangeGap: 1 }), { w: 220, h: 500 })!;
+    // flange bottom at 310; tube outside (Ø 56) 40 below it → centre at 310 + 40 + 28
+    expect(r.vent!.centres[0].y).toBe(310 + 40 + 28);
+    // 0: the tube touches the flange but never goes under it
+    const tight = exactSolve(vented({ flangeGap: 0 }), { w: 220, h: 500 })!;
     expect(tight.vent!.centres[0].y).toBe(310 + 28);
     const req = baffleRequirements([tweeter, woofer], p.layout, p.material, p.clearances, {
       w: 56,
@@ -321,9 +337,8 @@ describe('vent', () => {
     const v = r.vent!;
     expect(v.location).toBe('front');
     const [d] = driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, 680, 920, ventStackRow(vp, v));
-    if (v.section.kind !== 'rect') throw new Error();
-    const opening = v.centres[0].y - v.section.h / 2;
-    expect(opening - (d.y + big.flangeDia / 2)).toBeCloseTo(30, 9);
+    const outside = v.centres[0].y - v.outerH / 2;
+    expect(outside - (d.y + big.flangeDia / 2)).toBeCloseTo(30, 9);
   });
 
   it('two front vents sit side by side, spread to the side clearances', () => {

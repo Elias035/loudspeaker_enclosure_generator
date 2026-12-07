@@ -157,12 +157,11 @@ export function PanelsDiagram(h: HotProps) {
  */
 export function marginLabels(align: VerticalAlign) {
   const top = align === 'top';
-  const bottom = align === 'bottom';
   return {
     topActive: top,
-    bottomActive: bottom,
+    bottomActive: false,
     top: `Top margin (${top ? 'sets position' : 'min only'})`,
-    bottom: `Bottom margin (${bottom ? 'sets position' : 'min only'})`,
+    bottom: 'Bottom margin (min only)',
   };
 }
 
@@ -170,7 +169,7 @@ export function marginLabels(align: VerticalAlign) {
 export function LayoutDiagram({ align, ...h }: HotProps & { align: VerticalAlign }) {
   const m = marginLabels(align);
   const spare = 44;
-  const shift = align === 'top' ? 0 : align === 'center' ? spare / 2 : spare;
+  const shift = align === 'center' ? spare / 2 : 0;
   const top = 10;
   const bot = 10 + 232 + spare;
   const ty = top + 20 + shift + 34; // tweeter centre
@@ -305,11 +304,11 @@ export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec
         <Dim
           {...h}
           id="vent.flangeGap"
-          label="Vent and driver gap"
+          label="Vent and driver gap (min)"
           x1={cx0}
           y1={50}
           x2={cx0}
-          y2={cy - r}
+          y2={cy - R}
           lx={330}
           ly={44}
           ext={cx0 !== 210 ? [[210, 50, cx0 - 4, 50]] : []}

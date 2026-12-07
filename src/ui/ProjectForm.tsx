@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Enclosure, Project, VentSpec, VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
+import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
 import {
   ClearancesDiagram,
@@ -158,11 +159,18 @@ export function ProjectForm({ project: p, onChange }: Props) {
           <Row label={margins.top} unit="mm" dim="layout.marginTop" hot={hot} inactive={!margins.topActive}>
             {num(L.marginTop, (v) => set('layout', { ...L, marginTop: v }))}
           </Row>
-          <Row label="Driver flange gap" unit="mm" dim="layout.gap" hot={hot}>
-            {num(L.gap, (v) => set('layout', { ...L, gap: v }))}
-          </Row>
+          {p.drivers.slice(1).map((b, i) => {
+            const a = p.drivers[i];
+            return (
+              <Row key={pairKey(a, b)} label={`Driver flange gap (${a.name} – ${b.name})`} unit="mm" dim="layout.gap" hot={hot}>
+                {num(flangeGap(L, a, b), (v) =>
+                  set('layout', { ...L, pairGaps: { ...L.pairGaps, [pairKey(a, b)]: v } }),
+                )}
+              </Row>
+            );
+          })}
           {vented && (
-            <Row label="Vent and driver gap" unit="mm" dim="vent.flangeGap" hot={hot}>
+            <Row label="Vent and driver gap (min)" unit="mm" dim="vent.flangeGap" hot={hot}>
               {num(V.flangeGap, (v) => setVent({ flangeGap: v }))}
             </Row>
           )}
@@ -175,12 +183,11 @@ export function ProjectForm({ project: p, onChange }: Props) {
           <Row label="Driver position" dim="layout.align" hot={hot}>
             <select
               value={L.align}
-              title="Top: drivers sit at the top margin. Bottom: at the bottom margin. Centre: in the middle. Any extra baffle height goes to the other side(s); those margins only set a minimum height."
+              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height."
               onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
             >
               <option value="top">top</option>
               <option value="center">centre</option>
-              <option value="bottom">bottom</option>
             </select>
           </Row>
         </div>
