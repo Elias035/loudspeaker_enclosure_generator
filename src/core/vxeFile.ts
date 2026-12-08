@@ -1,4 +1,4 @@
-import type { Project } from './types';
+import type { Driver, Project } from './types';
 
 /**
  * VituixCAD Enclosure tool file (.vxe). No published spec: the format was read off sample files
@@ -32,7 +32,7 @@ export interface VxeEnclosure {
     qp: number;
   };
   /** The drivers the file was made for (info only). */
-  driver: { name: string; count: string };
+  driver: { name: string; model: string; count: string };
 }
 
 export class VxeFileError extends Error {
@@ -106,26 +106,38 @@ export function parseVxe(text: string): VxeEnclosure {
   if (problems.length) throw new VxeFileError(problems);
 
   const name = f.get('txtDrvName') || [f.get('DrvManufacturer'), f.get('DrvModel')].filter(Boolean).join(' ');
-  return { type: type!, vb, fb, qa, ql, vent, driver: { name, count: f.get('cmbDriverCount') ?? '' } };
+  return { type: type!, vb, fb, qa, ql, vent, driver: { name, model: f.get('DrvModel') ?? '', count: f.get('cmbDriverCount') ?? '' } };
+}
+
+/** What in a valid file the app can't build, or null. */
+export function vxeIssue(v: VxeEnclosure): string | null {
+  const n = v.vent?.count;
+  return n === undefined || n === 1 || n === 2 ? null : `${n} vents: the app supports 1 or 2`;
 }
 
 /**
  * Merges a VituixCAD enclosure into the project: type, net volume and, vented, the vent's total area,
- * length, count and end correction. Everything else (drivers, panels, vent shape and placement) is kept.
+ * length and count. Everything else (drivers, panels, vent shape and placement) is kept.
  * Throws VxeFileError when the file has more vents than the app supports.
  */
 export function applyVxe(p: Project, v: VxeEnclosure): Project {
+  const issue = vxeIssue(v);
+  if (issue) throw new VxeFileError([issue]);
   const out: Project = { ...p, enclosure: v.type, netVolumeL: v.vb };
   if (v.vent) {
-    const n = v.vent.count;
-    if (n !== 1 && n !== 2) throw new VxeFileError([`${n} vents: the app supports 1 or 2`]);
+    const n = v.vent.count as 1 | 2;
     out.vent = {
       ...p.vent,
       areaCm2: v.vent.areaCm2 * n,
       length: v.vent.lengthCm * 10,
       count: n,
-      endCorrection: v.vent.endCorrection,
     };
   }
   return out;
+}
+
+/** Whether a driver in the list looks like the one the file was made for (its model in the name, case ignored). */
+export function driverMatches(drivers: Driver[], v: VxeEnclosure): boolean {
+  const model = v.driver.model.trim().toLowerCase();
+  return !model || drivers.some((d) => d.name.toLowerCase().includes(model));
 }

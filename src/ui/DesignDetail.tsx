@@ -15,13 +15,15 @@ interface Props {
   result: ExactResult | null;
   onFixedChange: (fixed: Partial<Dims>, solveFor: DimKey) => void;
   onSave: (name: string) => void;
+  /** Viewing a saved design: nothing can be changed or saved. */
+  locked?: boolean;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, onSave }: Props) {
+export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, onSave, locked }: Props) {
   const [name, setName] = useState('');
   const vb = volumeBreakdown(project, result?.vent?.displacementL);
   const box = result?.box;
@@ -36,7 +38,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
   };
 
   return (
-    <section className="card">
+    <fieldset className="card" disabled={locked}>
       <div className="row saverow">
         <input
           className="name"
@@ -165,6 +167,6 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           <BafflePreview project={project} box={box} vent={result?.vent} />
         </>
       )}
-    </section>
+    </fieldset>
   );
 }

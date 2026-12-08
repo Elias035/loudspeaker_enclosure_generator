@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyVxe, parseVxe, VxeFileError } from './vxeFile';
+import { applyVxe, driverMatches, parseVxe, VxeFileError } from './vxeFile';
 import { sampleProject } from './sample';
 
 const DIR = '../../samples/VituixCAD/vxe_files/';
@@ -18,7 +18,7 @@ describe('parseVxe', () => {
     expect(v).toMatchObject({ type: 'vented', vb: 90, qa: 25, ql: 10 });
     expect(v.vent).toEqual({ lengthCm: 15.6, areaCm2: expect.closeTo(64, 9), count: 1, endCorrection: 0.732, qp: 80 });
     expect(v.fb).toBeCloseTo(30.239, 3);
-    expect(v.driver).toEqual({ name: 'Dayton Audio RS270-4', count: '2 drivers' });
+    expect(v.driver).toEqual({ name: 'Dayton Audio RS270-4', model: 'RS270-4', count: '2 drivers' });
   });
 
   it('reads a closed file without a vent', () => {
@@ -60,14 +60,13 @@ describe('parseVxe', () => {
 describe('applyVxe', () => {
   const p = sampleProject();
 
-  it('sets the total area, length in mm, count and end correction; keeps the rest', () => {
+  it('sets the total area, length in mm and count; keeps the rest', () => {
     const out = applyVxe(p, parseVxe(read('vented - Fb locked to default - 2 vents')));
     expect(out.enclosure).toBe('vented');
     expect(out.netVolumeL).toBe(90);
     expect(out.vent.areaCm2).toBeCloseTo(128, 9);
     expect(out.vent.length).toBeCloseTo(378.08, 2);
     expect(out.vent.count).toBe(2);
-    expect(out.vent.endCorrection).toBe(0.732);
     expect(out.vent.shape).toBe(p.vent.shape);
     expect(out.drivers).toBe(p.drivers);
   });
@@ -81,5 +80,14 @@ describe('applyVxe', () => {
   it('refuses more than two vents', () => {
     const three = read('vented all default').replace('<txtVentRNbr>1<', '<txtVentRNbr>3<');
     expect(() => applyVxe(p, parseVxe(three))).toThrow('3 vents: the app supports 1 or 2');
+  });
+});
+
+describe('driverMatches', () => {
+  const v = parseVxe(read('vented all default'));
+  const named = (name: string) => [{ ...sampleProject().drivers[0], name }];
+  it('finds the model in a driver name, case ignored', () => {
+    expect(driverMatches(named('2 × dayton rs270-4 woofer'), v)).toBe(true);
+    expect(driverMatches(named('RS270P'), v)).toBe(false);
   });
 });

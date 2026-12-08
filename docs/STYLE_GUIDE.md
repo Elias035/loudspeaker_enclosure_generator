@@ -158,20 +158,23 @@ fields whose placeholder shows the estimate.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
-element on the centre line or in a mirrored pair). At the right of that line a `button.quiet`
-`Import VituixCAD…` opens a .vxe file: it sets type, net volume and the vent's area, length, number
-and end correction, and keeps everything else. Success: green `✓ imported <file>: …` plus a dimmed
-line with VituixCAD's Fb and the file's drivers; problems go in the red diagnosis box. Then Net volume and Bracing allowance, then sections, each with a diagram
+element on the centre line or in a mirrored pair). At the right of that line: a dropdown of the
+.vxe files in `dependencies/` (`no .vxe file` first) · `↻` (`button.quiet`, re-reads the list) ·
+`based on .vxe` checkbox (disabled without a file). Picking a file turns it on. While it is on, the
+file sets type, net volume and vent area, length and number. Their controls are hidden (type
+dropdown, Net volume, Number of vents, Vent length, Inner area), and one line takes their place:
+`from <file>: vented, 90 L, 1 × 64 cm² vent, 156 mm`, plus a dimmed line with VituixCAD's Fb and
+end correction and, when no driver name contains the file's driver model,
+`· no driver like “RS270-4” in the driver list (file is for 2 drivers)`. A file that can't be used
+goes in the red diagnosis box (`can't use <file> (the last values stay):`). Off: standalone, the
+same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
 - **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Vent length (incl. panel) · Shape (auto / round /
   rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
-  round) · End correction `× Ø` (VituixCAD's End corr.) · Keep tuning (checkbox) · Wall thickness.
-  Keep tuning works like VituixCAD: a new area, end correction or count recomputes the length, a new
-  length the area. With count auto, a dimmed line gives the 2-vent length; an edit that would need a
-  length or area ≤ 0 is refused with a red `not changed: …` line. Requirements default to `auto`; their tooltips say how auto
+  round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
   rectangular tube may use a panel as one airway wall (no option for it; the solver
@@ -220,7 +223,11 @@ dashed (hidden behind the baffle), tubes show in the side section. A tube agains
 draws its airway flush with that panel (no wall there).
 
 **Saved designs** — headers aligned with content, extra room between dimensions and
-net volume, no units in the dimensions column.
+net volume, no units in the dimensions column. Saved designs are locked: Load opens one
+read-only (the inputs, the dimension picker and the Design card are disabled, the picker is
+dimmed), with a bar above the Design card: `viewing saved design <name> (read-only)` ·
+`Edit a copy` (makes the open enclosure editable; the saved design stays). A design saved
+from a `.vxe` keeps the values, not the link.
 
 **Compare** — external dimensions only; no internal dimensions, internal or external
 volume lines; units in their own right-most column; equal values dimmed. `Vent` row

@@ -69,73 +69,9 @@ export const ventSquareSide = (section: VentSection): number =>
 /** Least free space at a tube's inner end: v (automatic hard limit). */
 export const ventEndGap = (section: VentSection): number => ventSquareSide(section);
 
-/*
- * Tuning. VituixCAD's model (read off .vxe samples, see vxeFile.ts): Fb ∝ √(S / (Vb·(L + k·D₁))), with S the total
- * area, L the physical length, D₁ the Ø of one vent (equal-area circle) and k the end correction. At a given net
- * volume the tuning stays the same while the acoustic inertance per unit density, (L + k·D₁) / S, does.
- */
-
-/** Ø of the circle with one vent's area, mm. */
-export const ventEqDia = (spec: VentSpec, count: 1 | 2): number => Math.sqrt((4 * ventTotalArea(spec)) / count / Math.PI);
-
-/** (L + k·D₁) / S, 1/mm: equal values give equal tuning. */
-export const ventInertance = (spec: VentSpec, count: 1 | 2, length = spec.length): number =>
-  (length + spec.endCorrection * ventEqDia(spec, count)) / ventTotalArea(spec);
-
-/** Physical length that gives inertance `K` with the spec's area and end correction. */
-export const lengthForInertance = (K: number, spec: VentSpec, count: 1 | 2): number =>
-  K * ventTotalArea(spec) - spec.endCorrection * ventEqDia(spec, count);
-
-/**
- * Total area (cm²) that gives inertance `K` at physical length `length` (mm). With x = √S:
- * K·x² − k·√(4 / (Nπ))·x − L = 0, the positive root.
- */
-export function areaForInertance(K: number, length: number, endCorrection: number, count: 1 | 2): number {
-  const b = endCorrection * Math.sqrt(4 / (count * Math.PI));
-  const x = (b + Math.sqrt(b * b + 4 * K * length)) / (2 * K);
-  return (x * x) / 100;
-}
-
-/** The count the stored length belongs to: the first the requirements allow (1 for auto). */
-export const ventRefCount = (spec: VentSpec): 1 | 2 => ventCounts(spec)[0];
-
-/**
- * Physical length for `count` vents: the stored length, or, with the tuning kept and another count than the
- * stored length belongs to, the length that keeps the tuning.
- */
-export function ventLength(spec: VentSpec, count: 1 | 2): number {
-  const ref = ventRefCount(spec);
-  if (!spec.keepTuning || count === ref) return spec.length;
-  return lengthForInertance(ventInertance(spec, ref), spec, count);
-}
-
-const round = (v: number, step: number) => Math.round(v / step) * step;
-
-/**
- * Applies a form edit to the vent requirements. With the tuning kept (VituixCAD's behaviour): a new area, end
- * correction or count recomputes the length; a new length recomputes the area. Returns null when the edit would
- * need a length or area of zero or less.
- */
-export function editVent(spec: VentSpec, edit: Partial<VentSpec>): VentSpec | null {
-  const next = { ...spec, ...edit };
-  if (!next.keepTuning || edit.keepTuning !== undefined || !(ventTotalArea(spec) > 0)) return next;
-  const K = ventInertance(spec, ventRefCount(spec));
-  if (edit.length !== undefined) {
-    if (!(edit.length > 0)) return null;
-    const areaCm2 = round(areaForInertance(K, edit.length, next.endCorrection, ventRefCount(next)), 0.01);
-    return areaCm2 > 0 ? { ...next, areaCm2 } : null;
-  }
-  if (edit.areaCm2 !== undefined || edit.endCorrection !== undefined || edit.count !== undefined) {
-    if (!(ventTotalArea(next) > 0)) return null;
-    const length = round(lengthForInertance(K, next, ventRefCount(next)), 0.1);
-    return length > 0 ? { ...next, length } : null;
-  }
-  return next;
-}
-
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
-export function ventInsideLength(p: Project, location: VentLocation, count: 1 | 2 = ventRefCount(p.vent)): number {
-  return Math.max(0, ventLength(p.vent, count) - (location === 'front' ? baffleOf(p.material) : p.material.panel));
+export function ventInsideLength(p: Project, location: VentLocation): number {
+  return Math.max(0, p.vent.length - (location === 'front' ? baffleOf(p.material) : p.material.panel));
 }
 
 /** Volume the tubes take inside the box (outer cross-section × inside length × count), litres. */
@@ -203,7 +139,7 @@ export interface VentConfig {
   rank: number;
   location: VentLocation;
   arrangement: VentArrangement;
-  /** Physical tube length (incl. panel); depends on the count when the tuning is kept. */
+  /** Physical tube length (incl. panel). */
   length: number;
   insideLength: number;
   /** Least free space at the inner end (automatic hard limit). */
@@ -219,7 +155,7 @@ export function ventConfigs(p: Project): VentConfig[] {
     for (const group of ventShapes(p.vent, count)) {
       let any = false;
       for (const location of ventLocations(p.vent)) {
-        const insideLength = ventInsideLength(p, location, count);
+        const insideLength = ventInsideLength(p, location);
         for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
           for (const base of group) {
             const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
@@ -233,7 +169,7 @@ export function ventConfigs(p: Project): VentConfig[] {
                 rank,
                 location,
                 arrangement,
-                length: ventLength(p.vent, count),
+                length: p.vent.length,
                 insideLength,
                 endGap: ventEndGap(shape.section),
                 displacementL: ventDisplacementL(shape, insideLength, count),

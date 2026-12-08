@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "project": {
     "name": "Example",
     "enclosure": "vented",
@@ -12,9 +12,7 @@
       "count": 1,
       "location": "auto",
       "arrangement": "auto",
-      "maxAspect": 1,
-      "endCorrection": 0.732,
-      "keepTuning": false
+      "maxAspect": 1
     },
     "netVolumeL": 90,
     "drivers": [
@@ -108,7 +106,8 @@
         "kind": "aim",
         "target": 1000
       }
-    ]
+    ],
+    "basis": null
   },
   "saved": [
     {
@@ -127,9 +126,7 @@
           "count": 1,
           "location": "front",
           "arrangement": "auto",
-          "maxAspect": 1,
-          "endCorrection": 0.732,
-          "keepTuning": false
+          "maxAspect": 1
         },
         "netVolumeL": 90,
         "drivers": [
@@ -223,7 +220,8 @@
             "kind": "aim",
             "target": 1000
           }
-        ]
+        ],
+        "basis": null
       },
       "box": {
         "int": {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
@@ -10,6 +10,7 @@ import { DimensionPicker } from './ui/DimensionPicker';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
+import { useVxeBasis } from './ui/vxeDeps';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -31,8 +32,12 @@ export function App() {
 
   useEffect(() => saveState(state), [state]);
 
-  const { project, saved } = state;
+  const { project, saved, viewing } = state;
   const setProject = (p: Project) => setState((s) => ({ ...s, project: p }));
+  const updateProject = useCallback((f: (p: Project) => Project) => setState((s) => ({ ...s, project: f(s.project) })), []);
+  const vxe = useVxeBasis(project, updateProject);
+  const viewed = viewing ? saved.find((d) => d.id === viewing) : undefined;
+  const locked = !!viewed;
 
   const result = useMemo(() => feasibleSet(project), [project]);
   const exact = useMemo(() => {
@@ -53,7 +58,8 @@ export function App() {
       id: newId(),
       name,
       savedAt: new Date().toISOString(),
-      project,
+      // Standalone: the file's values are already in the project; only where they came from is kept.
+      project: { ...project, basis: project.basis && { ...project.basis, linked: false } },
       box: exact.box,
       ...(exact.vent ? { vent: exact.vent } : {}),
     };
@@ -61,7 +67,7 @@ export function App() {
   };
 
   const load = (d: SavedDesign) => {
-    setState((s) => ({ ...s, project: d.project }));
+    setState((s) => ({ ...s, project: d.project, viewing: d.id }));
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
     setPreferVent(undefined);
@@ -78,7 +84,7 @@ export function App() {
 
   const importJson = async (file: File) => {
     try {
-      setState(parseState(await file.text()));
+      setState({ ...parseState(await file.text()), viewing: null });
       setFixed({});
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`);
@@ -125,7 +131,7 @@ export function App() {
           title="Replace the current inputs with the example 3-way project. Saved designs are kept."
           onClick={() => {
             if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
-              setProject(sampleProject());
+              setState((s) => ({ ...s, project: sampleProject(), viewing: null }));
               setFixed({});
             }
           }}
@@ -134,11 +140,11 @@ export function App() {
         </button>
       </header>
       <main>
-        <div className="col inputs">
+        <fieldset className="col inputs" disabled={locked}>
           <DriverList drivers={project.drivers} baffle={baffleOf(project.material)} onChange={(drivers) => setProject({ ...project, drivers })} />
-          <ProjectForm project={project} onChange={setProject} />
-        </div>
-        <div className="col">
+          <ProjectForm project={project} onChange={setProject} vxe={vxe} />
+        </fieldset>
+        <fieldset className={locked ? 'col locked' : 'col'} disabled={locked}>
           <DimensionPicker
             project={project}
             onProjectChange={setProject}
@@ -147,9 +153,21 @@ export function App() {
             selectedVent={exact?.ventKey}
             onSelect={select}
           />
-        </div>
+        </fieldset>
         <div className="col">
+          {viewed && (
+            <div className="viewing card small">
+              viewing saved design <b>{viewed.name}</b> (read-only)
+              <button
+                title="Make the open enclosure an editable copy of this design. The saved design stays as it is."
+                onClick={() => setState((s) => ({ ...s, viewing: null }))}
+              >
+                Edit a copy
+              </button>
+            </div>
+          )}
           <DesignDetail
+            locked={locked}
             project={project}
             fixed={fixed}
             solveFor={solveFor}
@@ -164,7 +182,9 @@ export function App() {
           <SavedDesigns
             saved={saved}
             onLoad={load}
-            onDelete={(id) => setState((s) => ({ ...s, saved: s.saved.filter((d) => d.id !== id) }))}
+            onDelete={(id) =>
+              setState((s) => ({ ...s, saved: s.saved.filter((d) => d.id !== id), viewing: s.viewing === id ? null : s.viewing }))
+            }
           />
         </div>
       </main>

@@ -42,6 +42,10 @@ main {
 @media (max-width: 1400px) { main { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+fieldset { border: none; margin: 0; padding: 0; min-inline-size: 0; }
+.col.locked { pointer-events: none; opacity: 0.6; }
+.viewing { display: flex; align-items: center; gap: 10px; }
+.viewing button { margin-left: auto; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 

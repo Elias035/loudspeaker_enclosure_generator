@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Enclosure, Project, VentSpec, VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
 import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
-import { applyVxe, parseVxe, VxeFileError, type VxeEnclosure } from '../core/vxeFile';
-import { editVent, ventLength } from '../core/vent';
+import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
+import type { VxeBasisControl } from './vxeDeps';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -15,16 +15,14 @@ import {
   type HotProps,
 } from './Diagrams';
 
-type VxeStatus = { ok: VxeEnclosure; from: string } | { problems: string[]; from: string } | null;
-
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
-/** One line on what an imported VituixCAD file set. */
+/** One line on what a VituixCAD file sets. */
 function describeVxe(v: VxeEnclosure): string {
   const parts = [v.type, `${fmt(v.vb)} L`];
   if (v.vent) {
     const n = v.vent.count;
-    parts.push(`${n} × ${fmt(v.vent.areaCm2)} cm² vent${n > 1 ? 's' : ''}`, `${fmt(v.vent.lengthCm * 10)} mm long`, `end correction ${v.vent.endCorrection}`);
+    parts.push(`${n} × ${fmt(v.vent.areaCm2)} cm² vent${n > 1 ? 's' : ''}`, `${fmt(v.vent.lengthCm * 10)} mm`);
   }
   return parts.join(', ');
 }
@@ -32,37 +30,21 @@ function describeVxe(v: VxeEnclosure): string {
 interface Props {
   project: Project;
   onChange: (p: Project) => void;
+  vxe: VxeBasisControl;
 }
 
-export function ProjectForm({ project: p, onChange }: Props) {
+export function ProjectForm({ project: p, onChange, vxe }: Props) {
   const [hotId, setHot] = useState<string | null>(null);
-  const vxeRef = useRef<HTMLInputElement>(null);
-  const [vxe, setVxe] = useState<VxeStatus>(null);
-  const importVxe = async (file: File) => {
-    try {
-      const v = parseVxe(await file.text());
-      onChange(applyVxe(p, v));
-      setVxe({ ok: v, from: file.name });
-    } catch (e) {
-      setVxe({ problems: e instanceof VxeFileError ? e.problems : [(e as Error).message], from: file.name });
-    }
-  };
   const hot: HotProps = { hot: hotId, onHot: setHot };
 
   const set = <K extends keyof Project>(k: K, v: Project[K]) => onChange({ ...p, [k]: v });
   const L = p.layout;
   const V = p.vent;
   const setVent = (v: Partial<VentSpec>) => set('vent', { ...V, ...v });
-  /** Tuning edits: with the tuning kept, the area and length move together. A refused edit puts the fields back. */
-  const [refused, setRefused] = useState<{ n: number; why: string } | null>(null);
-  const tuneVent = (v: Partial<VentSpec>) => {
-    const next = editVent(V, v);
-    if (next) {
-      setRefused(null);
-      set('vent', next);
-    } else setRefused({ n: (refused?.n ?? 0) + 1, why: 'that would need a vent length or area of zero or less to keep the tuning' });
-  };
-  const rev = refused?.n ?? 0;
+  /** Values come from a VituixCAD file: their controls are hidden. */
+  const linked = !!p.basis?.linked;
+  const status = linked ? vxe.status : null;
+  const files = p.basis && !vxe.files.includes(p.basis.file) ? [p.basis.file, ...vxe.files] : vxe.files;
   const vented = p.enclosure === 'vented';
   const margins = marginLabels(L.align);
   const num = (value: number, onSet: (v: number) => void, step?: number) => (
@@ -73,51 +55,62 @@ export function ProjectForm({ project: p, onChange }: Props) {
     <section className="card">
       <h2>Enclosure</h2>
       <div className="enclosure-head">
-        <select
-          className="enclosure-type"
-          value={p.enclosure}
-          title="Enclosure type"
-          onChange={(e) => set('enclosure', e.target.value as Enclosure)}
-        >
-          <option value="closed">closed</option>
-          <option value="vented">vented</option>
-        </select>
+        {!linked && (
+          <select
+            className="enclosure-type"
+            value={p.enclosure}
+            title="Enclosure type"
+            onChange={(e) => set('enclosure', e.target.value as Enclosure)}
+          >
+            <option value="closed">closed</option>
+            <option value="vented">vented</option>
+          </select>
+        )}
         <label title="Every element on the vertical centre line, or in a mirrored left/right pair">
           <input type="checkbox" checked={p.symmetric} onChange={(e) => set('symmetric', e.target.checked)} /> symmetric
         </label>
-        <button
-          className="quiet right"
-          title="Open a VituixCAD enclosure file (.vxe): sets the enclosure type, net volume and, vented, the vent area, length, number and end correction. Drivers, panels and the vent's shape and placement are kept."
-          onClick={() => vxeRef.current?.click()}
-        >
-          Import VituixCAD…
-        </button>
-        <input
-          ref={vxeRef}
-          type="file"
-          accept=".vxe"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) importVxe(f);
-            e.target.value = '';
-          }}
-        />
+        <span className="right row tight">
+          <select
+            value={p.basis?.file ?? ''}
+            title={
+              vxe.listError ??
+              'VituixCAD enclosure file (.vxe) in the dependencies folder. Picking one bases this enclosure on it: type, net volume and vent area, length and number come from the file and follow it when it is saved again.'
+            }
+            onChange={(e) => vxe.choose(e.target.value)}
+          >
+            <option value="">no .vxe file</option>
+            {files.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+          <button className="quiet" title="Read the list of .vxe files in the dependencies folder again" onClick={vxe.refreshList}>
+            ↻
+          </button>
+          <label title="On: the acoustic values come from the .vxe file. Off: standalone, the values stay and can be edited.">
+            <input type="checkbox" disabled={!p.basis} checked={linked} onChange={(e) => vxe.setLinked(e.target.checked)} /> based on
+            .vxe
+          </label>
+        </span>
       </div>
-      {vxe && 'ok' in vxe && (
+      {status && 'ok' in status && (
         <>
-          <p className="ok small">✓ imported {vxe.from}: {describeVxe(vxe.ok)}</p>
+          <p className="small">
+            <span className="muted">from {status.file}:</span> {describeVxe(status.ok)}
+          </p>
           <p className="muted small">
-            VituixCAD: Fb {fmt(vxe.ok.fb)} Hz
-            {vxe.ok.driver.name && `, drivers ${vxe.ok.driver.count} ${vxe.ok.driver.name} (not changed here)`}
+            VituixCAD Fb {fmt(status.ok.fb)} Hz{status.ok.vent && `, end correction ${status.ok.vent.endCorrection}`}
+            {!driverMatches(p.drivers, status.ok) &&
+              ` · no driver like “${status.ok.driver.model}” in the driver list (file is for ${status.ok.driver.count})`}
           </p>
         </>
       )}
-      {vxe && 'problems' in vxe && (
+      {status && 'problems' in status && (
         <div className="diagnosis small">
-          could not import {vxe.from}:
+          can't use {status.file} (the last values stay):
           <ul>
-            {vxe.problems.map((m, i) => (
+            {status.problems.map((m, i) => (
               <li key={i}>{m}</li>
             ))}
           </ul>
@@ -125,9 +118,11 @@ export function ProjectForm({ project: p, onChange }: Props) {
       )}
 
       <div className="form3">
-        <Row label="Net volume" unit="L">
-          {num(p.netVolumeL, (v) => set('netVolumeL', v), 0.1)}
-        </Row>
+        {!linked && (
+          <Row label="Net volume" unit="L">
+            {num(p.netVolumeL, (v) => set('netVolumeL', v), 0.1)}
+          </Row>
+        )}
         <Row
           label="Bracing allowance"
           unit={
@@ -170,20 +165,22 @@ export function ProjectForm({ project: p, onChange }: Props) {
         <>
           <h3 className="section">Vent</h3>
           <div className="form3">
-            <Row label="Number of vents">
-              <select
-                value={V.count}
-                title="Auto: one vent when it fits, else two"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  tuneVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
-                }}
-              >
-                <option value="auto">auto</option>
-                <option value={1}>1</option>
-                <option value={2}>2</option>
-              </select>
-            </Row>
+            {!linked && (
+              <Row label="Number of vents">
+                <select
+                  value={V.count}
+                  title="Auto: one vent when it fits, else two"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
+                  }}
+                >
+                  <option value="auto">auto</option>
+                  <option value={1}>1</option>
+                  <option value={2}>2</option>
+                </select>
+              </Row>
+            )}
             <Row label="Location">
               <select
                 value={V.location}
@@ -208,15 +205,11 @@ export function ProjectForm({ project: p, onChange }: Props) {
                 </select>
               </Row>
             )}
-            <Row label="Vent length (incl. panel)" unit="mm" dim="vent.length" hot={hot}>
-              <NumField
-                key={`len${rev}`}
-                value={V.length}
-                min={0}
-                title={V.keepTuning ? 'Keeping the tuning: a new length recomputes the area' : undefined}
-                onChange={(v) => v !== undefined && tuneVent({ length: v })}
-              />
-            </Row>
+            {!linked && (
+              <Row label="Vent length (incl. panel)" unit="mm" dim="vent.length" hot={hot}>
+                {num(V.length, (v) => setVent({ length: v }))}
+              </Row>
+            )}
             <Row label="Shape">
               <select
                 value={V.shape}
@@ -228,16 +221,17 @@ export function ProjectForm({ project: p, onChange }: Props) {
                 <option value="rect">rectangular</option>
               </select>
             </Row>
-            <Row label="Inner area (total)" unit="cm²" dim="vent.size" hot={hot}>
-              <NumField
-                key={`area${rev}`}
-                value={V.areaCm2}
-                step={0.1}
-                min={0}
-                title={`All vents together; two vents each get half${V.keepTuning ? '. Keeping the tuning: a new area recomputes the length' : ''}`}
-                onChange={(v) => v !== undefined && tuneVent({ areaCm2: v })}
-              />
-            </Row>
+            {!linked && (
+              <Row label="Inner area (total)" unit="cm²" dim="vent.size" hot={hot}>
+                <NumField
+                  value={V.areaCm2}
+                  step={0.1}
+                  min={0}
+                  title="All vents together; two vents each get half"
+                  onChange={(v) => v !== undefined && setVent({ areaCm2: v })}
+                />
+              </Row>
+            )}
             {V.shape !== 'round' && (
               <Row label="Max squeeze (long : short)" unit=": 1">
                 <NumField
@@ -249,32 +243,10 @@ export function ProjectForm({ project: p, onChange }: Props) {
                 />
               </Row>
             )}
-            <Row label="End correction" unit="× Ø">
-              <NumField
-                key={`k${rev}`}
-                value={V.endCorrection}
-                step={0.01}
-                min={0}
-                title="VituixCAD's End corr.: the vent acts as if it were this many diameters longer (Ø of one vent; equal-area circle for a rectangular vent). 0.732 is VituixCAD's default."
-                onChange={(v) => v !== undefined && tuneVent({ endCorrection: v })}
-              />
-            </Row>
-            <Row label="Keep tuning">
-              <input
-                type="checkbox"
-                checked={V.keepTuning}
-                title="Like VituixCAD: a new area, end correction or number of vents recomputes the length, and a new length recomputes the area, so the tuning stays the same. With number of vents auto, two vents get their own length."
-                onChange={(e) => tuneVent({ keepTuning: e.target.checked })}
-              />
-            </Row>
             <Row label="Wall thickness" unit="mm" dim="vent.wall" hot={hot}>
               {num(V.wall, (v) => setVent({ wall: v }))}
             </Row>
           </div>
-          {V.keepTuning && V.count === 'auto' && (
-            <p className="muted small">length is for 1 vent; 2 vents: {Math.round(ventLength(V, 2))} mm (same tuning)</p>
-          )}
-          {refused && <p className="diagnosis small">not changed: {refused.why}</p>}
           <Diagram>
             <VentFront vent={V} show={['vent.size', 'vent.wall']} {...hot} />
             <VentSide show={['vent.length']} {...hot} />

@@ -11,8 +11,6 @@ export const defaultVent = (): VentSpec => ({
   location: 'auto',
   arrangement: 'auto',
   maxAspect: 4,
-  endCorrection: 0.732,
-  keepTuning: false,
 });
 
 /** The example project file (current inputs plus saved designs), as exported by the app. */

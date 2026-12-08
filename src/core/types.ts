@@ -104,17 +104,6 @@ export interface VentSpec {
   arrangement: 'side' | 'stacked' | 'auto';
   /** Rectangular vents: largest allowed long side / short side. Square when possible. */
   maxAspect: number;
-  /**
-   * Vent end correction in units of one vent's Ø (VituixCAD's "End corr."): the acoustic length is
-   * length + endCorrection × Ø, with Ø the equal-area circle's for a rectangular vent.
-   */
-  endCorrection: number;
-  /**
-   * Keep the tuning: editing the area, length, end correction or count moves the other so that
-   * (length + endCorrection × Ø) / area stays the same. With count 'auto', `length` is for one vent and two vents
-   * get the length that keeps the tuning.
-   */
-  keepTuning: boolean;
 }
 
 export interface Project {
@@ -136,6 +125,18 @@ export interface Project {
   symmetric: boolean;
   /** User goals: rank the designs that fit (Pareto front). */
   goals: Goal[];
+  /**
+   * VituixCAD enclosure file (in dependencies/) the acoustic values come from. Linked: the file sets the enclosure
+   * type, net volume and vent area, length and count, which are stored here too, so the project stays complete
+   * on its own. Not linked: standalone; the file is remembered for linking again.
+   */
+  basis: VxeBasis | null;
+}
+
+export interface VxeBasis {
+  /** File name in dependencies/. */
+  file: string;
+  linked: boolean;
 }
 
 /**
