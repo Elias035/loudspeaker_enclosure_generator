@@ -3,8 +3,6 @@
 Ideas we want later. Not planned or scheduled; kept here so they stay out of the way.
 
 ## Goals
-- Tweeter height from the floor.
-- Ratio of the tweeter's distances to the top and side edges of the baffle.
 - Driver position `auto` (top / centre chosen by the solver). Needs a tweeter-height goal to have
   anything to decide by.
 - Revisit the built-in goal values: driver back clearance → 100 mm, vent side clearance → *v*,

@@ -10,7 +10,7 @@
       "wall": 18,
       "flangeGap": 10,
       "count": 1,
-      "location": "front",
+      "location": "auto",
       "arrangement": "auto",
       "maxAspect": 1
     },

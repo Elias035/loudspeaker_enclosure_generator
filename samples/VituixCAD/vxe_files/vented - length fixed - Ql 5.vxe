@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--VituixCAD ENCLOSURE FILE-->
+<ENCLOSURE>
+  <DrvManufacturer>Dayton Audio</DrvManufacturer>
+  <DrvModel>RS270-4</DrvModel>
+  <LocalDatabase>C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt</LocalDatabase>
+  <chkOnlineDatabase>False</chkOnlineDatabase>
+  <cmbDriverCount>2 drivers</cmbDriverCount>
+  <chkIsobaric>False</chkIsobaric>
+  <chkIsobaricSeries>False</chkIsobaricSeries>
+  <txtMme>0</txtMme>
+  <txtEg>2.83</txtEg>
+  <txtPg>1.02678</txtPg>
+  <optEg>True</optEg>
+  <optPg>False</optPg>
+  <optDriverSeries>True</optDriverSeries>
+  <optDriverParallel>False</optDriverParallel>
+  <optDriverConn22>False</optDriverConn22>
+  <optDriverConn33>False</optDriverConn33>
+  <txtDrvName>Dayton Audio RS270-4</txtDrvName>
+  <cmbEnclosureType>Bass reflex</cmbEnclosureType>
+  <chkDiffraction>False</chkDiffraction>
+  <txtDiffractionFile />
+  <txtBoxRVb>90</txtBoxRVb>
+  <txtBoxRQa>25</txtBoxRQa>
+  <txtBoxRQl>5</txtBoxRQl>
+  <txtBoxRFb>30.23905418074172</txtBoxRFb>
+  <chkBoxRFb>False</chkBoxRFb>
+  <txtVentRLen>15.6</txtVentRLen>
+  <txtVentRDia>9.0270333367641</txtVentRDia>
+  <txtVentRArea>63.99999999999999</txtVentRArea>
+  <chkVentRArea>True</chkVentRArea>
+  <txtVentRQp>80</txtVentRQp>
+  <txtVentRNbr>1</txtVentRNbr>
+  <txtEndCorR>0.732</txtEndCorR>
+  <chkHP>False</chkHP>
+  <cmbHP>2nd order</cmbHP>
+  <txtHPFreq>10</txtHPFreq>
+  <txtHPOrd>2</txtHPOrd>
+  <txtHPQ>0.71</txtHPQ>
+  <chkLP>False</chkLP>
+  <cmbLP>2nd order</cmbLP>
+  <txtLPFreq>1000</txtLPFreq>
+  <txtLPOrd>2</txtLPOrd>
+  <txtLPQ>0.71</txtLPQ>
+  <chkSLP>False</chkSLP>
+  <txtSLPGain>6</txtSLPGain>
+  <txtSLPFreq>40</txtSLPFreq>
+  <txtSLPQ>0.71</txtSLPQ>
+  <txtSLPOrd>2</txtSLPOrd>
+  <chkSHP>False</chkSHP>
+  <txtSHPGain>-3</txtSHPGain>
+  <txtSHPFreq>200</txtSHPFreq>
+  <txtSHPQ>0.71</txtSHPQ>
+  <txtSHPOrd>2</txtSHPOrd>
+  <chkPEQ1>False</chkPEQ1>
+  <txtPEQ1Gain>6</txtPEQ1Gain>
+  <txtPEQ1Freq>30</txtPEQ1Freq>
+  <txtPEQ1Q>1</txtPEQ1Q>
+  <chkPEQ2>False</chkPEQ2>
+  <txtPEQ2Gain>-3</txtPEQ2Gain>
+  <txtPEQ2Freq>150</txtPEQ2Freq>
+  <txtPEQ2Q>1</txtPEQ2Q>
+  <chkLT>False</chkLT>
+  <txtLTfo>50</txtLTfo>
+  <txtLTQo>0.5</txtLTQo>
+  <txtLTfp>30</txtLTfp>
+  <txtLTQp>0.707</txtLTQp>
+  <chkLTtrack>False</chkLTtrack>
+  <chkCs>False</chkCs>
+  <txtCs>470</txtCs>
+  <chkLs>False</chkLs>
+  <txtLs>2.2</txtLs>
+  <txtRs>0</txtRs>
+  <chkCp>False</chkCp>
+  <txtCp>22</txtCp>
+  <chkLp>False</chkLp>
+  <txtLp>15</txtLp>
+  <chkRp>False</chkRp>
+  <txtRp>6.8</txtRp>
+  <chkShowElectrical>False</chkShowElectrical>
+  <cmsShowInductance>False</cmsShowInductance>
+</ENCLOSURE>
