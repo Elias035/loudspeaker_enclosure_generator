@@ -21,8 +21,11 @@ enclosure has to make room for, following sections 2–5 **exactly**, and write 
 3. Convert to the file's units: millimetres for lengths, litres for the displacement.
 4. Leave out (or set to `null`) any optional value the datasheet does not give and that you cannot
    measure from the drawing. Never guess a required value without saying so in `notes`.
-5. Run the checks in section 6.
-6. Write the file (section 2). If you can create files, offer it as
+5. Start `notes` with a tag in brackets that says who did the conversion, then a space: your name and,
+   if you know it, your model version, e.g. `(ChatGPT) `, `(Claude, Opus 5.5) ` or `(Gemini, 2.5 Pro) `.
+   Write `notes` even when there are no assumptions, so the tag is always there.
+6. Run the checks in section 6.
+7. Write the file (section 2). If you can create files, offer it as
    `<manufacturer>-<model>.driver.json`; otherwise reply with the JSON in one code block.
    After the file, list in plain words every assumption you made (also put them in `notes`).
 
@@ -47,7 +50,7 @@ Do not add fields that are not listed in section 3: the app rejects unknown fiel
       "magnetDepth": 32,
       "displacementL": null,
       "source": "SB17NRX2C35-8 datasheet, REV.2 (28.01.2019)",
-      "notes": "Cutout not given: basket Ø 144.9 rounded up + 1 mm. Magnet depth scaled from the side drawing."
+      "notes": "(Claude, Opus 5.5) Cutout not given: basket Ø 144.9 rounded up + 1 mm. Magnet depth scaled from the side drawing."
     }
   ]
 }
@@ -91,7 +94,7 @@ front face of the baffle and the rest of the driver goes through a round hole in
 | `magnetDepth` | no, cone only | Length of the motor along the axis, ending at the rearmost point. |
 | `displacementL` | no | Volume the driver takes up inside the box, **litres**. Only from a figure the datasheet labels as the driver's own (cabinet) displacement volume (section 4.6). |
 | `source` | no | Datasheet title and revision or date, so the numbers can be traced. |
-| `notes` | no | Every assumption, estimate, conversion or conflict, in one or two short sentences. |
+| `notes` | no (always write it) | Starts with the converter tag, e.g. `(ChatGPT) ` (section 1, step 5), then every assumption, estimate, conversion or conflict, in one or two short sentences. |
 
 What the app does with them: the flange decides baffle width and driver spacing; the basket decides the
 inner width and the clearance to vents; `mountDepth` decides the box depth; the outline (basket, magnet) or
@@ -234,6 +237,7 @@ cutout is given: see 4.4.
 - [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.
 - [ ] `magnetDia` / `magnetDepth` only on `cone` drivers.
 - [ ] Every estimate, scaled value, conversion and conflict is in `notes`.
+- [ ] `notes` starts with the converter tag, e.g. `(ChatGPT) ` or `(Claude, Opus 5.5) `.
 
 ## 7. Worked examples
 
