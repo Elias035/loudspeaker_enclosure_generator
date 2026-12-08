@@ -4,7 +4,7 @@ import { NumField } from './NumField';
 import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
-import type { VxeBasisControl } from './vxeDeps';
+import type { VxeBasisControl } from './vxeSource';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -44,7 +44,6 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
   /** Values come from a VituixCAD file: their controls are hidden. */
   const linked = !!p.basis?.linked;
   const status = linked ? vxe.status : null;
-  const files = p.basis && !vxe.files.includes(p.basis.file) ? [p.basis.file, ...vxe.files] : vxe.files;
   const vented = p.enclosure === 'vented';
   const margins = marginLabels(L.align);
   const num = (value: number, onSet: (v: number) => void, step?: number) => (
@@ -70,23 +69,14 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           <input type="checkbox" checked={p.symmetric} onChange={(e) => set('symmetric', e.target.checked)} /> symmetric
         </label>
         <span className="right row tight">
-          <select
-            value={p.basis?.file ?? ''}
-            title={
-              vxe.listError ??
-              'VituixCAD enclosure file (.vxe) in the dependencies folder. Picking one bases this enclosure on it: type, net volume and vent area, length and number come from the file and follow it when it is saved again.'
-            }
-            onChange={(e) => vxe.choose(e.target.value)}
+          <button
+            className={p.basis ? 'quiet' : undefined}
+            title={`Choose a VituixCAD enclosure file (.vxe) to base this enclosure on: type, net volume and vent area, length and number come from the file${
+              vxe.canFollow ? ' and follow it whenever VituixCAD saves it again' : ' (this browser reads it once; Chrome or Edge follow later saves)'
+            }.`}
+            onClick={vxe.choose}
           >
-            <option value="">no .vxe file</option>
-            {files.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
-          </select>
-          <button className="quiet" title="Read the list of .vxe files in the dependencies folder again" onClick={vxe.refreshList}>
-            ↻
+            {p.basis ? `${p.basis.file} ▾` : 'Choose .vxe…'}
           </button>
           <label title="On: the acoustic values come from the .vxe file. Off: standalone, the values stay and can be edited.">
             <input type="checkbox" disabled={!p.basis} checked={linked} onChange={(e) => vxe.setLinked(e.target.checked)} /> based on
@@ -104,7 +94,27 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             {!driverMatches(p.drivers, status.ok) &&
               ` · no driver like “${status.ok.driver.model}” in the driver list (file is for ${status.ok.driver.count})`}
           </p>
+          {status.once && (
+            <p className="muted small">
+              read once: this browser can't follow the file, re-open it after saving in VituixCAD.{' '}
+              <button className="quiet" onClick={vxe.choose}>
+                Re-open
+              </button>
+            </p>
+          )}
         </>
+      )}
+      {status && 'needsPermission' in status && (
+        <p className="muted small">
+          the browser needs your OK to read {status.file} again.{' '}
+          <button onClick={vxe.reconnect}>Reconnect</button>
+        </p>
+      )}
+      {status && 'needsFile' in status && (
+        <p className="muted small">
+          choose {status.file} again to read it (the last values stay).{' '}
+          <button onClick={vxe.choose}>Choose .vxe…</button>
+        </p>
       )}
       {status && 'problems' in status && (
         <div className="diagnosis small">

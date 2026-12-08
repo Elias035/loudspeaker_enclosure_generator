@@ -47,6 +47,3 @@ desktop.ini
 prompt_scratchpad.txt
 all_kinds_of_misc_junk/
 
-# VituixCAD files a design is based on (local to each user)
-dependencies/*
-!dependencies/README.txt

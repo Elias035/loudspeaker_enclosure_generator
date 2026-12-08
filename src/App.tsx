@@ -10,7 +10,7 @@ import { DimensionPicker } from './ui/DimensionPicker';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
-import { useVxeBasis } from './ui/vxeDeps';
+import { useVxeBasis } from './ui/vxeSource';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 

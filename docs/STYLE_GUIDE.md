@@ -158,16 +158,18 @@ fields whose placeholder shows the estimate.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
-element on the centre line or in a mirrored pair). At the right of that line: a dropdown of the
-.vxe files in `dependencies/` (`no .vxe file` first) · `↻` (`button.quiet`, re-reads the list) ·
-`based on .vxe` checkbox (disabled without a file). Picking a file turns it on. While it is on, the
-file sets type, net volume and vent area, length and number. Their controls are hidden (type
-dropdown, Net volume, Number of vents, Vent length, Inner area), and one line takes their place:
+element on the centre line or in a mirrored pair). At the right of that line: `Choose .vxe…`
+(once chosen, a `button.quiet` showing `<file> ▾`, to choose another) · `based on .vxe` checkbox
+(disabled before a file is chosen). Choosing a file turns it on. While it is on, the file sets
+type, net volume and vent area, length and number. Their controls are hidden (type dropdown, Net
+volume, Number of vents, Vent length, Inner area), and one line takes their place:
 `from <file>: vented, 90 L, 1 × 64 cm² vent, 156 mm`, plus a dimmed line with VituixCAD's Fb and
 end correction and, when no driver name contains the file's driver model,
-`· no driver like “RS270-4” in the driver list (file is for 2 drivers)`. A file that can't be used
-goes in the red diagnosis box (`can't use <file> (the last values stay):`). Off: standalone, the
-same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
+`· no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
+with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
+file again), `Choose .vxe…` (no handle to the file here), `Re-open` (browsers that only read a
+file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
+values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
 - **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
