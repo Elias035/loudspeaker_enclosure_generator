@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Scan-Speak",
+      "model": "D2608/913000",
+      "shape": "cylinder",
+      "flangeDia": 104,
+      "cutoutDia": 73,
+      "mountDepth": 30.3,
+      "basketDia": 72,
+      "displacementL": 0.13,
+      "source": "D2608/913000 datasheet, updated March 7, 2024",
+      "notes": "Depth 34.8 from the flange front minus 4.5 mm flange. Cutout not given: body Ø 72 + 1 mm."
+    }
+  ]
+}

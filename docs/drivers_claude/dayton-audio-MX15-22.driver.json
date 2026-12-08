@@ -1,0 +1,19 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "MX15-22",
+      "shape": "cone",
+      "flangeDia": 391.7,
+      "cutoutDia": 357,
+      "mountDepth": 221,
+      "basketDia": 356,
+      "magnetDia": 180,
+      "magnetDepth": 88,
+      "source": "MX15-22 specification sheet (295-168)",
+      "notes": "Overall depth 232 minus 11 mm flange. Cutout not given: basket Ø 356 + 1 mm. Ø372 is the bolt circle (8 × 6.2×9 holes), ignored. Magnet depth scaled from the side drawing (≈ 86, rounded up). Vd 1558 cm³ is cone displacement, not used."
+    }
+  ]
+}

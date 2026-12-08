@@ -12,7 +12,10 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
-- Driver displacement calculation from geometry needs to be revisited or verified.
+- Square and rectangular flanges and bodies (tweeter faceplates, AMTs). Imported as round with the longer
+  side for now (docs/DRIVER_FILE_INSTRUCTIONS.md 4.7).
+- More cylinder (tweeter) displacement data: the fill factor rests on two Scan-Speak tweeters
+  (docs/DISPLACEMENT_CALIBRATION.md).
 
 ## Volume
 - Net volume as a range (bound) or a target (goal).
