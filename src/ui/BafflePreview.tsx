@@ -107,9 +107,9 @@ export function BafflePreview({ project: p, box, vent }: Props) {
             <rect
               key={`t${y}`}
               className="vent"
-              x={front ? 0 : ext.d - p.vent.length}
+              x={front ? 0 : ext.d - vent.length}
               y={y - vent.outerH / 2}
-              width={p.vent.length}
+              width={vent.length}
               height={vent.outerH}
             />
           ))}

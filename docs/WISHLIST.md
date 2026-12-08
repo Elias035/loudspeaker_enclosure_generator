@@ -20,6 +20,6 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 
 ## Vent
 - A Ø input for the vent size (the total area stays the stored value).
-- Link the total vent area and length so the acoustic inductance (the tuning) stays constant, with a
-  goal for the largest feasible vent.
+- A goal for the largest feasible vent along the kept tuning (Keep tuning links area and length; the solver
+  would vary the area too). Tuning model: see `ventInertance` in src/core/vent.ts.
 - Vent back clearance: replace the rule of thumb with a physics-based relation.

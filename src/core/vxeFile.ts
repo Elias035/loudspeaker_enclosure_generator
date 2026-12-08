@@ -1,0 +1,131 @@
+import type { Project } from './types';
+
+/**
+ * VituixCAD Enclosure tool file (.vxe). No published spec: the format was read off sample files
+ * (samples/VituixCAD/vxe_files). Flat XML, one element per form control, invariant-culture numbers:
+ *
+ *   <?xml …?><!--VituixCAD ENCLOSURE FILE--><ENCLOSURE><txtBoxRVb>90</txtBoxRVb>…</ENCLOSURE>
+ *
+ * VituixCAD's vent tuning (fits every sample exactly, at a fixed Qa):
+ *   Fb ∝ √( N·S₁ / (Vb·(L + k·D₁)) )
+ * with S₁ and D₁ the area and Ø of ONE vent and k the end correction in units of that Ø.
+ */
+
+/** What an enclosure file holds that this app can use, in VituixCAD's units. */
+export interface VxeEnclosure {
+  type: 'closed' | 'vented';
+  /** Net volume, litres. */
+  vb: number;
+  /** Tuning (vented) or system resonance with the drivers (closed) VituixCAD computed, Hz. */
+  fb: number;
+  /** Box absorption and leakage loss Qs; vent loss Q. Not used by the app. */
+  qa: number;
+  ql: number;
+  vent?: {
+    /** Tube length, cm. */
+    lengthCm: number;
+    /** Inner area of one vent, cm². */
+    areaCm2: number;
+    count: number;
+    /** End correction, in units of one vent's Ø. */
+    endCorrection: number;
+    qp: number;
+  };
+  /** The drivers the file was made for (info only). */
+  driver: { name: string; count: string };
+}
+
+export class VxeFileError extends Error {
+  constructor(readonly problems: string[]) {
+    super(problems.join('\n'));
+  }
+}
+
+const TYPES: Record<string, VxeEnclosure['type']> = { Closed: 'closed', 'Bass reflex': 'vented' };
+
+const unescape = (s: string): string =>
+  s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&');
+
+/** The ENCLOSURE element's children as name → text. Self-closing elements are empty text. */
+function fields(text: string): Map<string, string> | null {
+  const body = /<ENCLOSURE>([\s\S]*)<\/ENCLOSURE>/.exec(text)?.[1];
+  if (body === undefined) return null;
+  const out = new Map<string, string>();
+  for (const m of body.matchAll(/<(\w+)\s*\/>|<(\w+)>([\s\S]*?)<\/\2>/g)) {
+    if (m[1]) out.set(m[1], '');
+    else out.set(m[2], unescape(m[3]).trim());
+  }
+  return out;
+}
+
+/** Reads a .vxe file. Throws VxeFileError listing every problem. */
+export function parseVxe(text: string): VxeEnclosure {
+  const f = fields(text);
+  if (!f) throw new VxeFileError(['not a VituixCAD enclosure file (no <ENCLOSURE> element)']);
+  const problems: string[] = [];
+
+  const typeText = f.get('cmbEnclosureType');
+  const type = typeText !== undefined ? TYPES[typeText] : undefined;
+  if (typeText === undefined) problems.push('missing enclosure type (cmbEnclosureType)');
+  else if (!type) problems.push(`enclosure type "${typeText}" is not supported (only closed and vented)`);
+
+  const num = (key: string, what: string, positive = true): number => {
+    const s = f.get(key);
+    if (s === undefined) {
+      problems.push(`missing ${what} (${key})`);
+      return NaN;
+    }
+    const v = Number(s);
+    if (!s || !Number.isFinite(v) || (positive && v <= 0)) problems.push(`${what} (${key}) is not a ${positive ? 'positive ' : ''}number: "${s}"`);
+    return v;
+  };
+
+  const vb = num('txtBoxRVb', 'net volume');
+  const fb = num('txtBoxRFb', 'Fb');
+  const qa = num('txtBoxRQa', 'Qa');
+  const ql = num('txtBoxRQl', 'Ql');
+  let vent: VxeEnclosure['vent'];
+  if (type === 'vented') {
+    vent = {
+      lengthCm: num('txtVentRLen', 'vent length'),
+      areaCm2: num('txtVentRArea', 'vent area'),
+      count: num('txtVentRNbr', 'number of vents'),
+      endCorrection: num('txtEndCorR', 'end correction', false),
+      qp: num('txtVentRQp', 'Qp'),
+    };
+    if (Number.isFinite(vent.count) && !Number.isInteger(vent.count)) problems.push(`number of vents is not a whole number: ${vent.count}`);
+    if (vent.endCorrection < 0) problems.push(`end correction is negative: ${vent.endCorrection}`);
+  }
+  if (problems.length) throw new VxeFileError(problems);
+
+  const name = f.get('txtDrvName') || [f.get('DrvManufacturer'), f.get('DrvModel')].filter(Boolean).join(' ');
+  return { type: type!, vb, fb, qa, ql, vent, driver: { name, count: f.get('cmbDriverCount') ?? '' } };
+}
+
+/**
+ * Merges a VituixCAD enclosure into the project: type, net volume and, vented, the vent's total area,
+ * length, count and end correction. Everything else (drivers, panels, vent shape and placement) is kept.
+ * Throws VxeFileError when the file has more vents than the app supports.
+ */
+export function applyVxe(p: Project, v: VxeEnclosure): Project {
+  const out: Project = { ...p, enclosure: v.type, netVolumeL: v.vb };
+  if (v.vent) {
+    const n = v.vent.count;
+    if (n !== 1 && n !== 2) throw new VxeFileError([`${n} vents: the app supports 1 or 2`]);
+    out.vent = {
+      ...p.vent,
+      areaCm2: v.vent.areaCm2 * n,
+      length: v.vent.lengthCm * 10,
+      count: n,
+      endCorrection: v.vent.endCorrection,
+    };
+  }
+  return out;
+}

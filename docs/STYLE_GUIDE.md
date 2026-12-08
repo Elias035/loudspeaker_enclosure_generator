@@ -158,14 +158,20 @@ fields whose placeholder shows the estimate.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
-element on the centre line or in a mirrored pair). Then Net volume and Bracing allowance, then sections, each with a diagram
+element on the centre line or in a mirrored pair). At the right of that line a `button.quiet`
+`Import VituixCAD…` opens a .vxe file: it sets type, net volume and the vent's area, length, number
+and end correction, and keeps everything else. Success: green `✓ imported <file>: …` plus a dimmed
+line with VituixCAD's Fb and the file's drivers; problems go in the red diagnosis box. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
 - **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Vent length (incl. panel) · Shape (auto / round /
   rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
-  round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
+  round) · End correction `× Ø` (VituixCAD's End corr.) · Keep tuning (checkbox) · Wall thickness.
+  Keep tuning works like VituixCAD: a new area, end correction or count recomputes the length, a new
+  length the area. With count auto, a dimmed line gives the 2-vent length; an edit that would need a
+  length or area ≤ 0 is refused with a red `not changed: …` line. Requirements default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
   rectangular tube may use a panel as one airway wall (no option for it; the solver
@@ -206,7 +212,7 @@ search limits, not goals) → **Goals** → **Best trade-offs**. The map fills t
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; vented adds a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
-gets one small line under the status, `vent: front, 2 side by side, Ø 50 mm, 38 mm
+gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm, 38 mm
 clearance at end` (a tube using a panel as a wall adds `against bottom panel` /
 `against side panels`).
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents

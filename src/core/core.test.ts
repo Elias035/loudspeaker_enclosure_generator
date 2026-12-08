@@ -5,7 +5,7 @@ import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { defaultVent } from './sample';
-import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
+import { areaForInertance, boreRect, chooseVent, editVent, lengthForInertance, placeVent, ventConfigs, ventEndGap, ventInertance, ventInsideLength, ventDisplacementL, ventLength, ventShapes } from './vent';
 import { builtinDeficits, goalValue, scoreFront, tweeterOf } from './goals';
 import { ventBackDeficit } from './vent';
 import type { Driver, Goal, Project, VentSpec } from './types';
@@ -757,5 +757,59 @@ describe('goals and the front', () => {
     const res = feasibleSet(proj);
     const pick = scoreFront(res.points, proj).picks.find((x) => x.labels.includes('best inner ratio'))!;
     expect(goalValue({ quantity: 'ratio' }, res.points[pick.i], proj)).toBeLessThan(5);
+  });
+});
+
+describe('keep tuning', () => {
+  const spec = (v: Partial<VentSpec> = {}): VentSpec => ({ ...defaultVent(), areaCm2: 64, length: 156, count: 1, endCorrection: 0.732, keepTuning: true, ...v });
+  const K = (s: VentSpec, n: 1 | 2 = s.count === 2 ? 2 : 1) => ventInertance(s, n);
+
+  it('matches VituixCAD: 2 × 64 cm² vents at the same Fb need 378.08 mm', () => {
+    // From the samples: 1 × 64 cm², 156 mm and 2 × 64 cm², 378.0779 mm give the same Fb (same Vb).
+    const one = spec();
+    expect(lengthForInertance(K(one), { ...one, areaCm2: 128 }, 2)).toBeCloseTo(378.0779, 3);
+  });
+
+  it('area ↔ length round trip', () => {
+    const s = spec();
+    const L = lengthForInertance(K(s), { ...s, areaCm2: 100 }, 1);
+    expect(areaForInertance(K(s), L, 0.732, 1)).toBeCloseTo(100, 9);
+  });
+
+  it('a new area recomputes the length; a new length the area; tuning kept', () => {
+    const s = spec();
+    const a = editVent(s, { areaCm2: 100 })!;
+    expect(a.areaCm2).toBe(100);
+    expect(K(a) / K(s)).toBeCloseTo(1, 3);
+    const l = editVent(s, { length: 200 })!;
+    expect(l.length).toBe(200);
+    expect(l.areaCm2).toBeGreaterThan(64);
+    expect(K(l) / K(s)).toBeCloseTo(1, 3);
+  });
+
+  it('end correction and count recompute the length', () => {
+    const s = spec();
+    expect(editVent(s, { endCorrection: 0.85 })!.length).toBeLessThan(156);
+    const two = editVent(s, { count: 2 })!;
+    expect(two.length).toBeGreaterThan(156);
+    expect(ventInertance(two, 2) / K(s)).toBeCloseTo(1, 3);
+  });
+
+  it('off: fields are independent', () => {
+    expect(editVent(spec({ keepTuning: false }), { areaCm2: 100 })).toMatchObject({ areaCm2: 100, length: 156 });
+  });
+
+  it('refuses edits that need a length ≤ 0', () => {
+    expect(editVent(spec(), { areaCm2: 1 })).toBeNull();
+    expect(editVent(spec(), { length: 0 })).toBeNull();
+  });
+
+  it('count auto: two vents get the length that keeps the tuning', () => {
+    const s = spec({ count: 'auto' });
+    expect(ventLength(s, 1)).toBe(156);
+    expect(ventInertance(s, 2, ventLength(s, 2)) / ventInertance(s, 1)).toBeCloseTo(1, 9);
+    const cfgs = ventConfigs({ ...vented(), vent: s });
+    expect(cfgs.find((c) => c.count === 2)!.length).toBeCloseTo(ventLength(s, 2), 9);
+    expect(ventLength({ ...s, keepTuning: false }, 2)).toBe(156);
   });
 });

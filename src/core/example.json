@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "project": {
     "name": "Example",
     "enclosure": "vented",
@@ -12,7 +12,9 @@
       "count": 1,
       "location": "auto",
       "arrangement": "auto",
-      "maxAspect": 1
+      "maxAspect": 1,
+      "endCorrection": 0.732,
+      "keepTuning": false
     },
     "netVolumeL": 90,
     "drivers": [
@@ -66,7 +68,7 @@
       "gap": 10,
       "marginTop": 30,
       "marginBottom": 30,
-      "marginSide": 25,
+      "marginSide": 18,
       "offsetX": 0,
       "align": "top"
     },
@@ -125,7 +127,9 @@
           "count": 1,
           "location": "front",
           "arrangement": "auto",
-          "maxAspect": 1
+          "maxAspect": 1,
+          "endCorrection": 0.732,
+          "keepTuning": false
         },
         "netVolumeL": 90,
         "drivers": [
@@ -253,6 +257,7 @@
         "open": [
           null
         ],
+        "length": 156,
         "insideLength": 138,
         "endClearance": 214.19677679813265,
         "wallDist": 76,

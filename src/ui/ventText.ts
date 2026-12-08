@@ -20,6 +20,6 @@ function againstText(pl: VentPlacement): string {
   return sides.length === 2 ? 'against side panels' : `against ${sides[0]} panel`;
 }
 
-/** Short description, e.g. `front, 2 stacked, Ø 50 mm` or `rear, 64 × 100 mm, against bottom panel`. */
+/** Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm` or `rear, 64 × 100 × 156 mm, against bottom panel`. */
 export const describeVent = (pl: VentPlacement): string =>
-  [pl.location, ARR[pl.arrangement], `${ventSize(pl)} mm`, againstText(pl)].filter(Boolean).join(', ');
+  [pl.location, ARR[pl.arrangement], `${ventSize(pl)} × ${r0(pl.length)} mm`, againstText(pl)].filter(Boolean).join(', ');
