@@ -146,6 +146,11 @@ dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the dr
 inside) (`Body Ø` for a cylinder) · Mounting depth · Magnet Ø · Magnet depth (cone only)
 · Displacement, with a linked diagram of the generic outline. Estimated values are empty
 fields whose placeholder shows the estimate.
+- **Import from datasheet** (collapsible, under `+ Add driver`): one dimmed line on how it works,
+  `Copy AI instructions` (copies docs/DRIVER_FILE_INSTRUCTIONS.md) · `Open driver file…` (several files at once), a
+  monospace paste box and `Add pasted drivers`. All or nothing: any problem adds no driver and lists every
+  problem in the red diagnosis box, worded so it can go straight back to the AI. Success: green
+  `✓ added …` plus each file's `notes` as dimmed lines.
 
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every

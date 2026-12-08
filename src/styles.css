@@ -85,6 +85,13 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .driver.open .driverhead button.fold { transform: rotate(90deg); }
 .drivermeta { font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .drivereditor { margin: 6px 0 0 22px; }
+textarea.paste {
+  display: block; width: 100%; margin-top: 8px; padding: 4px 6px; resize: vertical;
+  font: 12px ui-monospace, Consolas, monospace; color: var(--ink);
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 4px;
+}
+textarea.paste:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+textarea.paste::placeholder { color: #6e6e6e; font-family: system-ui, sans-serif; }
 
 .diagnosis { border: 1px solid #6b2a24; background: #2a1412; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
 .diagnosis ul { margin: 4px 0 0; padding-left: 18px; }

@@ -7,6 +7,7 @@ import { TextField } from './TextField';
 import { Diagram, Row } from './FormRow';
 import { DriverDiagram, type HotProps } from './Diagrams';
 import { newId } from './storage';
+import { DriverImport } from './DriverImport';
 
 interface Props {
   drivers: Driver[];
@@ -67,7 +68,7 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
         {cone && (
           <>
             <Row label="Magnet Ø" unit="mm" dim="magnetDia" hot={hot}>
-              {opt('magnetDia', magnetDia(d), 'Empty: estimated, 60 % of the basket Ø')}
+              {opt('magnetDia', magnetDia(d), 'Empty: estimated, 70 % of the basket Ø')}
             </Row>
             <Row label="Magnet depth" unit="mm" dim="magnetDepth" hot={hot}>
               {opt('magnetDepth', magnetDepth(d), 'Empty: estimated, 45 % of the mounting depth')}
@@ -150,6 +151,7 @@ export function DriverList({ drivers, baffle, onChange }: Props) {
         })}
       </div>
       <button onClick={add}>+ Add driver</button>
+      <DriverImport onAdd={(added) => onChange([...drivers, ...added])} />
     </details>
   );
 }

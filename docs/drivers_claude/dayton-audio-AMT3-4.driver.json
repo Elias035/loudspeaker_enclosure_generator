@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "AMT3-4",
+      "shape": "cylinder",
+      "flangeDia": 130,
+      "cutoutDia": 113,
+      "mountDepth": 21.5,
+      "basketDia": 113,
+      "displacementL": 0.17,
+      "source": "AMT3-4 spec sheet (275-093)",
+      "notes": "Rectangular: faceplate 95 × 130, cutout and body 68 × 113, entered as round with the longer side. Depth 26.5 minus 5 mm faceplate. Displacement = body box 68 × 113 × 21.5."
+    }
+  ]
+}

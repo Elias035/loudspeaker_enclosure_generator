@@ -14,13 +14,21 @@ export interface ProfileSeg {
   fill: number;
 }
 
-/** Fill factors: a cylinder is only an outer envelope; a basket is mostly open; a magnet is nearly solid. */
-export const FILL = { cylinder: 0.4, basket: 0.5, magnet: 0.9 } as const;
+/**
+ * Part of each segment's envelope the driver fills. Calibrated against Scan-Speak's published "Cabinet Displacement
+ * Volume" (measured from the flange underside), with the outlines taken from the same datasheets' drawings:
+ * - basket + magnet: nine cone drivers, 10 to 32 cm (10F/8424G00 … 32W/4878T00), fit within ±10 %
+ *   (the 10 cm one +20 %). An open basket fills about a quarter of its cone-shaped envelope; the motor is nearly solid.
+ * - cylinder: two dome tweeters (D2608/913000, R2904/700000) fill 1.05 and 0.65 of their body cylinder. A cylinder
+ *   is meant for tweeters and other compact solid bodies; describe a woofer as a cone.
+ * Data and fit: docs/DISPLACEMENT_CALIBRATION.md.
+ */
+export const FILL = { cylinder: 0.85, basket: 0.25, magnet: 0.9 } as const;
 
 export const shapeOf = (d: Driver): DriverShapeKind => d.shape ?? 'cylinder';
 export const basketDia = (d: Driver): number => d.basketDia ?? d.cutoutDia;
-/** Default magnet: 60 % of the basket Ø, 45 % of the mounting depth. */
-export const magnetDia = (d: Driver): number => Math.min(d.magnetDia ?? Math.round(basketDia(d) * 0.6), basketDia(d));
+/** Default magnet: 70 % of the basket Ø, 45 % of the mounting depth (medians of the calibration drivers). */
+export const magnetDia = (d: Driver): number => Math.min(d.magnetDia ?? Math.round(basketDia(d) * 0.7), basketDia(d));
 export const magnetDepth = (d: Driver): number => Math.min(d.magnetDepth ?? Math.round(d.mountDepth * 0.45), d.mountDepth);
 
 export function driverProfile(d: Driver): ProfileSeg[] {

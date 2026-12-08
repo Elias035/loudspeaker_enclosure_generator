@@ -1,0 +1,258 @@
+# Driver file: reading a datasheet into Enclosure Generator
+
+This document tells an AI (or a person) how to read a loudspeaker driver's datasheet and write a
+**driver file**, a small JSON file that Enclosure Generator imports in **Drivers → Import from datasheet**.
+It is complete on its own: give it to the AI together with the datasheet (PDF or image).
+
+**For the user:** press *Copy AI instructions* in the app, paste them into a chat with an AI that can read
+PDFs or images, attach the datasheet(s), and ask for a driver file. Open the file it writes (*Open driver
+file…*) or paste its JSON into the box and press *Add pasted drivers*. If the app reports problems, paste
+its message back to the AI and ask it to fix the file. Check the result against the datasheet before you build.
+
+---
+
+## 1. Instructions for the AI
+
+You are reading one or more loudspeaker driver datasheets. For each driver, measure the outline that the
+enclosure has to make room for, following sections 2–5 **exactly**, and write one driver file.
+
+1. Read the **dimension drawing** first, then the specification table. Note the units (mm or inches).
+2. Find every value in section 3. For each, decide which surface the datasheet measures from (section 4).
+3. Convert to the file's units: millimetres for lengths, litres for the displacement.
+4. Leave out (or set to `null`) any optional value the datasheet does not give and that you cannot
+   measure from the drawing. Never guess a required value without saying so in `notes`.
+5. Run the checks in section 6.
+6. Write the file (section 2). If you can create files, offer it as
+   `<manufacturer>-<model>.driver.json`; otherwise reply with the JSON in one code block.
+   After the file, list in plain words every assumption you made (also put them in `notes`).
+
+Do not add fields that are not listed in section 3: the app rejects unknown fields.
+
+## 2. File format
+
+```json
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "SB Acoustics",
+      "model": "SB17NRX2C35-8",
+      "shape": "cone",
+      "flangeDia": 171.0,
+      "cutoutDia": 146,
+      "mountDepth": 75,
+      "basketDia": 144.9,
+      "magnetDia": 100,
+      "magnetDepth": 32,
+      "displacementL": null,
+      "source": "SB17NRX2C35-8 datasheet, REV.2 (28.01.2019)",
+      "notes": "Cutout not given: basket Ø 144.9 rounded up + 1 mm. Magnet depth scaled from the side drawing."
+    }
+  ]
+}
+```
+
+- `format` and `version` exactly as shown.
+- `drivers`: one entry per driver; several drivers (e.g. a whole 2-way set) may share one file.
+- Numbers are plain JSON numbers (`75`, `171.0`), not strings, no units, decimal point not comma
+  (`5,6` on a European drawing is `5.6`).
+- The app names the driver `manufacturer` + `model`.
+
+## 3. Fields
+
+All lengths in **millimetres**, measured as if the driver is **surface-mounted**: the flange sits on the
+front face of the baffle and the rest of the driver goes through a round hole into the box.
+
+```
+          flange (sits on the baffle front)
+          │
+   front  ▐▌                                 side section
+          ▐▌‾‾‾‾‾‾‾‾‾\
+          ▐▌          \____________
+          ▐▌               │magnet │    ↕ magnetDia
+          ▐▌          /‾‾‾‾‾‾‾‾‾‾‾‾‾
+          ▐▌_________/
+          ▐▌  ↕ basketDia (largest Ø behind the flange)
+          ├────── mountDepth ─────────┤   from the flange's REAR face to the rearmost point
+                       ├─ magnetDepth ┤
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `manufacturer` | yes | Brand as printed, e.g. `Dayton Audio`, `SB Acoustics`, `Scan-Speak`. |
+| `model` | yes | Full model / part number as printed, e.g. `RS180-8`, `18W/8531G00`. |
+| `shape` | yes | `cone` for woofers, midwoofers, midranges and full-range drivers with an open basket and a motor behind it. `cylinder` for dome tweeters, compression drivers, AMTs and other compact closed bodies. |
+| `flangeDia` | yes | Outer diameter of the front flange (frame / faceplate): the area it covers on the baffle. Not the bolt circle. |
+| `cutoutDia` | yes | Diameter of the hole in the baffle for **surface** mounting. Not the recess for flush mounting. |
+| `mountDepth` | yes | Depth from the **rear face of the flange** (the surface that touches the baffle) to the **rearmost point** of the driver (magnet, vent bump, rear cap). Terminals that stick out sideways don't count; terminals pointing straight back do. |
+| `basketDia` | no | Largest diameter of the part behind the flange: the basket of a cone driver, the body of a cylinder. Omit when it is not given; the app then uses `cutoutDia`. |
+| `magnetDia` | no, cone only | Outer diameter of the motor (magnet + plates, or the motor housing). |
+| `magnetDepth` | no, cone only | Length of the motor along the axis, ending at the rearmost point. |
+| `displacementL` | no | Volume the driver takes up inside the box, **litres**. Only from a figure the datasheet labels as the driver's own (cabinet) displacement volume (section 4.6). |
+| `source` | no | Datasheet title and revision or date, so the numbers can be traced. |
+| `notes` | no | Every assumption, estimate, conversion or conflict, in one or two short sentences. |
+
+What the app does with them: the flange decides baffle width and driver spacing; the basket decides the
+inner width and the clearance to vents; `mountDepth` decides the box depth; the outline (basket, magnet) or
+`displacementL` is added to the box volume. Values that are too small make a box the driver does not fit
+in, so when unsure, round **up**.
+
+## 4. Reading the datasheet
+
+### 4.1 Units and tolerances
+- Use the millimetre values. If only inches are given, multiply by 25.4 and round to 0.1 mm.
+  Dayton's tables sometimes give both; their drawings are in mm.
+- Use the nominal value of a toleranced dimension: `Ø182.2 ±0.15` → `182.2`; `Ø104 0/-0.30` → `104`.
+- `Ø` marks a diameter. A number with `(x4)`, `(x6)`, … is a hole size repeated around the flange
+  (mounting holes), never a driver diameter.
+
+### 4.2 Diameters: tell them apart
+A front view and a side view usually show four to six diameters. From largest to smallest:
+
+1. **Flange outer Ø**: the outermost circle of the front view, or the full height of the side view.
+   → `flangeDia`. Typical: 1.15–1.25 × the cutout for woofers.
+2. **Bolt circle / pitch circle / PCD** (`Pitch diam.`, `Pitch diam ∅92`, `Ø159.0`, through the
+   centres of the mounting holes). **Ignore it.** It is always between the flange Ø and the cutout.
+3. **Cutout Ø** (`Baffle Cutout Diameter`, `Cut-out`, `Mounting hole Ø`, `Ausschnitt`) → `cutoutDia`.
+4. **Basket Ø**: the widest part of the side view behind the flange → `basketDia`.
+5. **Magnet / motor Ø**: the diameter of the cylinder at the rear → `magnetDia`.
+6. Voice coil Ø, effective diaphragm Ø (`D`), dome Ø: acoustic data, **not dimensions to use**.
+
+### 4.3 Depths: find the reference surface
+Look at where each depth dimension line starts. There are three common starting points:
+
+- **Front of the surround or dust cap** (the most forward point; includes the flange and what sticks out
+  in front of it), e.g. SB Acoustics' larger value (`85.9`).
+- **Front face of the flange** (includes the flange thickness), e.g. Dayton's `Overall Depth` (`81`),
+  Scan-Speak's tweeters (`34,8`).
+- **Rear face of the flange** = the mounting surface. This is `mountDepth`.
+
+Then:
+- If a depth starts at the **rear face of the flange**, use it as `mountDepth` as is.
+- If it starts at the **front face of the flange**, subtract the **flange thickness**
+  (the small dimension across the flange: `5`, `4,50`, `6.5`).
+- If it starts at the **front of the surround / dust cap**, prefer another dimension that starts at the
+  flange; if there is none, subtract the front protrusion and flange thickness when both are given.
+- If you cannot tell, or the thickness to subtract is not given, use the **larger** value and say so in
+  `notes` (a few mm too deep is harmless; too shallow is not).
+- A table value named `Mounting Depth` normally means from the mounting surface; `Overall Depth` or
+  `Total depth` normally includes the flange. Check against the drawing when there is one.
+
+### 4.4 Cutout not given
+Many drawings (SB Acoustics, Scan-Speak) don't state a cutout. Then use the **basket Ø (or tweeter body Ø)
+rounded up to a whole millimetre, plus 1 mm**, and write that in `notes`:
+`144.9 → 146`, `156 → 157`, `72 → 73`. If even the basket Ø is missing, measure it by scaling the
+drawing (4.5) and say so.
+
+### 4.5 Measuring by scaling the drawing
+**First look for a dimension**: magnet depth is sometimes dimensioned on the drawing (FaitalPRO: a vertical
+`53.5` beside the motor). Never scale a value the drawing dimensions.
+
+Magnet depth (and sometimes magnet Ø) is often drawn but not dimensioned. You may measure it from a drawing
+that is clearly to scale: take a dimensioned length **along the same axis in the same view** (e.g.
+`mountDepth` for the magnet depth), compare the drawn lengths, and round to the nearest mm. Write
+`scaled from drawing` in `notes`. If the view is not to scale or the edges are unclear, omit the value:
+the app estimates it (magnet Ø 70 % of the basket Ø, magnet depth 45 % of `mountDepth`).
+
+### 4.6 Displacement volume: easy to confuse
+Use `displacementL` only for a value the datasheet presents as the **volume of the driver itself**:
+- Scan-Speak: `Cabinet Displacement Volume` (litres) → use it.
+- FaitalPRO: `NET Air Volume filled by Loudspeaker` (`2 dm^3` → `2.0`); SB Audience: `NET Air Volume filled
+  by driver` (litres) → use it.
+- Labels such as `Driver volume displacement`, `Displacement volume of driver`, `Box volume occupied`.
+
+These are **not** the driver's displacement; never put them in `displacementL`:
+- `Vd` / `Volume of Displacement (Vd)` (Dayton) / `Displacement volume` in the T/S table = Sd × Xmax,
+  the air the cone moves (cm³).
+- `Vas` (equivalent compliance volume), `Vb`, recommended / optimum cabinet volumes (`Sealed Volume`,
+  `Vented Volume`, `Vbox`).
+
+Units: `0.47 l` → `0.47`; `470 cm³` → `0.47`; `2 dm^3` → `2.0` (1 dm³ = 1 L). When unsure, leave it out: the app estimates it from the outline.
+
+### 4.7 Non-round flanges and bodies
+The app treats every flange and body as round. For square or rectangular faceplates (many tweeters, AMTs,
+ribbons):
+- `flangeDia` = the **longer** side of the faceplate.
+- `cutoutDia` = the **longer** side of the cutout; `basketDia` = the longer side of the body.
+- `displacementL` (if not given) may be the box around the body behind the flange:
+  width × height × `mountDepth` / 1 000 000, rounded up to 0.01 L.
+- Write the real sizes in `notes`, e.g. `faceplate 95 × 130, cutout 68 × 113: entered as round, longer side`.
+
+Flanges with flats or ears: use the largest diameter across, and note it.
+
+### 4.8 Conflicts and several versions
+- If the table and the drawing disagree, use the **drawing** and mention the conflict in `notes`. This includes
+  values you derive: FaitalPRO 10RS430 `Depth 136 − Flange and Gasket Thickness 17 = 119`, but the drawing
+  dimensions `119.4` from the flange's rear face, so `mountDepth` is 119.4.
+- One datasheet sometimes covers several versions (4 Ω / 8 Ω, shielded, paper cone). Use the dimensions of
+  the exact model requested; if they differ only electrically, they share dimensions.
+- If the requested model is not on the sheet, stop and say so instead of writing a file.
+
+## 5. Manufacturer notes
+
+**Dayton Audio.** Spec table: `Overall Outside Diameter` → `flangeDia`; `Baffle Cutout Diameter` →
+`cutoutDia`; `Overall Depth` includes the flange (see the drawing: the small dimension at the flange is
+its thickness), so `mountDepth = Overall Depth − flange thickness`. The side drawing gives basket and magnet
+Ø along the bottom. `Vd` is Sd × Xmax, not displacement. Rectangular faceplates (AMT, ribbons) are given
+as `95 mm x 130 mm`: see 4.7.
+
+**SB Acoustics.** Front view: flange `Ø171.0±0.4`, bolt circle `Ø159.0±0.10` (ignore), hole
+sizes `Ø8.5 (x4)`, `Ø4.3 (x4)` (ignore). Side view: basket Ø and magnet Ø on the right, flange thickness
+on top, two depths at the bottom: the shorter one starts at the rear of the flange (`mountDepth`), the
+longer one at the front of the surround. No cutout and no displacement volume: see 4.4.
+
+**SB Audience** (pro line). Table `Dimensions & Weight`: `Overall Diameter` → `flangeDia`, `Bolt Circle
+Diameter` (ignore), `Baffle Cutout Diameter` → `cutoutDia`, `Mounting Depth` → `mountDepth` (from the flange's
+rear face; the drawing shows it next to the overall depth, e.g. `242` and `256`). `Flange and Gasket
+Thickness` is already left out of `Mounting Depth`. Basket Ø and magnet Ø at the bottom of the side view.
+`NET Air Volume filled by driver` → `displacementL`.
+
+**FaitalPRO.** Table `Nominal Specifications`: `Overall Diameter` → `flangeDia`, `Bolt Circle Diameter`
+(ignore), `Baffle Cutout Diameter` → `cutoutDia`. `Depth` includes `Flange and Gasket Thickness`; the drawing
+dimensions both (`17.1` and `119.4`): take `mountDepth` from the drawing (4.8). Basket Ø and magnet Ø at the
+bottom of the side view; magnet depth is sometimes dimensioned (4.5). `NET Air Volume filled by Loudspeaker`
+(dm³) → `displacementL`. Neodymium models may have no separate magnet: the basket narrows to its rear end
+(`ø150` on the 15PR400); use that as `magnetDia` and the length of the narrow, nearly straight rear part as
+`magnetDepth`.
+
+**Scan-Speak.** Drawings use decimal commas (`77,4`). Flange `Ø182,2 ±0,15`, `Pitch diam.` (ignore), the
+basket Ø and magnet Ø on the side view. Woofers: the long depth usually starts at the rear of the flange;
+tweeters: it often starts at the front of the flange, with the flange thickness next to it (`34,8` and
+`4,50` → 30.3). Bigger woofers sometimes dimension the magnet depth (`62,20`, `54,5`). `Cabinet Displacement
+Volume` (Mechanical Data) is the driver's displacement, measured from the flange underside: use it. No
+cutout is given: see 4.4.
+
+## 6. Checks before you answer
+
+- [ ] All lengths in mm, displacement in litres; no inch values left (a 6.5" woofer has a flange of
+      roughly 160–190 mm, a 1" dome tweeter roughly 90–110 mm).
+- [ ] `cutoutDia` < `flangeDia`; `basketDia` ≤ `cutoutDia`; `magnetDia` ≤ `basketDia`;
+      `magnetDepth` ≤ `mountDepth`.
+- [ ] `flangeDia` is not the bolt circle; `cutoutDia` is not a flush-mount recess.
+- [ ] `mountDepth` starts at the rear face of the flange (section 4.3).
+- [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.
+- [ ] `magnetDia` / `magnetDepth` only on `cone` drivers.
+- [ ] Every estimate, scaled value, conversion and conflict is in `notes`.
+
+## 7. Worked examples
+
+These were read from the manufacturers' datasheets; the files are in [docs/drivers_claude/](drivers_claude/).
+
+**SB Acoustics SB17NRX2C35-8** (6" midwoofer). Front view: `Ø171.0±0.4` flange, `Ø159.0` bolt circle.
+Side view: flange `6.5`, `Ø144.9` basket, `Ø100.0` magnet, depths `75` (from the flange's rear face) and
+`85.9` (from the surround). No cutout: 144.9 → 146. Magnet depth not dimensioned: scaled, ≈ 32.
+
+**Dayton Audio RS180-8** (7" woofer). Drawing: `180.5` flange, `146` basket, `110` magnet, `81` from the
+flange front, `5` flange → `mountDepth` 76. Table: `Baffle Cutout Diameter` 146. `Vd` 74.8 cm³ is not
+displacement: left out.
+
+**Scan-Speak 18W/8531G00** (18 cm midwoofer). `Ø182,2` flange, `Pitch diam. Ø169,8` (ignored), `Ø156` basket,
+`Ø110` magnet, `77,4` from the flange's rear face. Cutout 156 → 157. `Cabinet Displacement Volume 0.47 l`.
+
+**Scan-Speak D2608/913000** (26 mm dome tweeter). `Ø104` flange, `Ø72` body, `34,8` from the flange front
+with `4,50` flange → 30.3. Cutout 72 → 73. `Cabinet Displacement Volume 0.13 l`. Shape `cylinder`.
+
+**Dayton Audio AMT3-4** (AMT tweeter). Faceplate `95 mm x 130 mm`, cutout `113 mm x 68 mm`, `Overall
+Depth` 26.5 with a 5 mm faceplate → 21.5. Entered as round with the longer sides (4.7); displacement from the
+body box 68 × 113 × 21.5 → 0.17 L.

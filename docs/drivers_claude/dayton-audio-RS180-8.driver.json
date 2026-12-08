@@ -1,0 +1,19 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS180-8",
+      "shape": "cone",
+      "flangeDia": 180.5,
+      "cutoutDia": 146,
+      "mountDepth": 76,
+      "basketDia": 146,
+      "magnetDia": 110,
+      "magnetDepth": 32,
+      "source": "RS180-8 specification sheet (295-355)",
+      "notes": "Overall depth 81 minus 5 mm flange. Magnet depth scaled from the side drawing. Vd 74.8 cm³ is cone displacement, not used."
+    }
+  ]
+}

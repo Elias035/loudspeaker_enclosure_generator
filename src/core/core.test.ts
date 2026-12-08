@@ -462,7 +462,7 @@ describe('driver shape', () => {
 
   it('defaults magnet size from basket and depth', () => {
     const segs = driverProfile({ ...woofer, shape: 'cone', basketDia: 140 });
-    expect(segs[1]).toMatchObject({ z0: 78 - 35, r0: 42 });
+    expect(segs[1]).toMatchObject({ z0: 78 - 35, r0: 49 });
   });
 });
 
