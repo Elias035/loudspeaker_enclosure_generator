@@ -1,5 +1,5 @@
 import type { Box, Project, VentPlacement } from '../core/types';
-import { sampleProject } from '../core/sample';
+import { exampleFile } from '../core/sample';
 
 export interface SavedDesign {
   id: string;
@@ -21,7 +21,11 @@ export interface AppState {
 /** Bump with the version whenever the format changes: older data is then ignored, not converted. */
 const KEY = 'enclosure-generator/v4';
 
-export const initialState = (): AppState => ({ version: 4, project: sampleProject(), saved: [] });
+/** First visit: the example project, with its saved designs. */
+export const initialState = (): AppState => {
+  const { project, saved } = exampleFile();
+  return { version: 4, project, saved: saved as SavedDesign[] };
+};
 
 export function parseState(json: string): AppState {
   const s = JSON.parse(json);

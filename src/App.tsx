@@ -119,18 +119,19 @@ export function App() {
               e.target.value = '';
             }}
           />
-          <button
-            title="Replace the current inputs with the example 2-way project. Saved designs are kept."
-            onClick={() => {
-              if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
-                setProject(sampleProject());
-                setFixed({});
-              }
-            }}
-          >
-            Reset to example
-          </button>
         </span>
+        <button
+          className="quiet"
+          title="Replace the current inputs with the example 3-way project. Saved designs are kept."
+          onClick={() => {
+            if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
+              setProject(sampleProject());
+              setFixed({});
+            }
+          }}
+        >
+          Reset to example
+        </button>
       </header>
       <main>
         <div className="col inputs">

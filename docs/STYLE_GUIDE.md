@@ -123,6 +123,10 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   across, not a grid of dots to click.
 - Text fields that have a matching action submit on **Enter** (design name → Save).
 - Buttons in the top bar carry a tooltip explaining what they do and what they replace.
+- Top bar: Export/Import JSON are grouped at the right. "Reset to example" is not a file
+  action: it sits apart at the far right, after that group, as a `button.quiet` (text-only, outline
+  on hover). Use `button.quiet` for any secondary action that must not read as part of a
+  neighbouring button group.
 - Destructive actions confirm first.
 
 ### Tables

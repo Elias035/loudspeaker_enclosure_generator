@@ -1,0 +1,263 @@
+{
+  "version": 4,
+  "project": {
+    "name": "Example",
+    "enclosure": "vented",
+    "vent": {
+      "shape": "auto",
+      "areaCm2": 64,
+      "length": 156,
+      "wall": 18,
+      "flangeGap": 10,
+      "count": 1,
+      "location": "front",
+      "arrangement": "auto",
+      "maxAspect": 1
+    },
+    "netVolumeL": 90,
+    "drivers": [
+      {
+        "id": "xirq4f4s",
+        "name": "Scan-Speak H2606/920000",
+        "shape": "cylinder",
+        "flangeDia": 104,
+        "cutoutDia": 73,
+        "mountDepth": 30.3,
+        "basketDia": 72,
+        "displacementL": 0.13
+      },
+      {
+        "id": "lvadxzio",
+        "name": "Dayton Audio RS52FN-8",
+        "shape": "cylinder",
+        "flangeDia": 130,
+        "cutoutDia": 100,
+        "mountDepth": 68,
+        "basketDia": 100,
+        "magnetDia": 74
+      },
+      {
+        "id": "51e2pl3m",
+        "name": "Dayton Audio RS270P-4A",
+        "shape": "cone",
+        "flangeDia": 272,
+        "cutoutDia": 258,
+        "mountDepth": 107.5,
+        "basketDia": 258,
+        "magnetDia": 120,
+        "magnetDepth": 25
+      },
+      {
+        "id": "dvvyqedk",
+        "name": "Dayton Audio RS270P-4A",
+        "shape": "cone",
+        "flangeDia": 272,
+        "cutoutDia": 258,
+        "mountDepth": 107.5,
+        "basketDia": 258,
+        "magnetDia": 120,
+        "magnetDepth": 25
+      }
+    ],
+    "material": {
+      "panel": 18
+    },
+    "layout": {
+      "gap": 10,
+      "marginTop": 30,
+      "marginBottom": 30,
+      "marginSide": 25,
+      "offsetX": 0,
+      "align": "top"
+    },
+    "clearances": {
+      "basket": 0,
+      "rear": 20
+    },
+    "bracing": {
+      "mode": "percent",
+      "value": 5
+    },
+    "constraints": {
+      "w": {
+        "ref": "ext"
+      },
+      "h": {
+        "ref": "ext",
+        "max": 1100
+      },
+      "d": {
+        "ref": "ext"
+      }
+    },
+    "step": 5,
+    "symmetric": true,
+    "goals": [
+      {
+        "id": "0nmb6bpo",
+        "on": true,
+        "quantity": "w",
+        "kind": "min"
+      },
+      {
+        "id": "tzn8zel2",
+        "on": true,
+        "quantity": "h",
+        "kind": "aim",
+        "target": 1000
+      }
+    ]
+  },
+  "saved": [
+    {
+      "id": "c9b21uix",
+      "name": "3-way",
+      "savedAt": "2026-12-08T10:14:51.067Z",
+      "project": {
+        "name": "Example",
+        "enclosure": "vented",
+        "vent": {
+          "shape": "auto",
+          "areaCm2": 64,
+          "length": 156,
+          "wall": 18,
+          "flangeGap": 10,
+          "count": 1,
+          "location": "front",
+          "arrangement": "auto",
+          "maxAspect": 1
+        },
+        "netVolumeL": 90,
+        "drivers": [
+          {
+            "id": "xirq4f4s",
+            "name": "Scan-Speak H2606/920000",
+            "shape": "cylinder",
+            "flangeDia": 104,
+            "cutoutDia": 73,
+            "mountDepth": 30.3,
+            "basketDia": 72,
+            "displacementL": 0.13
+          },
+          {
+            "id": "lvadxzio",
+            "name": "Dayton Audio RS52FN-8",
+            "shape": "cylinder",
+            "flangeDia": 130,
+            "cutoutDia": 100,
+            "mountDepth": 68,
+            "basketDia": 100,
+            "magnetDia": 74
+          },
+          {
+            "id": "51e2pl3m",
+            "name": "Dayton Audio RS270P-4A",
+            "shape": "cone",
+            "flangeDia": 272,
+            "cutoutDia": 258,
+            "mountDepth": 107.5,
+            "basketDia": 258,
+            "magnetDia": 120,
+            "magnetDepth": 25
+          },
+          {
+            "id": "dvvyqedk",
+            "name": "Dayton Audio RS270P-4A",
+            "shape": "cone",
+            "flangeDia": 272,
+            "cutoutDia": 258,
+            "mountDepth": 107.5,
+            "basketDia": 258,
+            "magnetDia": 120,
+            "magnetDepth": 25
+          }
+        ],
+        "material": {
+          "panel": 18
+        },
+        "layout": {
+          "gap": 10,
+          "marginTop": 30,
+          "marginBottom": 30,
+          "marginSide": 25,
+          "offsetX": 0,
+          "align": "top"
+        },
+        "clearances": {
+          "basket": 0,
+          "rear": 20
+        },
+        "bracing": {
+          "mode": "percent",
+          "value": 5
+        },
+        "constraints": {
+          "w": {
+            "ref": "ext"
+          },
+          "h": {
+            "ref": "ext",
+            "max": 1100
+          },
+          "d": {
+            "ref": "ext"
+          }
+        },
+        "step": 5,
+        "symmetric": true,
+        "goals": [
+          {
+            "id": "0nmb6bpo",
+            "on": true,
+            "quantity": "w",
+            "kind": "min"
+          },
+          {
+            "id": "tzn8zel2",
+            "on": true,
+            "quantity": "h",
+            "kind": "aim",
+            "target": 1000
+          }
+        ]
+      },
+      "box": {
+        "int": {
+          "w": 289,
+          "h": 964,
+          "d": 352.19677679813265
+        },
+        "ext": {
+          "w": 325,
+          "h": 1000,
+          "d": 388.19677679813265
+        }
+      },
+      "vent": {
+        "location": "front",
+        "arrangement": "single",
+        "section": {
+          "kind": "rect",
+          "w": 80,
+          "h": 80
+        },
+        "aspect": 1,
+        "outerW": 116,
+        "outerH": 116,
+        "centres": [
+          {
+            "x": 162.5,
+            "y": 906
+          }
+        ],
+        "open": [
+          null
+        ],
+        "insideLength": 138,
+        "endClearance": 214.19677679813265,
+        "wallDist": 76,
+        "displacementL": 1.856928
+      }
+    }
+  ]
+}

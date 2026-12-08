@@ -4,7 +4,7 @@ import { computeRanges, extOffset } from './bounds';
 import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
-import { sampleProject } from './sample';
+import { defaultVent } from './sample';
 import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
 import { builtinDeficits, goalValue, scoreFront, tweeterOf } from './goals';
 import { ventBackDeficit } from './vent';
@@ -14,7 +14,25 @@ const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mou
 const tweeter: Driver = { id: 't', name: 'T', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 };
 const mid: Driver = { id: 'm', name: 'M', cutoutDia: 93, flangeDia: 120, mountDepth: 60, displacementL: 0.2 };
 
-const p = sampleProject();
+/** Closed 2-way: generic 1" dome tweeter over a generic 6.5" woofer, 12 L net, 18 mm MDF. */
+const p: Project = {
+  name: '',
+  enclosure: 'closed',
+  vent: defaultVent(),
+  netVolumeL: 12,
+  drivers: [
+    { id: 'tw', name: '1" tweeter', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },
+    { id: 'wf', name: '6.5" woofer', shape: 'cone', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 },
+  ],
+  material: { panel: 18 },
+  layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
+  clearances: { basket: 5, rear: 10 },
+  bracing: { mode: 'percent', value: 5 },
+  constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+  step: 5,
+  symmetric: false,
+  goals: [],
+};
 const req = (drivers: Driver[], proj: Project = p) =>
   baffleRequirements(drivers, proj.layout, proj.material, proj.clearances);
 

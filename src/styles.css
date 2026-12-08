@@ -65,6 +65,9 @@ button {
 }
 button:hover:not(:disabled) { background: #1b2a3d; border-color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: default; }
+/* Secondary action set apart from a button group: text-only until hovered. */
+button.quiet { background: none; border-color: transparent; color: var(--ink-2); }
+button.quiet:hover:not(:disabled) { background: none; border-color: var(--field-line); color: var(--ink); }
 
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: 3px 6px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }

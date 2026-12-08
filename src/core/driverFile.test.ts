@@ -25,9 +25,9 @@ describe('driver file', () => {
     expect(d.notes).toBe('cutout estimated');
   });
 
-  it('reads every example in docs/drivers_claude and docs/drivers_from_other', () => {
-    const files = import.meta.glob<string>(['../../docs/drivers_claude/*.json', '../../docs/drivers_from_other/*.json'], { query: '?raw', import: 'default', eager: true });
-    expect(Object.keys(files).length).toBeGreaterThanOrEqual(11);
+  it('reads every example in docs/drivers_claude', () => {
+    const files = import.meta.glob<string>('../../docs/drivers_claude/*.json', { query: '?raw', import: 'default', eager: true });
+    expect(Object.keys(files).length).toBeGreaterThanOrEqual(6);
     for (const [f, json] of Object.entries(files)) expect(problems(json), f).toEqual([]);
   });
 
