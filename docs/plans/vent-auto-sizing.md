@@ -13,22 +13,7 @@ Save this as a feedback memory and add it to docs/STYLE_GUIDE.md.
 ## Decisions
 - Velocity: the user enters the peak vent velocity VituixCAD shows for the file's vent at max
   input. Ideal 15 m/s, max 35 m/s (rules).
-- Back clearance: physics defaults (min 0.5 × D_h, ideal 1 Ø), replaceable as rules.
 - Count: auto (1 or 2) is allowed again while linked; each count gets its own length on the curve.
-- Speed of sound: fixed at 343 m/s (20 °C). Not a rule (2026-12-09 review).
-
-## 1. Rules: DONE (2026-12-09)
-`src/core/rules.ts`: `RULES` table, `rule(p, id)`, `Project.rules` (empty = defaults), Rules card
-(folded) at the bottom of the inputs column. Storage version 8. Rules so far:
-| rule | default | why |
-|---|---|---|
-| `driverBackMin` | 20 mm | hard minimum behind the deepest driver (was Clearances → Driver back) |
-| `driverBackIdeal` | 50 mm | room behind the magnet for airflow and damping; more counts for nothing |
-| `ventBackMin` | 0.5 × D_h | at D_h/4 the end opening only equals the tube area; D_h/2 doubles it |
-| `ventBackIdeal` | 1 × Ø | VituixCAD's end correction assumes free space; nearer walls lower Fb |
-
-Dropped in review: `airTempC` (c fixed at 343 m/s) and `ventAreaSpan` (replaced by the velocity
-rules in step 3).
 
 ## 2. Tuning curve (`src/core/vxeFile.ts` / `vent.ts`)
 - From the linked file: K = (L₀ + k·D₁₀)/S₀ (total area), and k.
