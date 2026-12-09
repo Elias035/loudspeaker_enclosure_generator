@@ -1,7 +1,7 @@
 # Loudspeaker Enclosure Generator
 
 Finds box dimensions that fit your drivers, vents and net volume. Set the dimensions you have decided
-on (e.g. smallest width, tweeter height 950 mm), let the performance goals rank what is left, then
+on (e.g. a width range, tweeter height 950 mm), let the performance goals rank what is left, then
 save and compare designs.
 
 **Open the app:** https://elias035.github.io/loudspeaker_enclosure_generator/
@@ -35,9 +35,9 @@ Nothing to install: it runs in your browser.
    from VituixCAD's info panel into **Vent requirements**, and set a max air velocity and a min vent
    resonance. **Vent size: auto** then picks a vent with the same Fb that meets both and fits; the
    Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
-6. In the Dimensions card, set **Constraints** for what you have decided (e.g. Width: smallest, Tweeter height =
-   950). The **Goals** (air velocity, vent resonance, vent and driver back room, vent section) then rank what is
-   left; **Best trade-offs** lists the best design per goal and a balanced one.
+6. In the Dimensions card, set **Constraints** for what you have decided: W, H and D ranges (min = max fixes one),
+   plus e.g. Tweeter height = 950 or Baffle area: smallest. The vent **Goals** (air velocity, vent resonance, vent
+   section) then rank what is left; **Best trade-offs** lists the best design per goal and a balanced one.
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

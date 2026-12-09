@@ -182,7 +182,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 /** Constraint rows: on/off · quantity · mode · value (=) or ratio preset · ✕. */
 function ConstraintRows({ constraints, onChange }: { constraints: Constraint[]; onChange: (c: Constraint[]) => void }) {
   const set = (id: string, patch: Partial<Constraint>) => onChange(constraints.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  const add = () => onChange([...constraints, { id: newId(), on: true, quantity: 'w', mode: 'smallest' }]);
+  const add = () => onChange([...constraints, { id: newId(), on: true, quantity: 'twHeight', mode: 'value' }]);
   const active = new Set(activeConstraints(constraints).map((c) => c.id));
   return (
     <>
@@ -262,12 +262,13 @@ function GoalRows({ project: p, onChange }: { project: Project; onChange: (p: Pr
     else rules[id] = Math.min(v, RULES[id].max);
     onChange({ ...p, rules });
   };
-  const shown = PERF_GOALS.filter((g) => !GOALS[g].vent || p.enclosure === 'bassReflex');
+  // All goals concern the vent: none for a closed box.
+  if (p.enclosure !== 'bassReflex') return null;
   return (
     <>
       <h3 className="section">Goals</h3>
       <div className="goals perfgoals">
-        {shown.map((g) => {
+        {PERF_GOALS.map((g) => {
           const def = GOALS[g];
           const on = p.goals[g] !== false;
           const why = goalUnavailable(g, p);
@@ -377,7 +378,7 @@ function ResultList({ project, points, picks, shown, goals, selected, selectedVe
               ))}
               {goals.map((g) => (
                 <td key={g} className="numcell">
-                  {fmtMeasure(g, goalMeasure(g, pt, project))}
+                  {fmtMeasure(g, goalMeasure(g, pt))}
                 </td>
               ))}
             </tr>

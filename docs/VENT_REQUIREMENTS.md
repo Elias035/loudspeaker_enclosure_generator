@@ -169,9 +169,10 @@ each with the length on the curve. With count `auto` it tries 1 and 2 vents. Eve
 construction; requirement 3 decides per box.
 
 **Requirements are hard limits; goals rank within them.** The goals (Dimensions card) are Vent air velocity (down to its
-ideal), Vent resonance (higher), Vent back (up to its ideal), Vent section (rounder) and Driver back (up to its ideal).
-In each box every vent that no other vent in that box matches or beats on all active goals is kept; with no vent goal
-on, the largest, fewest, roundest vent that fits. The front then shows the trade-offs, e.g. a larger vent (slower air)
+ideal), Vent resonance (higher) and Vent section (rounder). Free space behind the vent and the drivers is a hard
+minimum only (Rules); the Design card's side view shows what a design gets. In each box every vent that no other vent
+in that box matches or beats on all active goals is kept; with no goal on, the largest, fewest, roundest vent that
+fits (most free space at its end first). The front then shows the trade-offs, e.g. a larger vent (slower air)
 against a shorter one (higher f₁).
 
 **Outputs.**
@@ -198,8 +199,7 @@ against a shorter one (higher f₁).
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
 - Rectangular vents use the Ø of a round vent with the same area for the end correction, as a round vent in
   VituixCAD would. A flat slot's end correction and friction differ.
-- A tube's end near a panel lowers Fb a little. Vent back (min in Rules, ideal in Goals) limits this, but the effect
-  isn't modelled.
+- A tube's end near a panel lowers Fb a little. Vent back (min) in Rules limits this, but the effect isn't modelled.
 - Higher pipe resonances (2 f₁, …) and box modes are not checked.
 - c is fixed at 343 m/s (20 °C).
 - A size range that is very narrow is tried as one size. The 5 sizes are a search resolution, not a rule.

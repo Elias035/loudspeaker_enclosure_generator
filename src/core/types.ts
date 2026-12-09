@@ -197,10 +197,11 @@ export interface VxeBasis {
 }
 
 /**
- * What a dimension constraint is on (external): a dimension, the bottom area W × D or the baffle area W × H (cm²), the
- * inner dimension ratio, or the tweeter's height, distance to the top or to the nearest side.
+ * What a dimension constraint is on (external): the bottom area W × D or the baffle area W × H (cm²), the inner
+ * dimension ratio, or the tweeter's height, distance to the top or to the nearest side. W, H and D themselves have
+ * their min–max limits (min = max fixes one).
  */
-export type ConstraintQuantity = 'w' | 'h' | 'd' | 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
+export type ConstraintQuantity = 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
 /** Inner dimension ratio to aim at: 1 : ∛2 : ∛4, or golden. */
 export type RatioPreset = 'cuberoot2' | 'golden';
 /** value: exactly this. smallest / largest: as small / large as the designs that fit allow. */
@@ -219,7 +220,7 @@ export interface Constraint {
 }
 
 /** Performance goals: how close a design is to ideal. See goals.ts. */
-export type PerfGoal = 'driverBack' | 'ventBack' | 'velocity' | 'resonance' | 'section';
+export type PerfGoal = 'velocity' | 'resonance' | 'section';
 
 export interface Dims {
   w: number;

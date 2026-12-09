@@ -201,43 +201,43 @@ fold. All values have units.
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
-  touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
-  The top margin says `(sets position)` in top mode and `(min only)` when centred.
-- **Clearances** (collapsible): Driver side (min) · Vent side (min) (bass reflex; optional,
-  placeholder 0 = may touch; a tube using a panel as its wall is exempt on that side). Dimmed
-  notes (`ul.autonotes`) state what is set elsewhere, with the current values: driver back
-  (min from Rules, ideal from Goals); bass reflex: vent back (min × D_h from Rules, ideal × Ø
-  from Goals). The diagram labels them `(rule)`. One combined side-section diagram: driver
-  above, vent below. Vent side is a plain minimum: more space to the panels is not preferred.
+  touch) · Bottom margin (min only) · Side margin (min) · Driver side (min) (free space around
+  each basket inside the box) · Vent side (min) (bass reflex; optional, placeholder 0 = may
+  touch; a tube using a panel as its wall is exempt on that side) · Driver position (top /
+  centre). The top margin says `(sets position)` in top mode and `(min only)` when centred.
+  Side clearances are plain minimums: more space is not preferred. There is no separate
+  Clearances section; the back clearances are hard minimums in Rules, and the Design card's
+  side view shows what a design gets.
 
-Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
-in the Vent section.
+Vent fields that are spacing live with the other spacing (Baffle layout), not in the Vent
+section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
 title shows a dimmed `n changed` when any rule is set. One row per hard-limit rule from `RULES`
-(the ideals are edited in their goal rows instead): an empty field whose placeholder is the
+(Driver back (min), Vent back (min); an ideal is edited in its goal row): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
 rules` appears when any of them is changed.
 
 **Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step →
 depth map (folded). Dimensions are design decisions (constraints); goals measure performance.
 - **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
-  automatic minimum as placeholder and its source below it), then one row per constraint:
-  checkbox (on/off) · quantity (Width / Height / Depth / Bottom area / Baffle area / Inner ratio
-  / Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
+  automatic minimum as placeholder and its source below it; min = max fixes a dimension). W,
+  H and D have no constraint rows: the ranges cover them and also shrink the search. Then one
+  row per constraint: checkbox (on/off) · quantity (Bottom area / Baffle area / Inner ratio /
+  Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
   (`=` / smallest / largest; the inner ratio reads `closest to` + a ratio select) · value with
-  unit (`=` only) · ✕; a `+ add constraint` button below. `=` on a dimension, the tweeter
-  height or a tweeter distance fixes that dimension exactly (no grid rounding); smallest /
-  largest apply in list order, each keeping the nearest-to-best of what is left. A
-  switched-off row is dimmed.
-- **Goals** (`h3.section`): a fixed list (no add / remove), vent goals only for bass reflex:
-  Vent air velocity · Vent resonance · Vent back · Vent section · Driver back. Row: checkbox ·
+  unit (`=` only) · ✕; a `+ add constraint` button below. `=` on the tweeter height or a
+  tweeter distance fixes that dimension exactly (no grid rounding); smallest / largest apply
+  in list order, each keeping the nearest-to-best of what is left. A switched-off row is
+  dimmed.
+- **Goals** (`h3.section`, bass reflex only): a fixed list (no add / remove): Vent air
+  velocity · Vent resonance · Vent section. Row: checkbox ·
   name (tooltip: what it measures) · `ideal [field] unit` where the goal has an ideal (the
   field is the rule, placeholder = default, tooltip = why) or a dimmed `higher is better` /
   `rounder is better` · a dimmed reason when it can't take part (`needs VmaxR`).
 - **Best trade-offs** (`h3.section`; `Designs` without goals): labelled picks from the Pareto
   front of what the constraints keep, one row per design: label (`lowest air velocity`,
-  `highest f₁`, `most vent back`, `roundest vent`, `most driver back`, `balanced`; several
+  `highest f₁`, `roundest vent`, `balanced`; several
   labels share a row; a goal every member meets equally picks nothing) · W · H · D · one
   column per active goal (`v m/s`, `f₁ Hz`, …). Each dimension is coloured on the blue ramp
   over its range across the front (dark = smallest). A line under it gives the front's size.
@@ -251,14 +251,16 @@ depth map (folded). Dimensions are design decisions (constraints); goals measure
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
-gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm, 38 mm
-clearance at end` (a tube using a panel as a wall adds `against bottom panel` /
+gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm` (a tube
+using a panel as a wall adds `against bottom panel` /
 `against side panels`). Under it: `vent checks: ✓ 16.3 m/s ≤ 20 · ✓ f₁ 500 Hz ≥ 500 · ✓ fits`
 and, when auto sizing picked a size other than the one set, a dimmed `set in VituixCAD: 1 vent,
 98.8 cm², 26.1 cm → same Fb` (VituixCAD's units: area per vent, cm).
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
-draws its airway flush with that panel (no wall there).
+draws its airway flush with that panel (no wall there). The side section dimensions the free
+space behind the deepest driver and at the vent's inner end (thin line with end ticks, value
+above; tooltip says which).
 
 **Saved designs** — headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column. Saved designs are locked: Load opens one

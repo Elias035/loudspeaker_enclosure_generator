@@ -4,7 +4,7 @@ import type { Project } from './types';
  * Rules: arguable limits and preferences the solver works with. Each has a justified default; the user can replace
  * any of them in the Rules card (Project.rules). Edit the defaults and reasons here.
  */
-export type RuleId = 'driverBackMin' | 'driverBackIdeal' | 'ventBackMin' | 'ventBackIdeal' | 'ventVelocityIdeal';
+export type RuleId = 'driverBackMin' | 'ventBackMin' | 'ventVelocityIdeal';
 
 export interface RuleDef {
   label: string;
@@ -26,14 +26,6 @@ export const RULES: Record<RuleId, RuleDef> = {
     min: 0,
     max: 500,
   },
-  driverBackIdeal: {
-    label: 'Driver back (ideal)',
-    unit: 'mm',
-    default: 50,
-    why: 'Room behind the magnet for airflow and damping material; more counts for nothing. Less is allowed down to Driver back (min).',
-    min: 0,
-    max: 1000,
-  },
   ventBackMin: {
     label: 'Vent back (min)',
     unit: '× D_h',
@@ -42,15 +34,6 @@ export const RULES: Record<RuleId, RuleDef> = {
     min: 0,
     max: 10,
     step: 0.05,
-  },
-  ventBackIdeal: {
-    label: 'Vent back (ideal)',
-    unit: '× Ø',
-    default: 1.5,
-    why: "VituixCAD's end correction assumes free space at the tube end; a nearer wall lowers Fb and adds flow noise. At 1.5 Ø the effect is negligible. Ø of a round vent with the same area. More counts for nothing.",
-    min: 0,
-    max: 10,
-    step: 0.1,
   },
   ventVelocityIdeal: {
     label: 'Vent air velocity (ideal)',

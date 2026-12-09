@@ -201,6 +201,7 @@ details.cardfold[open] > summary { margin-bottom: 8px; }
 td.center { text-align: center; }
 svg.baffle .leader { stroke: var(--ink-2); stroke-dasharray: 2 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 svg.baffle .ordinate line { stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+svg.baffle .gap line { stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 
 .steprow .legend { margin-left: auto; padding-right: 10px; }
 .pad .handle circle.halo { fill: none; stroke: #000; stroke-opacity: 0.55; stroke-width: 2; }

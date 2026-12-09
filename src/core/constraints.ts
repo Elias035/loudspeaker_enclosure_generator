@@ -3,16 +3,13 @@ import { baffleRequirements, driverPositions } from './layout';
 
 /**
  * Dimension constraints: design decisions on the box's size and look (e.g. "smallest width", "tweeter height 950"),
- * applied before the performance goals rank what is left.
- * - '= value' on a dimension, the tweeter height or a tweeter distance fixes one dimension exactly in the search.
+ * applied before the performance goals rank what is left. W, H and D themselves are set by their min–max limits.
+ * - '= value' on the tweeter height or a tweeter distance fixes one dimension exactly in the search.
  * - smallest / largest (and '= value' on an area, and the inner ratio) keep the designs that fit nearest the best, one
  *   constraint after the other, in list order.
  */
 
 export const CONSTRAINT_NAMES: Record<ConstraintQuantity, string> = {
-  w: 'Width',
-  h: 'Height',
-  d: 'Depth',
   bottom: 'Bottom area',
   baffle: 'Baffle area',
   ratio: 'Inner ratio',
@@ -32,9 +29,6 @@ export const CONSTRAINT_HINTS: Partial<Record<ConstraintQuantity, string>> = {
 };
 
 export const CONSTRAINT_UNITS: Record<ConstraintQuantity, string> = {
-  w: 'mm',
-  h: 'mm',
-  d: 'mm',
   bottom: 'cm²',
   baffle: 'cm²',
   ratio: '',
@@ -84,8 +78,6 @@ export function constraintValue(c: Pick<Constraint, 'quantity' | 'preset'>, pt: 
       if (c.quantity === 'twTop') return pos.y;
       return Math.min(pos.x, e.w - pos.x);
     }
-    default:
-      return e[c.quantity];
   }
 }
 
@@ -94,10 +86,10 @@ export const activeConstraints = (cs: Constraint[]): Constraint[] =>
   cs.filter((c) => c.on && (c.quantity === 'ratio' || c.mode !== 'value' || (c.value !== undefined && c.value > 0)));
 
 /** Quantities whose '= value' fixes one external dimension. */
-const FIXES: Partial<Record<ConstraintQuantity, DimKey>> = { w: 'w', h: 'h', d: 'd', twHeight: 'h', twTop: 'h', twSide: 'w' };
+const FIXES: Partial<Record<ConstraintQuantity, DimKey>> = { twHeight: 'h', twTop: 'h', twSide: 'w' };
 
 /** Whether the constraint fixes a dimension (rather than filtering the designs that fit). */
-export const fixesDim = (c: Constraint): boolean => c.mode === 'value' && c.quantity !== 'ratio' && FIXES[c.quantity] !== undefined;
+export const fixesDim = (c: Constraint): boolean => c.mode === 'value' && FIXES[c.quantity] !== undefined;
 
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
@@ -119,33 +111,31 @@ export function fixedDims(p: Project): FixedDims {
     const name = CONSTRAINT_NAMES[c.quantity];
     const v = c.value!;
     const dim = FIXES[c.quantity]!;
-    let ext: number | null = v;
-    if (c.quantity.startsWith('tw')) {
-      const tw = tweeterOf(p.drivers);
-      if (!tw) {
-        out.issues.push(`${name}: no drivers.`);
+    const tw = tweeterOf(p.drivers);
+    if (!tw) {
+      out.issues.push(`${name}: no drivers.`);
+      continue;
+    }
+    const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
+    const a = req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)];
+    const centre = p.layout.align === 'center';
+    let ext: number;
+    if (c.quantity === 'twHeight') {
+      // Top: v = H − a. Centre (H above the minimum): v = H − a − (H − minH)/2.
+      ext = v + a;
+      if (centre && ext > req.minExtH) ext = 2 * (v + a) - req.minExtH;
+    } else if (c.quantity === 'twTop') {
+      if (!centre) {
+        if (Math.abs(v - a) > 0.05) out.issues.push(`${name}: the layout sets it to ${fmt(a)} (top alignment).`);
         continue;
       }
-      const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
-      const a = req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)];
-      const centre = p.layout.align === 'center';
-      if (c.quantity === 'twHeight') {
-        // Top: v = H − a. Centre (H above the minimum): v = H − a − (H − minH)/2.
-        ext = v + a;
-        if (centre && ext > req.minExtH) ext = 2 * (v + a) - req.minExtH;
-      } else if (c.quantity === 'twTop') {
-        if (!centre) {
-          if (Math.abs(v - a) > 0.05) out.issues.push(`${name}: the layout sets it to ${fmt(a)} (top alignment).`);
-          continue;
-        }
-        if (v < a - 0.05) {
-          out.issues.push(`${name}: at least ${fmt(a)} (layout).`);
-          continue;
-        }
-        ext = req.minExtH + 2 * (v - a);
-      } else {
-        ext = 2 * (v + Math.abs(p.layout.offsetX));
+      if (v < a - 0.05) {
+        out.issues.push(`${name}: at least ${fmt(a)} (layout).`);
+        continue;
       }
+      ext = req.minExtH + 2 * (v - a);
+    } else {
+      ext = 2 * (v + Math.abs(p.layout.offsetX));
     }
     const cur = out.dims[dim];
     if (cur && Math.abs(cur.ext - ext) > 0.05) {
@@ -171,9 +161,6 @@ export function tolerances(points: FeasiblePoint[], step: number): Record<Constr
   const wh = median(points.map((pt) => Math.min(pt.ext.w, pt.ext.h)));
   const mid = median(points.map((pt) => [pt.int.w, pt.int.h, pt.int.d].sort((a, b) => a - b)[1]));
   return {
-    w: step,
-    h: step,
-    d: step,
     bottom: (step * wd) / 100 || 1,
     baffle: (step * wh) / 100 || 1,
     ratio: (100 * step) / mid || 1,

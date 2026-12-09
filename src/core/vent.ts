@@ -77,10 +77,6 @@ export const sectionRatio = (section: VentSection): number => hydraulicDia(secti
 /** Least free space at a tube's inner end (hard limit): rule ventBackMin × hydraulic Ø. */
 export const ventEndGap = (section: VentSection, p: Pick<Project, 'rules'>): number => rule(p, 'ventBackMin') * hydraulicDia(section);
 
-/** Free space at the tube end that counts as enough (soft goal): rule ventBackIdeal × equal-area Ø. */
-export const ventBackIdeal = (section: VentSection, p: Pick<Project, 'rules'>): number =>
-  rule(p, 'ventBackIdeal') * equalAreaDia(section);
-
 /** Thickness of the panel a vent at `location` is mounted in. */
 const panelAt = (p: Project, location: VentLocation): number => (location === 'front' ? baffleOf(p.material) : p.material.panel);
 
@@ -518,10 +514,6 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
 }
 
 const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1, apart: 2 };
-
-/** How far the free space at the tube end falls short of the ideal ("prefer more", saturating), mm (0 = enough). */
-export const ventBackDeficit = (pl: Pick<VentPlacement, 'section' | 'endClearance'>, p: Pick<Project, 'rules'>): number =>
-  Math.max(0, ventBackIdeal(pl.section, p) - pl.endClearance);
 
 /** Identifies a configuration: size, count, location, arrangement, panel wall and cross-section. */
 export function ventKey(cfg: VentConfig): string {

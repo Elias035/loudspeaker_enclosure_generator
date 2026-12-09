@@ -1,20 +1,18 @@
-import type { Dims, FeasiblePoint, PerfGoal, Project, VentPlacement } from './types';
-import { baffleOf } from './bounds';
-import { sectionRatio, ventBackDeficit, type CandidateScorer, type VentConfig } from './vent';
+import type { FeasiblePoint, PerfGoal, Project, VentPlacement } from './types';
+import { sectionRatio, type CandidateScorer, type VentConfig } from './vent';
 import { rule, type RuleId } from './rules';
 import { velocityState } from './ventTuning';
 
 /**
- * Performance goals: how close a design is to ideal. They rank the designs the constraints leave (Pareto front).
- * Each is a cost, smaller is better, with a tolerance below which differences count as none.
+ * Performance goals: how close a design's vent is to ideal (bass reflex). They rank the designs the constraints leave
+ * (Pareto front). Each is a cost, smaller is better, with a tolerance below which differences count as none.
+ * Clearances behind the drivers and the vent are hard minimums only (Rules), shown in the Design card's side view.
  */
 export interface GoalDef {
   name: string;
   /** Short column heading in the results. */
   short: string;
   unit: string;
-  /** Concerns the vent: bass reflex only. */
-  vent: boolean;
   /** The rule holding the ideal ("more/less than this counts for nothing"), if the goal has one. */
   ideal?: RuleId;
   hint: string;
@@ -23,14 +21,13 @@ export interface GoalDef {
 }
 
 /** In display order. */
-export const PERF_GOALS: PerfGoal[] = ['velocity', 'resonance', 'ventBack', 'section', 'driverBack'];
+export const PERF_GOALS: PerfGoal[] = ['velocity', 'resonance', 'section'];
 
 export const GOALS: Record<PerfGoal, GoalDef> = {
   velocity: {
     name: 'Vent air velocity',
     short: 'v',
     unit: 'm/s',
-    vent: true,
     ideal: 'ventVelocityIdeal',
     hint: 'Peak air velocity in the vent at max input: lower is better, down to the ideal. Needs VmaxR (Vent requirements).',
     best: 'lowest air velocity',
@@ -39,65 +36,36 @@ export const GOALS: Record<PerfGoal, GoalDef> = {
     name: 'Vent resonance',
     short: 'f₁',
     unit: 'Hz',
-    vent: true,
     hint: 'First pipe resonance of the vent: higher is better, further above the band the vent carries. Min vent resonance (Vent requirements) is the hard limit.',
     best: 'highest f₁',
-  },
-  ventBack: {
-    name: 'Vent back',
-    short: 'vent back',
-    unit: 'mm',
-    vent: true,
-    ideal: 'ventBackIdeal',
-    hint: 'Free space at the inner end of the tube: more is better, up to the ideal.',
-    best: 'most vent back',
   },
   section: {
     name: 'Vent section',
     short: 'section',
     unit: '',
-    vent: true,
     hint: 'Hydraulic Ø ÷ equal-area Ø: round 1, square 0.89, flatter lower. Less wall per area means less friction and noise.',
     best: 'roundest vent',
-  },
-  driverBack: {
-    name: 'Driver back',
-    short: 'driver back',
-    unit: 'mm',
-    vent: false,
-    ideal: 'driverBackIdeal',
-    hint: 'Room behind the deepest driver: more is better, up to the ideal.',
-    best: 'most driver back',
   },
 };
 
 /** Why a goal can't take part in this project, or null when it can. */
 export function goalUnavailable(g: PerfGoal, p: Project): string | null {
-  if (GOALS[g].vent && p.enclosure !== 'bassReflex') return 'bass reflex only';
+  if (p.enclosure !== 'bassReflex') return 'bass reflex only';
   if (g === 'velocity' && velocityState(p).kind !== 'ok') return 'needs VmaxR';
-  if (g === 'driverBack' && p.drivers.length === 0) return 'no drivers';
   return null;
 }
 
 /** Goals that take part: switched on (missing = on) and available. */
 export const activeGoals = (p: Project): PerfGoal[] => PERF_GOALS.filter((g) => p.goals[g] !== false && !goalUnavailable(g, p));
 
-/** What a goal looks at: the inner box and the vent (as placed, or as far as known before placing it). */
+/** What a goal looks at: the vent (as placed, or as configured before placing it). */
 interface Subject {
-  int: Dims;
-  vent?: Pick<VentPlacement, 'section' | 'endClearance' | 'resonanceHz' | 'velocity'>;
+  vent?: Pick<VentPlacement, 'section' | 'resonanceHz' | 'velocity'>;
 }
 
-const driverBackOf = (p: Project, int: Dims): number =>
-  int.d + baffleOf(p.material) - Math.max(0, ...p.drivers.map((d) => d.mountDepth));
-
 /** The goal's measure, in its unit (shown in the results). */
-export function goalMeasure(g: PerfGoal, s: Subject, p: Project): number | undefined {
+export function goalMeasure(g: PerfGoal, s: Subject): number | undefined {
   switch (g) {
-    case 'driverBack':
-      return driverBackOf(p, s.int);
-    case 'ventBack':
-      return s.vent?.endClearance;
     case 'velocity':
       return s.vent?.velocity;
     case 'resonance':
@@ -111,10 +79,6 @@ export function goalMeasure(g: PerfGoal, s: Subject, p: Project): number | undef
 export function goalCost(g: PerfGoal, s: Subject, p: Project): number {
   const v = s.vent;
   switch (g) {
-    case 'driverBack':
-      return Math.max(0, rule(p, 'driverBackIdeal') - driverBackOf(p, s.int));
-    case 'ventBack':
-      return v ? ventBackDeficit(v, p) : 0;
     case 'velocity':
       return v?.velocity !== undefined ? Math.max(0, v.velocity - rule(p, 'ventVelocityIdeal')) : 0;
     case 'resonance':
@@ -128,12 +92,9 @@ export function goalCost(g: PerfGoal, s: Subject, p: Project): number {
 /** f₁ within 3 % counts as the same. */
 const RESONANCE_TOL = Math.log2(1.03);
 
-/** Differences below this count as none: a search step for room, 1 m/s for air velocity, 3 % for f₁, 0.02 for section. */
-export function goalTol(g: PerfGoal, p: Project): number {
+/** Differences below this count as none: 1 m/s for air velocity, 3 % for f₁, 0.02 for section. */
+export function goalTol(g: PerfGoal): number {
   switch (g) {
-    case 'driverBack':
-    case 'ventBack':
-      return Math.max(p.step, 1e-6);
     case 'velocity':
       return 1;
     case 'resonance':
@@ -145,25 +106,20 @@ export function goalTol(g: PerfGoal, p: Project): number {
 
 /** One number per active goal, rounded to its tolerance (smaller is better). */
 function scoreOf(goals: PerfGoal[], s: Subject, p: Project): number[] {
-  return goals.map((g) => Math.round(goalCost(g, s, p) / goalTol(g, p)));
+  return goals.map((g) => Math.round(goalCost(g, s, p) / goalTol(g)));
 }
 
 /**
- * Scores the vent candidates of one box on the active goals (see `ventCandidates`), or null when no active goal
- * concerns the vent (then each box keeps its most preferred vent).
+ * Scores the vent candidates of one box on the active goals (see `ventCandidates`), or null when no goal is active
+ * (then each box keeps its most preferred vent). Every goal is known from the configuration, before placing it.
  */
 export function candidateScorer(p: Project): CandidateScorer | null {
   const goals = activeGoals(p);
-  if (!goals.some((g) => GOALS[g].vent)) return null;
-  const known = (cfg: VentConfig, endClearance: number) => ({
-    section: cfg.shape.section,
-    endClearance,
-    resonanceHz: cfg.size.resonanceHz,
-    velocity: cfg.size.velocity,
-  });
+  if (goals.length === 0) return null;
+  const known = (cfg: VentConfig) => ({ section: cfg.shape.section, resonanceHz: cfg.size.resonanceHz, velocity: cfg.size.velocity });
   return {
-    bound: (cfg, int) => scoreOf(goals, { int, vent: known(cfg, int.d - cfg.insideLength) }, p),
-    score: (c) => scoreOf(goals, { int: c.int, vent: c.placement }, p),
+    bound: (cfg) => scoreOf(goals, { vent: known(cfg) }, p),
+    score: (c) => scoreOf(goals, { vent: c.placement }, p),
   };
 }
 
@@ -196,7 +152,7 @@ export function scoreFront(points: FeasiblePoint[], p: Project, keep?: number[])
   const items = idx.map((i) => {
     const pt = points[i];
     const raw = goals.map((g) => goalCost(g, pt, p));
-    const all = raw.map((v, k) => Math.round(v / goalTol(goals[k], p)));
+    const all = raw.map((v, k) => Math.round(v / goalTol(goals[k])));
     return { i, all, raw, pt };
   });
   type Item = (typeof items)[number];

@@ -8,6 +8,12 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 - Replace the depth map with something more useful once the dimensions are mostly constrained,
   e.g. vent behaviour (air velocity, f₁, length) as a function of vent size.
 
+## Material and vent tubes
+- Rename the Panels section to **Material** and move the vent wall thickness there. Split it into a round-vent value
+  (default: a typical PVC pipe wall) and a rectangular-vent value (default: the panel thickness).
+- Round vent Ø from a set of sizes: typical plumbing (and other) tube sizes by default, editable in a small folded
+  text box.
+
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
 - Square and rectangular flanges and bodies (tweeter faceplates, AMTs). Imported as round with the longer

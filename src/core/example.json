@@ -96,27 +96,14 @@
       },
       "h": {
         "ref": "ext",
-        "max": 1100
+        "min": 1000,
+        "max": 1000
       },
       "d": {
         "ref": "ext"
       }
     },
-    "constraints": [
-      {
-        "id": "tzn8zel2",
-        "on": true,
-        "quantity": "h",
-        "mode": "value",
-        "value": 1000
-      },
-      {
-        "id": "0nmb6bpo",
-        "on": true,
-        "quantity": "w",
-        "mode": "smallest"
-      }
-    ],
+    "constraints": [],
     "step": 5,
     "symmetric": true,
     "goals": {},
@@ -213,27 +200,14 @@
           },
           "h": {
             "ref": "ext",
-            "max": 1100
+            "min": 1000,
+            "max": 1000
           },
           "d": {
             "ref": "ext"
           }
         },
-        "constraints": [
-          {
-            "id": "tzn8zel2",
-            "on": true,
-            "quantity": "h",
-            "mode": "value",
-            "value": 1000
-          },
-          {
-            "id": "0nmb6bpo",
-            "on": true,
-            "quantity": "w",
-            "mode": "smallest"
-          }
-        ],
+        "constraints": [],
         "step": 5,
         "symmetric": true,
         "goals": {},

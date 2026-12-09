@@ -12,7 +12,7 @@ interface Props {
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-/** Front view of the baffle plus a side section showing driver depth. */
+/** Front view of the baffle plus a side section showing driver depth and the free space behind drivers and vent. */
 export function BafflePreview({ project: p, box, vent }: Props) {
   const { ext } = box;
   const t = p.material.panel;
@@ -31,6 +31,14 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   const vbH = ext.h + 2 * pad;
   const sx = pad + ext.w + gap; // side-view origin
   const fontSize = 11 / scale;
+  const deepest = p.drivers.length ? pos.reduce((a, b) => (b.driver.mountDepth > a.driver.mountDepth ? b : a)) : null;
+  // Free space at the inner end of the (first row of) tube(s): towards the back for front vents, the front for rear.
+  const ventGap =
+    vent && tubeRows.length
+      ? front
+        ? { x0: vent.length, x1: vent.length + vent.endClearance, y: tubeRows[0] }
+        : { x0: ext.d - vent.length - vent.endClearance, x1: ext.d - vent.length, y: tubeRows[0] }
+      : null;
 
   return (
     <svg
@@ -113,11 +121,37 @@ export function BafflePreview({ project: p, box, vent }: Props) {
               height={vent.outerH}
             />
           ))}
+        {deepest && (
+          <Gap
+            x0={deepest.driver.mountDepth}
+            x1={ext.d - t}
+            y={deepest.y}
+            fontSize={fontSize}
+            title={`Driver back: ${deepest.driver.name} to the back panel`}
+          />
+        )}
+        {ventGap && <Gap {...ventGap} fontSize={fontSize} title="Vent back: free space at the tube's inner end" />}
         <text x={ext.d / 2} y={-8} textAnchor="middle" className="dim">
           D {r1(ext.d)}
         </text>
       </g>
     </svg>
+  );
+}
+
+/** A free-space dimension in the side section: a line between two depths with end ticks, its length above it. */
+function Gap({ x0, x1, y, fontSize, title }: { x0: number; x1: number; y: number; fontSize: number; title: string }) {
+  const tick = fontSize * 0.4;
+  return (
+    <g className="gap">
+      <title>{title}</title>
+      <line x1={x0} y1={y} x2={x1} y2={y} />
+      <line x1={x0} y1={y - tick} x2={x0} y2={y + tick} />
+      <line x1={x1} y1={y - tick} x2={x1} y2={y + tick} />
+      <text x={(x0 + x1) / 2} y={y - tick - fontSize * 0.2} textAnchor="middle" className="dim">
+        {r1(x1 - x0)}
+      </text>
+    </g>
   );
 }
 

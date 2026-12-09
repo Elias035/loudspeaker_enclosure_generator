@@ -111,8 +111,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
       {result && problems === 0 && <p className="ok">✓ everything fits</p>}
       {bassReflex && result?.vent && (
         <p className="small">
-          <span className="muted">vent:</span> {describeVent(result.vent)}, {r1(result.vent.endClearance)} mm clearance at
-          end
+          <span className="muted">vent:</span> {describeVent(result.vent)}
         </p>
       )}
       {bassReflex && result?.vent && <VentChecks project={project} vent={result.vent} />}

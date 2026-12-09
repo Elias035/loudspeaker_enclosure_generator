@@ -5,7 +5,6 @@ import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
-import { rule } from '../core/rules';
 import { VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
 import {
@@ -316,26 +315,6 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           <Row label="Side margin (min)" unit="mm" dim="layout.marginSide" hot={hot}>
             {num(L.marginSide, (v) => set('layout', { ...L, marginSide: v }))}
           </Row>
-          <Row label="Driver position" dim="layout.align" hot={hot}>
-            <select
-              value={L.align}
-              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height."
-              onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
-            >
-              <option value="top">top</option>
-              <option value="center">centre</option>
-            </select>
-          </Row>
-        </div>
-        <Diagram>
-          <LayoutDiagram align={L.align} {...hot} />
-          {bassReflex && <VentFront vent={V} show={['vent.flangeGap']} {...hot} />}
-        </Diagram>
-      </details>
-
-      <details className="collapsible">
-        <summary>Clearances</summary>
-        <div className="form3">
           <Row label="Driver side (min)" unit="mm" dim="clearances.basket" hot={hot}>
             {num(p.clearances.basket, (v) => set('clearances', { ...p.clearances, basket: v }))}
           </Row>
@@ -351,23 +330,24 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
               />
             </Row>
           )}
+          <Row label="Driver position" dim="layout.align" hot={hot}>
+            <select
+              value={L.align}
+              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height."
+              onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
+            >
+              <option value="top">top</option>
+              <option value="center">centre</option>
+            </select>
+          </Row>
         </div>
-        <ul className="autonotes">
-          <li>
-            Driver back: at least {rule(p, 'driverBackMin')} mm (Rules), best {rule(p, 'driverBackIdeal')} mm (Goals).
-          </li>
-          {bassReflex && (
-            <>
-              <li>
-                Vent back: at least {rule(p, 'ventBackMin')} × D_h (Rules), best {rule(p, 'ventBackIdeal')} × Ø (Goals).
-              </li>
-            </>
-          )}
-        </ul>
         <Diagram>
-          <ClearancesDiagram bassReflex={bassReflex} {...hot} />
+          <LayoutDiagram align={L.align} {...hot} />
+          {bassReflex && <VentFront vent={V} show={['vent.flangeGap', 'clearances.ventSide']} {...hot} />}
+          <ClearancesDiagram {...hot} />
         </Diagram>
       </details>
+
     </section>
   );
 }
