@@ -5,6 +5,7 @@ import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
+import { rule } from '../core/rules';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -319,16 +320,20 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           <Row label="Driver side (min)" unit="mm" dim="clearances.basket" hot={hot}>
             {num(p.clearances.basket, (v) => set('clearances', { ...p.clearances, basket: v }))}
           </Row>
-          <Row label="Driver back (min)" unit="mm" dim="clearances.rear" hot={hot}>
-            {num(p.clearances.rear, (v) => set('clearances', { ...p.clearances, rear: v }))}
-          </Row>
         </div>
-        {bassReflex && (
-          <ul className="autonotes">
-            <li>Vent side: automatic, tubes may touch the panels.</li>
-            <li>Vent back: automatic, at least the side of a square with one vent's area.</li>
-          </ul>
-        )}
+        <ul className="autonotes">
+          <li>
+            Driver back: at least {rule(p, 'driverBackMin')} mm, best {rule(p, 'driverBackIdeal')} mm (Rules).
+          </li>
+          {bassReflex && (
+            <>
+              <li>Vent side: automatic, tubes may touch the panels.</li>
+              <li>
+                Vent back: at least {rule(p, 'ventBackMin')} × D_h, best {rule(p, 'ventBackIdeal')} × Ø (Rules).
+              </li>
+            </>
+          )}
+        </ul>
         <Diagram>
           <ClearancesDiagram bassReflex={bassReflex} {...hot} />
         </Diagram>

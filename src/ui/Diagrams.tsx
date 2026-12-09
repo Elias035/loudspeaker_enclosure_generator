@@ -249,7 +249,7 @@ export function ClearancesDiagram({ bassReflex, ...h }: HotProps & { bassReflex:
       <rect className="flange" x={106} y={26} width={4} height={148} />
       <rect className="driverbody" x={110} y={34} width={116} height={132} />
       <Dim {...h} id="clearances.basket" label="Driver side" x1={170} y1={20} x2={170} y2={34} lx={170} ly={2} anchor="middle" />
-      <Dim {...h} id="clearances.rear" label="Driver back" x1={226} y1={100} x2={290} y2={100} lx={310} ly={104} />
+      <Dim {...h} id="clearances.rear" label="Driver back (rule)" x1={226} y1={100} x2={290} y2={100} lx={310} ly={104} />
       {bassReflex && (
         <>
           <g className="vent">
@@ -257,7 +257,7 @@ export function ClearancesDiagram({ bassReflex, ...h }: HotProps & { bassReflex:
             <rect className="bore" x={110} y={192} width={130} height={18} />
           </g>
           <Dim {...h} id="vent.sideClearance" label="Vent side (auto)" x1={180} y1={214} x2={180} y2={H} lx={310} ly={232} />
-          <Dim {...h} id="vent.endGap" label="Vent back (auto)" x1={240} y1={201} x2={290} y2={201} lx={310} ly={205} />
+          <Dim {...h} id="vent.endGap" label="Vent back (rule)" x1={240} y1={201} x2={290} y2={201} lx={310} ly={205} />
         </>
       )}
     </Svg>

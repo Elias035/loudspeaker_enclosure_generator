@@ -1,6 +1,7 @@
 import type { DimKey, DimRef, Material, Project } from './types';
 import { baffleRequirements, basketDia } from './layout';
 import { ventConfigs } from './vent';
+import { rule } from './rules';
 
 /** Baffle thickness: the panel thickness unless set separately. */
 export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
@@ -69,7 +70,7 @@ export function computeRanges(p: Project): Ranges {
     mins.w.push({ value: req.minIntW, label: 'driver basket', reason: `internal width: ${widestBasket.name} basket + clearance` });
     mins.h.push({ value: req.minExtH - extOffset('h', m), label: 'driver stack', reason: 'baffle height: driver stack + margins' });
     mins.d.push({
-      value: deepest.mountDepth - baffleOf(m) + p.clearances.rear,
+      value: deepest.mountDepth - baffleOf(m) + rule(p, 'driverBackMin'),
       label: 'driver depth',
       reason: `driver depth: ${deepest.name} + rear clearance`,
     });

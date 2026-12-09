@@ -14,7 +14,7 @@ describe('parseVxe', () => {
   });
 
   it('reads the default bassReflex file', () => {
-    const v = parseVxe(read('vented all default'));
+    const v = parseVxe(read('Bass reflex - all default'));
     expect(v).toMatchObject({ type: 'bassReflex', vb: 90, qa: 25, ql: 10 });
     expect(v.vent).toEqual({ lengthCm: 15.6, areaCm2: expect.closeTo(64, 9), count: 1, endCorrection: 0.732, qp: 80 });
     expect(v.fb).toBeCloseTo(30.239, 3);
@@ -22,7 +22,7 @@ describe('parseVxe', () => {
   });
 
   it('reads a closed file without a vent', () => {
-    const v = parseVxe(read('closed all default'));
+    const v = parseVxe(read('Closed - all default'));
     expect(v.type).toBe('closed');
     expect(v.vent).toBeUndefined();
   });
@@ -42,7 +42,7 @@ describe('parseVxe', () => {
 
   it('lists problems', () => {
     expect(() => parseVxe('<html/>')).toThrow(VxeFileError);
-    const bad = read('vented all default')
+    const bad = read('Bass reflex - all default')
       .replace('Bass reflex', 'Bandpass')
       .replace('<txtBoxRVb>90<', '<txtBoxRVb>abc<');
     try {
@@ -61,7 +61,7 @@ describe('applyVxe', () => {
   const p = sampleProject();
 
   it('sets the total area, length in mm and count; keeps the rest', () => {
-    const out = applyVxe(p, parseVxe(read('vented - Fb locked to default - 2 vents')));
+    const out = applyVxe(p, parseVxe(read('Bass reflex - Fb locked to default - 2 vents')));
     expect(out.enclosure).toBe('bassReflex');
     expect(out.netVolumeL).toBe(90);
     expect(out.vent.areaCm2).toBeCloseTo(128, 9);
@@ -72,19 +72,19 @@ describe('applyVxe', () => {
   });
 
   it('closed: keeps the vent settings', () => {
-    const out = applyVxe(p, parseVxe(read('closed all default')));
+    const out = applyVxe(p, parseVxe(read('Closed - all default')));
     expect(out.enclosure).toBe('closed');
     expect(out.vent).toBe(p.vent);
   });
 
   it('refuses more than two vents', () => {
-    const three = read('vented all default').replace('<txtVentRNbr>1<', '<txtVentRNbr>3<');
+    const three = read('Bass reflex - all default').replace('<txtVentRNbr>1<', '<txtVentRNbr>3<');
     expect(() => applyVxe(p, parseVxe(three))).toThrow('3 vents: the app supports 1 or 2');
   });
 });
 
 describe('driverMatches', () => {
-  const v = parseVxe(read('vented all default'));
+  const v = parseVxe(read('Bass reflex - all default'));
   const named = (name: string) => [{ ...sampleProject().drivers[0], name }];
   it('finds the model in a driver name, case ignored', () => {
     expect(driverMatches(named('2 × dayton rs270-4 woofer'), v)).toBe(true);

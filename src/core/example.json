@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "project": {
     "name": "Example",
     "enclosure": "bassReflex",
@@ -71,8 +71,7 @@
       "align": "top"
     },
     "clearances": {
-      "basket": 0,
-      "rear": 20
+      "basket": 0
     },
     "bracing": {
       "mode": "percent",
@@ -107,7 +106,8 @@
         "target": 1000
       }
     ],
-    "basis": null
+    "basis": null,
+    "rules": {}
   },
   "saved": [
     {
@@ -185,8 +185,7 @@
           "align": "top"
         },
         "clearances": {
-          "basket": 0,
-          "rear": 20
+          "basket": 0
         },
         "bracing": {
           "mode": "percent",
@@ -221,7 +220,8 @@
             "target": 1000
           }
         ],
-        "basis": null
+        "basis": null,
+        "rules": {}
       },
       "box": {
         "int": {

@@ -9,6 +9,6 @@ describe('storage', () => {
   });
 
   it('rejects older versions', () => {
-    expect(() => parseState(JSON.stringify({ ...initialState(), version: 6 }))).toThrow('of this version');
+    expect(() => parseState(JSON.stringify({ ...initialState(), version: 7 }))).toThrow('of this version');
   });
 });

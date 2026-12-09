@@ -6,6 +6,7 @@ import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
 import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
+import { RulesCard } from './ui/RulesCard';
 import { DriverList } from './ui/DriverList';
 import { DimensionPicker } from './ui/DimensionPicker';
 import { DesignDetail } from './ui/DesignDetail';
@@ -156,6 +157,7 @@ export function App() {
         <fieldset className="col inputs" disabled={locked}>
           <DriverList drivers={project.drivers} baffle={baffleOf(project.material)} onChange={(drivers) => setProject({ ...project, drivers })} />
           <ProjectForm project={project} onChange={setProject} vxe={vxe} />
+          <RulesCard project={project} onChange={setProject} />
         </fieldset>
         <fieldset className={locked ? 'col locked' : 'col'} disabled={locked}>
           <DimensionPicker

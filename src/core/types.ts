@@ -1,3 +1,5 @@
+import type { Rules } from './rules';
+
 // All lengths in millimetres, all volumes in litres unless the name says otherwise.
 
 /**
@@ -58,8 +60,6 @@ export interface Layout {
 export interface Clearances {
   /** Free space around each basket inside the box, per side. */
   basket: number;
-  /** Free space between the deepest driver and the back panel. */
-  rear: number;
 }
 
 export type BracingAllowance = { mode: 'percent'; value: number } | { mode: 'litres'; value: number };
@@ -133,6 +133,8 @@ export interface Project {
    * on its own. Not linked: standalone; the file is remembered for linking again.
    */
   basis: VxeBasis | null;
+  /** The user's own values for rules (see rules.ts); a missing one uses its default. */
+  rules: Rules;
 }
 
 export interface VxeBasis {

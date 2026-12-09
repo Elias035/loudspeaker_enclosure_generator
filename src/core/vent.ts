@@ -11,6 +11,7 @@ import type {
 import { depthAtRadius } from './driver';
 import { basketDia, stackPositions } from './layout';
 import { baffleOf } from './bounds';
+import { rule } from './rules';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -59,15 +60,20 @@ export function ventShapes(spec: VentSpec, count: 1 | 2 = 1): VentShape[][] {
   return rect;
 }
 
-/**
- * v: side of a square with the airway's area. The same for every shape of one vent, so squareness doesn't move the
- * end-clearance limit or goal.
- */
-export const ventSquareSide = (section: VentSection): number =>
-  section.kind === 'round' ? (Math.sqrt(Math.PI) / 2) * section.dia : Math.sqrt(section.w * section.h);
+/** Hydraulic diameter of the airway, 4 · area / perimeter (round: Ø). */
+export const hydraulicDia = (section: VentSection): number =>
+  section.kind === 'round' ? section.dia : (2 * section.w * section.h) / (section.w + section.h);
 
-/** Least free space at a tube's inner end: v (automatic hard limit). */
-export const ventEndGap = (section: VentSection): number => ventSquareSide(section);
+/** Ø of a round airway with the same area. The same for every shape of one vent. */
+export const equalAreaDia = (section: VentSection): number =>
+  section.kind === 'round' ? section.dia : Math.sqrt((4 * section.w * section.h) / Math.PI);
+
+/** Least free space at a tube's inner end (hard limit): rule ventBackMin × hydraulic Ø. */
+export const ventEndGap = (section: VentSection, p: Pick<Project, 'rules'>): number => rule(p, 'ventBackMin') * hydraulicDia(section);
+
+/** Free space at the tube end that counts as enough (soft goal): rule ventBackIdeal × equal-area Ø. */
+export const ventBackIdeal = (section: VentSection, p: Pick<Project, 'rules'>): number =>
+  rule(p, 'ventBackIdeal') * equalAreaDia(section);
 
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
 export function ventInsideLength(p: Project, location: VentLocation): number {
@@ -171,7 +177,7 @@ export function ventConfigs(p: Project): VentConfig[] {
                 arrangement,
                 length: p.vent.length,
                 insideLength,
-                endGap: ventEndGap(shape.section),
+                endGap: ventEndGap(shape.section, p),
                 displacementL: ventDisplacementL(shape, insideLength, count),
               });
             }
@@ -497,12 +503,9 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
 
 const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1, apart: 2 };
 
-/** Free space at the inner end counts up to 3 v ("prefer more", saturating). */
-export const VENT_BACK_SATURATION = 3;
-
-/** How far the free space at the tube end falls short of saturation, mm (0 = saturated). */
-export const ventBackDeficit = (pl: VentPlacement): number =>
-  Math.max(0, VENT_BACK_SATURATION * ventSquareSide(pl.section) - pl.endClearance);
+/** How far the free space at the tube end falls short of the ideal ("prefer more", saturating), mm (0 = enough). */
+export const ventBackDeficit = (pl: VentPlacement, p: Pick<Project, 'rules'>): number =>
+  Math.max(0, ventBackIdeal(pl.section, p) - pl.endClearance);
 
 /** Identifies a configuration: count, location, arrangement, panel wall and cross-section. */
 export function ventKey(cfg: VentConfig): string {
@@ -569,9 +572,9 @@ export function ventCandidates(configs: VentConfig[], p: Project, intFor: (cfg: 
   const minGain = Math.max(p.step, EPS);
   // The tube end is at most the box depth minus the tube away from the opposite panel: skip what can't gain enough.
   const worthTrying = (cfg: VentConfig, int: Dims) =>
-    least === Infinity || VENT_BACK_SATURATION * ventSquareSide(cfg.shape.section) - (int.d - cfg.insideLength) < least - minGain;
+    least === Infinity || ventBackIdeal(cfg.shape.section, p) - (int.d - cfg.insideLength) < least - minGain;
   for (const b of groupBests(configs, p, intFor, worthTrying)) {
-    const def = ventBackDeficit(b.placement);
+    const def = ventBackDeficit(b.placement, p);
     if (def < least - minGain || least === Infinity) {
       out.push(b);
       least = def;

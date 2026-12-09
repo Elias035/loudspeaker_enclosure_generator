@@ -30,6 +30,10 @@ features so new UI looks like it was always there.
     never `sealed` or `vented`; the opening is a `Vent`, not a `port`; vent `Length`. Only a
     *direct* equivalent: the app's total vent area is not VituixCAD's per-vent `Area`, so it keeps
     its own name. Applies to labels, messages, code identifiers and docs.
+11. **Every arguable rule is replaceable.** Any rule of thumb the solver relies on (clearances,
+    "prefer more" limits, …) gets a justified default and a one-line reason, and lives in the
+    `RULES` table in `src/core/rules.ts`, not as a hard-coded constant. The user can replace it
+    in the Rules card, which is folded by default. Don't ask the user to pick defaults that can be justified.
 
 ## 2. Theme and colours
 
@@ -189,13 +193,18 @@ fold. All values have units.
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
   touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
   The top margin says `(sets position)` in top mode and `(min only)` when centred.
-- **Clearances** (collapsible): Driver side (min) · Driver back (min). Bass reflex: no vent
-  fields; two dimmed notes (`ul.autonotes`) state the automatic rules (vent side: may
-  touch; vent back: at least the side of a square with one vent's area), and the diagram labels them
-  `(auto)`. One combined side-section diagram: driver above, vent below.
+- **Clearances** (collapsible): Driver side (min). Dimmed notes (`ul.autonotes`) state what is
+  set elsewhere, with the current values: driver back (min / ideal, from Rules); bass reflex: vent
+  side (automatic, may touch) and vent back (min × D_h / ideal × Ø, from Rules). The diagram
+  labels them `(rule)` or `(auto)`. One combined side-section diagram: driver above, vent below.
 
 Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
 in the Vent section.
+
+**Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
+title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`: an empty
+field whose placeholder is the default (empty = default), the reason as its tooltip, unit in
+the unit column. A quiet `Reset rules` appears when any rule is changed.
 
 **Dimensions** — order: depth map → search step row (with the depth colour scale on the
 right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only;

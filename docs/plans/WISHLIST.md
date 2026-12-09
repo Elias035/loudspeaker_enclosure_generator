@@ -5,8 +5,8 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 ## Goals
 - Driver position `auto` (top / centre chosen by the solver). Needs a tweeter-height goal to have
   anything to decide by.
-- Revisit the built-in goal values: driver back clearance → 100 mm, vent side clearance → *v*,
-  vent back clearance → 3 *v* (*v* = round vent Ø, or the rectangular vent's shorter inner side).
+- Vent side clearance as a rule (now automatic: tubes may touch the panels), e.g. *v* = round
+  vent Ø, or the rectangular vent's shorter inner side. Driver and vent back clearances are rules already.
 
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
@@ -23,7 +23,6 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 - A goal for the largest feasible vent at the same tuning: the solver would vary area and length together.
   Conflicts with "link .vxe" (the file fixes both); VituixCAD's tuning model is described in
   src/core/vxeFile.ts.
-- Vent back clearance: replace the rule of thumb with a physics-based relation.
 
 ## To Do:
 - Check all diagrams, update if needed.

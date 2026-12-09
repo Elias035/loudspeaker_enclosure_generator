@@ -2,9 +2,7 @@ import type { Driver, FeasiblePoint, Goal, GoalKind, GoalQuantity, Project, Rati
 import { baffleOf } from './bounds';
 import { driverPositions } from './layout';
 import { ventBackDeficit } from './vent';
-
-/** Driver back clearance counts up to this much ("prefer more", saturating), mm. */
-export const DRIVER_BACK_SATURATION = 100;
+import { rule } from './rules';
 
 export const GOAL_NAMES: Record<GoalQuantity, string> = {
   w: 'Width',
@@ -91,18 +89,18 @@ export function goalValue(g: Pick<Goal, 'quantity' | 'preset'>, pt: FeasiblePoin
 export const activeGoals = (goals: Goal[]): Goal[] =>
   goals.filter((g) => g.on && (g.kind !== 'aim' || g.quantity === 'ratio' || (g.target !== undefined && g.target > 0)));
 
-/** Driver back clearance short of saturation, mm (0 = saturated). */
+/** Driver back clearance short of the ideal (rule driverBackIdeal), mm (0 = enough). */
 function driverBackDeficit(p: Project, pt: FeasiblePoint): number {
   if (p.drivers.length === 0) return 0;
   const deepest = Math.max(...p.drivers.map((d) => d.mountDepth));
   const clearance = pt.int.d + baffleOf(p.material) - deepest;
-  return Math.max(0, DRIVER_BACK_SATURATION - clearance);
+  return Math.max(0, rule(p, 'driverBackIdeal') - clearance);
 }
 
 /** Built-in "prefer more" goals as deficits (smaller is better), mm: driver back, then vent back. */
 export function builtinDeficits(p: Project, pt: FeasiblePoint): number[] {
   const out = [driverBackDeficit(p, pt)];
-  if (pt.vent) out.push(ventBackDeficit(pt.vent));
+  if (pt.vent) out.push(ventBackDeficit(pt.vent, p));
   return out;
 }
 

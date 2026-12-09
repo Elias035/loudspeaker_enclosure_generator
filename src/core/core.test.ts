@@ -6,6 +6,7 @@ import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { defaultVent } from './sample';
 import { initProject } from './init';
+import { RULES, changedRules, rule } from './rules';
 import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
 import { builtinDeficits, goalValue, scoreFront, tweeterOf } from './goals';
 import { ventBackDeficit } from './vent';
@@ -27,13 +28,14 @@ const p: Project = {
   ],
   material: { panel: 18 },
   layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
-  clearances: { basket: 5, rear: 10 },
+  clearances: { basket: 5 },
   bracing: { mode: 'percent', value: 5 },
   constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
   step: 5,
   symmetric: false,
   goals: [],
   basis: null,
+  rules: { driverBackMin: 10 },
 };
 const req = (drivers: Driver[], proj: Project = p) =>
   baffleRequirements(drivers, proj.layout, proj.material, proj.clearances);
@@ -283,16 +285,20 @@ describe('vent', () => {
     expect(groups.length).toBeGreaterThan(1);
   });
 
-  it('free space at the tube end: side of a square with the same area, whatever the shape', () => {
-    expect(ventEndGap({ kind: 'round', dia: 50 })).toBeCloseTo(Math.sqrt(Math.PI * 25 ** 2), 9);
-    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 })).toBeCloseTo(60, 9);
-    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 })).toBeCloseTo(60, 9);
+  it('free space at the tube end: rule ventBackMin (0.5) × hydraulic Ø', () => {
+    const none = { rules: {} };
+    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(25, 9);
+    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(24, 9);
+    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(30, 9);
+    expect(ventEndGap({ kind: 'round', dia: 50 }, { rules: { ventBackMin: 2 } })).toBeCloseTo(100, 9);
   });
 
-  it('depth minimum comes from the vent length + the square side', () => {
+  it('depth minimum comes from the vent length + the end gap', () => {
     const r = computeRanges(bassReflex({ length: 300 }));
-    // inside length 300 − 18 (front and rear alike) + √(π 25²)
-    expect(r.d.min.value).toBeCloseTo(282 + Math.sqrt(Math.PI) * 25, 9);
+    // inside length 300 − 18 (front and rear alike) + 0.5 × Ø 50
+    expect(r.d.min.value).toBeCloseTo(282 + 25, 9);
+    const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
+    expect(r2.d.min.value).toBeCloseTo(282 + 100, 9);
     expect(r.d.min.label).toBe('vent length');
   });
 
@@ -304,7 +310,7 @@ describe('vent', () => {
       expect(pt.vent).toBeDefined();
       const want = res.grossL + pt.vent!.displacementL;
       expect(Math.abs(internalLitres(pt.int) - want) / want).toBeLessThan(1e-9);
-      expect(pt.vent!.endClearance).toBeGreaterThanOrEqual(ventEndGap(pt.vent!.section) - 1e-9);
+      expect(pt.vent!.endClearance).toBeGreaterThanOrEqual(ventEndGap(pt.vent!.section, vp) - 1e-9);
     }
   });
 
@@ -420,7 +426,7 @@ describe('vent', () => {
     const vp = bassReflex();
     const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
     // Box just big enough around the drivers: the vent can only sit behind one of them.
-    const fit = placeVent(vp, { w: 180, h: 304, d: 140 }, cfg);
+    const fit = placeVent(vp, { w: 180, h: 304, d: 120 }, cfg);
     expect(fit.placement).toBeUndefined();
     expect(fit.issue).toMatch(/rear vent: depth/);
   });
@@ -665,15 +671,17 @@ describe('goals and the front', () => {
     expect(Math.max(...ds) - Math.min(...ds)).toBeGreaterThan(20);
   });
 
-  it('driver back clearance counts up to 100 mm', () => {
+  it('driver back clearance counts up to the ideal rule (default 50 mm)', () => {
     const res = feasibleSet(p);
     for (const pt of res.points) {
       const clearance = pt.int.d + 18 - 78;
-      expect(builtinDeficits(p, pt)[0]).toBeCloseTo(Math.max(0, 100 - clearance));
+      expect(clearance).toBeGreaterThanOrEqual(10 - 1e-9);
+      expect(builtinDeficits(p, pt)[0]).toBeCloseTo(Math.max(0, 50 - clearance));
+      expect(builtinDeficits({ ...p, rules: { driverBackIdeal: 120 } }, pt)[0]).toBeCloseTo(Math.max(0, 120 - clearance));
     }
   });
 
-  it('bassReflex: a cell lists a less square vent only when it brings the tube end closer to 3 v', () => {
+  it('bassReflex: a cell lists a less square vent only when it brings the tube end closer to the ideal', () => {
     const vp = bassReflex({ shape: 'auto', count: 'auto', areaCm2: 40 });
     const res = feasibleSet(vp);
     let multi = 0;
@@ -683,7 +691,7 @@ describe('goals and the front', () => {
       if (a.ext.w !== b.ext.w || a.ext.h !== b.ext.h) continue;
       multi++;
       expect(b.rank!).toBeGreaterThan(a.rank!);
-      expect(ventBackDeficit(b.vent!)).toBeLessThan(ventBackDeficit(a.vent!));
+      expect(ventBackDeficit(b.vent!, vp)).toBeLessThan(ventBackDeficit(a.vent!, vp));
     }
     expect(multi).toBeGreaterThan(0);
   });
@@ -768,5 +776,26 @@ describe('init template', () => {
     expect(() => feasibleSet(p)).not.toThrow();
     expect(() => exactSolve(p, { w: 300, h: 400 })).not.toThrow();
     expect(() => feasibleSet({ ...p, enclosure: 'bassReflex' })).not.toThrow();
+  });
+});
+
+describe('rules', () => {
+  it('a missing rule uses its default; a set one replaces it', () => {
+    expect(rule({ rules: {} }, 'driverBackIdeal')).toBe(RULES.driverBackIdeal.default);
+    expect(rule({ rules: { driverBackIdeal: 80 } }, 'driverBackIdeal')).toBe(80);
+    expect(changedRules({ rules: { driverBackIdeal: 80, ventBackMin: 1 } })).toBe(2);
+  });
+
+  it('driver back (min) sets the depth minimum', () => {
+    const a = computeRanges({ ...p, rules: {} }).d.min.value;
+    const b = computeRanges({ ...p, rules: { driverBackMin: 60 } }).d.min.value;
+    expect(b - a).toBeCloseTo(40, 9);
+  });
+
+  it('vent back (ideal) scales the vent back deficit', () => {
+    const pl = exactSolve(bassReflex({ location: 'rear' }), { w: 220, h: 450 })!.vent!;
+    const at = (k: number) => ventBackDeficit(pl, { rules: { ventBackIdeal: k } });
+    expect(at(0)).toBe(0);
+    expect(at(100)).toBeCloseTo(100 * 50 - pl.endClearance, 6);
   });
 });

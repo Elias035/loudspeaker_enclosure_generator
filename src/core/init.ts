@@ -22,13 +22,14 @@ const INIT_PROJECT: Project = {
   drivers: [],
   material: { panel: 0 }, // baffle empty = same as the panels
   layout: { gap: 0, marginTop: 0, marginBottom: 0, marginSide: 0, offsetX: 0, align: 'top' },
-  clearances: { basket: 0, rear: 20 }, // rear = Driver back (min)
+  clearances: { basket: 0 },
   bracing: { mode: 'percent', value: 0 },
   constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
   step: 5, // Search step
   symmetric: false,
   goals: [],
   basis: null,
+  rules: {}, // all rule defaults (Driver back (min) 20 mm, …), see rules.ts
 };
 
 /** A fresh copy of the init template. */
