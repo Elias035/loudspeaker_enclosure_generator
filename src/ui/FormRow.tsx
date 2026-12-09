@@ -36,9 +36,9 @@ export function Row({ label, children, unit, dim, hot, inactive }: RowProps) {
   );
 }
 
-/** Schematic under a section's fields: open the first time its section is opened, then folds as the user leaves it. */
+/** Schematic under a section's fields: folded until the user opens it. */
 export function Diagram({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   return (
     <details className="diagram" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>diagram</summary>

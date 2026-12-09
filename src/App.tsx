@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
+import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
 import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
@@ -137,6 +138,18 @@ export function App() {
           }}
         >
           Reset to example
+        </button>
+        <button
+          className="quiet"
+          title="Clear the current inputs: no drivers or goals, every value empty, auto or 0. Saved designs are kept."
+          onClick={() => {
+            if (confirm('Clear the current inputs (drivers, goals and all values)? Saved designs are kept.')) {
+              setState((s) => ({ ...s, project: initProject(), viewing: null }));
+              setFixed({});
+            }
+          }}
+        >
+          Initialize
         </button>
       </header>
       <main>

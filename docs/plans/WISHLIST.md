@@ -21,6 +21,9 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 ## Vent
 - A Ø input for the vent size (the total area stays the stored value).
 - A goal for the largest feasible vent at the same tuning: the solver would vary area and length together.
-  Conflicts with "based on .vxe" (the file fixes both); VituixCAD's tuning model is described in
+  Conflicts with "link .vxe" (the file fixes both); VituixCAD's tuning model is described in
   src/core/vxeFile.ts.
 - Vent back clearance: replace the rule of thumb with a physics-based relation.
+
+## To Do:
+- Check all diagrams, update if needed.

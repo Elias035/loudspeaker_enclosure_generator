@@ -98,8 +98,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - An always-open section inside a card (Vent) uses `h3.section`: same divider line above it
   as a collapsible, so every section in the card is separated the same way.
 - `details.diagram` — small lowercase `▸ diagram` fold at the end of a section, holding a
-  schematic of what that section's fields measure. Open the first time its section is
-  opened; once the user folds it, it stays folded.
+  schematic of what that section's fields measure. Folded by default; the user opens it.
 
 ### Diagrams
 - Fixed schematics, not to scale, so small values stay readable. Each dimension is labelled
@@ -123,8 +122,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   across, not a grid of dots to click.
 - Text fields that have a matching action submit on **Enter** (design name → Save).
 - Buttons in the top bar carry a tooltip explaining what they do and what they replace.
-- Top bar: Export/Import JSON are grouped at the right. "Reset to example" is not a file
-  action: it sits apart at the far right, after that group, as a `button.quiet` (text-only, outline
+- Top bar: Export/Import JSON are grouped at the right. "Reset to example" and "Initialize" are not
+  file actions: they sit apart at the far right, after that group, as `button.quiet` (text-only, outline
   on hover). Use `button.quiet` for any secondary action that must not read as part of a
   neighbouring button group.
 - Destructive actions confirm first.
@@ -142,7 +141,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 ## 6. Card-specific decisions
 
 **Top bar** — title, `Name (for export):` field, then Export JSON / Import JSON /
-Reset to example, each with a tooltip.
+Reset to example / Initialize, each with a tooltip. Initialize loads the blank template in
+`src/core/init.ts` (no drivers or goals, values empty / auto / 0).
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
 dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the driver's definition
@@ -159,7 +159,7 @@ fields whose placeholder shows the estimate.
 **Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
 element on the centre line or in a mirrored pair). At the right of that line: `Choose .vxe…`
-(once chosen, a `button.quiet` showing `<file> ▾`, to choose another) · `based on .vxe` checkbox
+(once chosen, a `button.quiet` showing `<file> ▾`, to choose another) · `link .vxe` checkbox
 (disabled before a file is chosen). Choosing a file turns it on. While it is on, the file sets
 type, net volume and vent area, length and number. Their controls are hidden (type dropdown, Net
 volume, Number of vents, Vent length, Inner area), and one line takes their place:

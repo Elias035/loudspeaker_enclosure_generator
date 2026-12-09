@@ -20,13 +20,13 @@ Nothing to install: it runs in your browser.
 ### Designing from a VituixCAD enclosure
 
 1. In VituixCAD's Enclosure tool, save the enclosure as a `.vxe` file. Keep it where it is.
-2. In the app's Enclosure card, click **Choose .vxe…** and pick the file. **based on .vxe** turns
+2. In the app's Enclosure card, click **Choose .vxe…** and pick the file. **link .vxe** turns
    on, and the enclosure type, net volume and vent area, length and number now come from the file.
    Their fields are hidden.
 3. Change the box in VituixCAD and save. Chrome and Edge pick the change up within a few seconds.
    After restarting the browser, click **Reconnect** once to allow reading the file again. Other
    browsers read the file once; click **Re-open** after saving.
-4. Turn **based on .vxe** off to edit those values by hand (standalone). Turn it on again to go
+4. Turn **link .vxe** off to edit those values by hand (standalone). Turn it on again to go
    back to the file.
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a

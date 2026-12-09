@@ -79,7 +79,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             {p.basis ? `${p.basis.file} ▾` : 'Choose .vxe…'}
           </button>
           <label title="On: the acoustic values come from the .vxe file. Off: standalone, the values stay and can be edited.">
-            <input type="checkbox" disabled={!p.basis} checked={linked} onChange={(e) => vxe.setLinked(e.target.checked)} /> based on
+            <input type="checkbox" disabled={!p.basis} checked={linked} onChange={(e) => vxe.setLinked(e.target.checked)} /> link
             .vxe
           </label>
         </span>

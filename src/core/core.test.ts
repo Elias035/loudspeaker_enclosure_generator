@@ -5,6 +5,7 @@ import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { defaultVent } from './sample';
+import { initProject } from './init';
 import { boreRect, chooseVent, placeVent, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
 import { builtinDeficits, goalValue, scoreFront, tweeterOf } from './goals';
 import { ventBackDeficit } from './vent';
@@ -758,5 +759,14 @@ describe('goals and the front', () => {
     const res = feasibleSet(proj);
     const pick = scoreFront(res.points, proj).picks.find((x) => x.labels.includes('best inner ratio'))!;
     expect(goalValue({ quantity: 'ratio' }, res.points[pick.i], proj)).toBeLessThan(5);
+  });
+});
+
+describe('init template', () => {
+  it('solves without throwing (no drivers, all zero)', () => {
+    const p = initProject();
+    expect(() => feasibleSet(p)).not.toThrow();
+    expect(() => exactSolve(p, { w: 300, h: 400 })).not.toThrow();
+    expect(() => feasibleSet({ ...p, enclosure: 'vented' })).not.toThrow();
   });
 });
