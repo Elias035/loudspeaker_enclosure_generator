@@ -188,11 +188,12 @@ details.cardfold[open] > summary { margin-bottom: 8px; }
   display: flex; align-items: center; gap: 14px; margin-top: 12px;
 }
 .constraints {
-  grid-template-columns: auto auto auto auto; justify-content: start;
+  grid-template-columns: auto auto auto auto auto; justify-content: start;
   margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft);
   align-items: start; row-gap: 8px;
 }
 .constraints > label, .constraints > .dash { padding-top: 3px; }
+.constraints > label.minimize { display: flex; align-items: center; gap: 4px; padding-left: 10px; font-size: 12px; color: var(--ink-2); }
 .mincell { display: flex; flex-direction: column; gap: 1px; }
 .mincell .small { font-size: 11px; }
 .pad { width: 100%; }

@@ -35,7 +35,8 @@ Nothing to install: it runs in your browser.
    from VituixCAD's info panel into **Vent requirements**, and set a max air velocity and a min vent
    resonance. **Vent size: auto** then picks a vent with the same Fb that meets both and fits; the
    Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
-6. In the Dimensions card, set **Constraints** for what you have decided: W, H and D ranges (min = max fixes one),
+6. In the Dimensions card, set **Constraints** for what you have decided: W, H and D ranges (min = max fixes one;
+   tick **minimize** to keep only the smallest),
    plus e.g. Tweeter height = 950 or Baffle area: smallest. The vent **Goals** (air velocity, vent resonance, vent
    section) then rank what is left; **Best trade-offs** lists the best design per goal and a balanced one.
 

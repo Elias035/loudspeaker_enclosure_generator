@@ -179,19 +179,26 @@ function cost(c: Constraint, v: number): number {
 }
 
 /**
- * Indices of the points the filtering constraints keep, in grid order. Each constraint, in list order, keeps the
- * points within half a tolerance of the best of those left (on the grid: the best value only). The '= value' constraints that fix a dimension are already
- * met by every point.
+ * Indices of the points the filtering constraints keep, in grid order. First each dimension set to "minimize" (W, H,
+ * D), then each constraint row in list order, keeps the points within half a tolerance of the best of those left (on
+ * the grid: the best value only). The '= value' constraints that fix a dimension are already met by every point.
  */
 export function applyConstraints(points: FeasiblePoint[], p: Project): number[] {
   let keep = points.map((_, i) => i);
+  const minimized = DIMS.filter((d) => p.limits[d].minimize);
   const filters = activeConstraints(p.constraints).filter((c) => !fixesDim(c));
-  if (filters.length === 0 || points.length === 0) return keep;
+  if ((minimized.length === 0 && filters.length === 0) || points.length === 0) return keep;
+  /** Keeps the points within half a tolerance of the lowest cost. */
+  const best = (costOf: (i: number) => number, tol: number) => {
+    const costs = new Map(keep.map((i) => [i, costOf(i)]));
+    const lo = Math.min(...costs.values());
+    keep = keep.filter((i) => costs.get(i)! <= lo + tol / 2 + 1e-9);
+  };
+  // The dimension limits' "minimize" first, in W, H, D order.
+  for (const d of minimized) best((i) => points[i].ext[d], p.step);
   const tol = tolerances(points, p.step);
-  for (const c of filters) {
-    const costs = new Map(keep.map((i) => [i, cost(c, constraintValue(c, points[i], p))]));
-    const best = Math.min(...costs.values());
-    keep = keep.filter((i) => costs.get(i)! <= best + tol[c.quantity] / 2 + 1e-9);
-  }
+  for (const c of filters) best((i) => cost(c, constraintValue(c, points[i], p)), tol[c.quantity]);
   return keep;
 }
+
+const DIMS: DimKey[] = ['w', 'h', 'd'];

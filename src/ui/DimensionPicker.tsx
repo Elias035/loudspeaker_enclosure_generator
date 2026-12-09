@@ -91,6 +91,7 @@ export function DimensionPicker({ project, onProjectChange, result, selected, se
         <span className="muted small">min</span>
         <span />
         <span className="muted small">max</span>
+        <span />
         {DIMS.map((dim) => {
           const c = project.limits[dim];
           const r = ranges[dim];
@@ -122,6 +123,16 @@ export function DimensionPicker({ project, onProjectChange, result, selected, se
               placeholder="none"
               onChange={(v) => setLimit(dim, 'max', v)}
             />,
+            <label key={`${dim}minz`} className="minimize" title="Keep only the smallest designs on this dimension. Applied in W, H, D order, before the constraint rows below.">
+              <input
+                type="checkbox"
+                checked={!!c.minimize}
+                onChange={(e) =>
+                  onProjectChange({ ...project, limits: { ...project.limits, [dim]: { ...c, minimize: e.target.checked || undefined } } })
+                }
+              />
+              minimize
+            </label>,
           ];
         })}
       </div>

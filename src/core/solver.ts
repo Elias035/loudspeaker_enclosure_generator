@@ -97,6 +97,13 @@ export function feasibleSet(p: Project): FeasibleResult {
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [...fixedDims(p).issues];
+  if (!(p.netVolumeL > 0)) {
+    diagnosis.push(
+      p.basis?.linked
+        ? `Net volume is 0 L: ${p.basis.file} hasn't been read yet (see the Enclosure card).`
+        : 'Net volume is 0 L: set it in the Enclosure card, or choose a .vxe.',
+    );
+  }
   if (bassReflex && configs.length === 0) diagnosis.push(ventSpecIssue(p) ?? 'No vent configuration to try.');
   for (const dim of DIMS) {
     const r = ranges[dim];

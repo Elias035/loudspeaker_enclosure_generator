@@ -709,6 +709,23 @@ describe('constraints', () => {
     for (const i of keep) expect(res.points[i].ext.w / 2).toBeGreaterThanOrEqual(most - 2.5);
   });
 
+  it('minimize W, then D: smallest width first, then the shallowest of those, before the rows', () => {
+    const c: Project = {
+      ...p,
+      limits: { ...p.limits, w: { ref: 'ext', minimize: true }, d: { ref: 'ext', minimize: true, max: 250 } },
+      constraints: [con('twSide', 'largest')],
+    };
+    const res = feasibleSet(c);
+    const minW = Math.min(...res.points.map((x) => x.ext.w));
+    const minD = Math.min(...res.points.filter((x) => x.ext.w === minW).map((x) => x.ext.d));
+    const keep = applyConstraints(res.points, c);
+    expect(keep.length).toBeGreaterThan(0);
+    for (const i of keep) {
+      expect(res.points[i].ext.w).toBe(minW);
+      expect(res.points[i].ext.d).toBeLessThanOrEqual(minD + 2.5 + 1e-9);
+    }
+  });
+
   it('inner ratio: 0 for an exact match, in any order; closest keeps the nearest', () => {
     const r = Math.cbrt(2);
     const box = (w: number, h: number, d: number) => ({ int: { w, h, d } }) as never;
@@ -801,6 +818,14 @@ describe('goals and the front', () => {
       expect(r.ventKey).toBe(pt.ventKey);
       expect(r.box.ext.d).toBeCloseTo(pt.ext.d, 6);
     }
+  });
+});
+
+describe('no volume', () => {
+  it('says the net volume is missing, not that the box is too shallow', () => {
+    expect(feasibleSet({ ...p, netVolumeL: 0 }).diagnosis).toEqual(['Net volume is 0 L: set it in the Enclosure card, or choose a .vxe.']);
+    const linked = { ...p, netVolumeL: 0, basis: { file: 'a.vxe', linked: true } };
+    expect(feasibleSet(linked).diagnosis[0]).toMatch(/a\.vxe hasn't been read yet/);
   });
 });
 

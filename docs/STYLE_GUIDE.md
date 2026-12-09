@@ -221,8 +221,10 @@ rules` appears when any of them is changed.
 **Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step →
 depth map (folded). Dimensions are design decisions (constraints); goals measure performance.
 - **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
-  automatic minimum as placeholder and its source below it; min = max fixes a dimension). W,
-  H and D have no constraint rows: the ranges cover them and also shrink the search. Then one
+  automatic minimum as placeholder and its source below it; min = max fixes a dimension), and a
+  `minimize` tick box after each max (keeps the smallest designs on it; applied in W, H, D
+  order, before the rows). W, H and D have no constraint rows: the ranges cover them and also
+  shrink the search. Then one
   row per constraint: checkbox (on/off) · quantity (Bottom area / Baffle area / Inner ratio /
   Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
   (`=` / smallest / largest; the inner ratio reads `closest to` + a ratio select) · value with

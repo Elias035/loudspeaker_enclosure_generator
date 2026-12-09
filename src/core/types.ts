@@ -78,6 +78,8 @@ export interface DimLimit {
   max?: number;
   /** Whether min/max are external or internal measurements. */
   ref: DimRef;
+  /** Keep only the smallest designs on this dimension (applied in W, H, D order, before the constraint rows). */
+  minimize?: boolean;
 }
 
 export type Limits = Record<DimKey, DimLimit>;
