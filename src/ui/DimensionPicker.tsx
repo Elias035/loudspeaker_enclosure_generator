@@ -240,11 +240,11 @@ interface FrontListProps {
  * range across the whole front (dark = smallest). Clicking a row selects it like the map does.
  */
 function FrontList({ project, points, picks, front, selected, selectedVent, onSelect }: FrontListProps) {
-  const vented = project.enclosure === 'vented';
+  const bassReflex = project.enclosure === 'bassReflex';
   const isSel = (pt: FeasiblePoint) =>
     !!selected &&
     DIMS.every((k) => Math.abs(selected.ext[k] - pt.ext[k]) < 0.06) &&
-    (!vented || pt.ventKey === selectedVent);
+    (!bassReflex || pt.ventKey === selectedVent);
   if (picks.length === 0) return <p className="muted small">Nothing fits.</p>;
   const range = Object.fromEntries(
     DIMS.map((k) => {

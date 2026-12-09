@@ -27,7 +27,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
   const [name, setName] = useState('');
   const vb = volumeBreakdown(project, result?.vent?.displacementL);
   const box = result?.box;
-  const vented = project.enclosure === 'vented';
+  const bassReflex = project.enclosure === 'bassReflex';
   const problems = result ? result.violations.length + result.ventIssues.length : 0;
 
   const canSave = !!box && !!result && problems === 0;
@@ -108,7 +108,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         </div>
       )}
       {result && problems === 0 && <p className="ok">✓ everything fits</p>}
-      {vented && result?.vent && (
+      {bassReflex && result?.vent && (
         <p className="small">
           <span className="muted">vent:</span> {describeVent(result.vent)}, {r1(result.vent.endClearance)} mm clearance at
           end
@@ -141,7 +141,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
             <td>+ Bracing allowance</td>
             <td className="numcell">{vb.bracing.toFixed(2)} L</td>
           </tr>
-          {vented && (
+          {bassReflex && (
             <tr>
               <td>+ {result?.vent && result.vent.arrangement !== 'single' ? 'Vents' : 'Vent'}</td>
               <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>

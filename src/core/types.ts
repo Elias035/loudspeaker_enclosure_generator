@@ -78,7 +78,9 @@ export interface DimConstraint {
 export type Constraints = Record<DimKey, DimConstraint>;
 
 /** Enclosure type, named as in VituixCAD. */
-export type Enclosure = 'closed' | 'vented';
+export type Enclosure = 'closed' | 'bassReflex';
+/** The enclosure types as VituixCAD names them. */
+export const ENCLOSURE_NAMES: Record<Enclosure, string> = { closed: 'Closed', bassReflex: 'Bass reflex' };
 
 /**
  * Straight vent(s). Settings: total area, length, wall, gap. Requirements (count, shape, location, arrangement)
@@ -219,7 +221,7 @@ export interface VentPlacement {
 }
 
 export interface FeasiblePoint extends Box {
-  /** Vented boxes: the chosen vent placement. */
+  /** Bass reflex boxes: the chosen vent placement. */
   vent?: VentPlacement;
   /** Smallest distance (mm) from any range limit, per dimension. */
   slack: Dims;
@@ -227,8 +229,8 @@ export interface FeasiblePoint extends Box {
   tightest: DimKey;
   /** Reason for the limit that dimension is closest to. */
   tightestReason: string;
-  /** Vented: preference group of the vent configuration (0 = fewest vents, squarest). */
+  /** Bass reflex: preference group of the vent configuration (0 = fewest vents, squarest). */
   rank?: number;
-  /** Vented: identifies the vent configuration, so the same vent can be solved again (see `ventKey`). */
+  /** Bass reflex: identifies the vent configuration, so the same vent can be solved again (see `ventKey`). */
   ventKey?: string;
 }

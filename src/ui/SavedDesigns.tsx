@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SavedDesign } from './storage';
 import { describeVent } from './ventText';
 import { baffleOf } from '../core/bounds';
+import { ENCLOSURE_NAMES } from '../core/types';
 
 interface Props {
   saved: SavedDesign[];
@@ -25,7 +26,7 @@ const COMPARE_ROWS: CompareRow[] = [
   { label: 'Net volume', unit: 'L', value: (d) => d.project.netVolumeL },
   { label: 'Panel / baffle', unit: 'mm', value: (d) => `${d.project.material.panel} / ${baffleOf(d.project.material)}` },
   { label: 'Drivers', unit: '', value: (d) => d.project.drivers.map((x) => x.name).join(', '), hideIfSame: true },
-  { label: 'Vent', unit: '', value: (d) => (d.vent ? describeVent(d.vent) : 'closed'), hideIfSame: true },
+  { label: 'Vent', unit: '', value: (d) => (d.vent ? describeVent(d.vent) : ENCLOSURE_NAMES.closed), hideIfSame: true },
 ];
 
 export function SavedDesigns({ saved, onLoad, onDelete }: Props) {

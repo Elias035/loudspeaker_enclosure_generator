@@ -55,14 +55,14 @@ function makePoint(p: Project, ranges: Ranges, int: Dims, ch?: VentChoice): Feas
 
 export interface FeasibleResult {
   /**
-   * Grid order. Vented: one point per (box, vent candidate), see `ventCandidates`; the points of one grid cell are
+   * Grid order. Bass reflex: one point per (box, vent candidate), see `ventCandidates`; the points of one grid cell are
    * consecutive, most preferred vent first.
    */
   points: FeasiblePoint[];
   /** Dimension computed from the volume; the other two are stepped on the grid. */
   solvedDim: DimKey;
   gridDims: [DimKey, DimKey];
-  /** Gross volume without the vent; each vented point adds its own vent displacement. */
+  /** Gross volume without the vent; each bass reflex point adds its own vent displacement. */
   grossL: number;
   ranges: Ranges;
   /** True when the grid had more than MAX_POINTS cells and the search was cut short. */
@@ -88,14 +88,14 @@ export function feasibleSet(p: Project): FeasibleResult {
   const grossL = volumeBreakdown(p).gross;
   const V = grossL * MM3_PER_L;
   const base = { ranges, grossL, truncated: false };
-  const vented = p.enclosure === 'vented';
-  const configs = vented ? ventConfigs(p) : [];
+  const bassReflex = p.enclosure === 'bassReflex';
+  const configs = bassReflex ? ventConfigs(p) : [];
   // Largest volume any configuration needs: bounds the grid and keeps the early break conservative.
   const Vmax = (grossL + Math.max(0, ...configs.map((c) => c.displacementL))) * MM3_PER_L;
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [];
-  if (vented && configs.length === 0) diagnosis.push(ventSpecIssue(p.vent) ?? 'No vent configuration to try.');
+  if (bassReflex && configs.length === 0) diagnosis.push(ventSpecIssue(p.vent) ?? 'No vent configuration to try.');
   for (const dim of DIMS) {
     const r = ranges[dim];
     if (r.max && r.max.value < r.min.value) {
@@ -113,7 +113,7 @@ export function feasibleSet(p: Project): FeasibleResult {
     const int = { w: ranges.w.min.value, h: ranges.h.min.value, d: ranges.d.min.value };
     const got = internalLitres(int);
     const volOk = (L: number) => Math.abs(got - L) / L <= VOLUME_TOLERANCE;
-    if (vented) {
+    if (bassReflex) {
       const ch = chooseVent(configs, p, (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
       if (ch) return { ...base, points: [makePoint(p, ranges, int, ch)], solvedDim, gridDims: [a, b], diagnosis: [] };
       const issues = ventIssues(configs, p, () => int);
@@ -156,7 +156,7 @@ export function feasibleSet(p: Project): FeasibleResult {
         break outer;
       }
       const make = (vs: number) => ({ [a]: va, [b]: vb, [solvedDim]: vs }) as unknown as Dims;
-      if (!vented) {
+      if (!bassReflex) {
         const vs = V / (va * vb);
         if (inRange(vs)) {
           points.push(makePoint(p, ranges, make(vs)));
@@ -202,11 +202,11 @@ export interface ExactResult {
   box: Box;
   solvedDim: DimKey;
   violations: Violation[];
-  /** Vented: the chosen placement, when one fits. */
+  /** Bass reflex: the chosen placement, when one fits. */
   vent?: VentPlacement;
-  /** Vented: `ventKey` of the chosen configuration. */
+  /** Bass reflex: `ventKey` of the chosen configuration. */
   ventKey?: string;
-  /** Vented: why no vent fits (empty when one does). */
+  /** Bass reflex: why no vent fits (empty when one does). */
   ventIssues: string[];
 }
 
@@ -226,7 +226,7 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>, preferVent?: str
   const grossL = volumeBreakdown(p).gross;
   const ranges = computeRanges(p);
   const solve = (L: number): Dims => ({ ...int, [solvedDim]: (L * MM3_PER_L) / (int[given[0]] * int[given[1]]) });
-  if (p.enclosure !== 'vented') {
+  if (p.enclosure !== 'bassReflex') {
     const box = solve(grossL);
     return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [] };
   }

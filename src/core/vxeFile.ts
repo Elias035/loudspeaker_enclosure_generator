@@ -13,10 +13,10 @@ import type { Driver, Project } from './types';
 
 /** What an enclosure file holds that this app can use, in VituixCAD's units. */
 export interface VxeEnclosure {
-  type: 'closed' | 'vented';
+  type: 'closed' | 'bassReflex';
   /** Net volume, litres. */
   vb: number;
-  /** Tuning (vented) or system resonance with the drivers (closed) VituixCAD computed, Hz. */
+  /** Tuning (bass reflex) or system resonance with the drivers (closed) VituixCAD computed, Hz. */
   fb: number;
   /** Box absorption and leakage loss Qs; vent loss Q. Not used by the app. */
   qa: number;
@@ -41,7 +41,7 @@ export class VxeFileError extends Error {
   }
 }
 
-const TYPES: Record<string, VxeEnclosure['type']> = { Closed: 'closed', 'Bass reflex': 'vented' };
+const TYPES: Record<string, VxeEnclosure['type']> = { Closed: 'closed', 'Bass reflex': 'bassReflex' };
 
 const unescape = (s: string): string =>
   s
@@ -74,7 +74,7 @@ export function parseVxe(text: string): VxeEnclosure {
   const typeText = f.get('cmbEnclosureType');
   const type = typeText !== undefined ? TYPES[typeText] : undefined;
   if (typeText === undefined) problems.push('missing enclosure type (cmbEnclosureType)');
-  else if (!type) problems.push(`enclosure type "${typeText}" is not supported (only closed and vented)`);
+  else if (!type) problems.push(`enclosure type "${typeText}" is not supported (only Closed and Bass reflex)`);
 
   const num = (key: string, what: string, positive = true): number => {
     const s = f.get(key);
@@ -92,7 +92,7 @@ export function parseVxe(text: string): VxeEnclosure {
   const qa = num('txtBoxRQa', 'Qa');
   const ql = num('txtBoxRQl', 'Ql');
   let vent: VxeEnclosure['vent'];
-  if (type === 'vented') {
+  if (type === 'bassReflex') {
     vent = {
       lengthCm: num('txtVentRLen', 'vent length'),
       areaCm2: num('txtVentRArea', 'vent area'),
@@ -116,7 +116,7 @@ export function vxeIssue(v: VxeEnclosure): string | null {
 }
 
 /**
- * Merges a VituixCAD enclosure into the project: type, net volume and, vented, the vent's total area,
+ * Merges a VituixCAD enclosure into the project: type, net volume and, for bass reflex, the vent's total area,
  * length and count. Everything else (drivers, panels, vent shape and placement) is kept.
  * Throws VxeFileError when the file has more vents than the app supports.
  */

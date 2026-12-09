@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Enclosure, Project, VentSpec, VerticalAlign } from '../core/types';
+import { ENCLOSURE_NAMES, type Enclosure, type Project, type VentSpec, type VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
 import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
@@ -19,7 +19,7 @@ const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
 /** One line on what a VituixCAD file sets. */
 function describeVxe(v: VxeEnclosure): string {
-  const parts = [v.type, `${fmt(v.vb)} L`];
+  const parts = [ENCLOSURE_NAMES[v.type], `${fmt(v.vb)} L`];
   if (v.vent) {
     const n = v.vent.count;
     parts.push(`${n} × ${fmt(v.vent.areaCm2)} cm² vent${n > 1 ? 's' : ''}`, `${fmt(v.vent.lengthCm * 10)} mm`);
@@ -44,7 +44,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
   /** Values come from a VituixCAD file: their controls are hidden. */
   const linked = !!p.basis?.linked;
   const status = linked ? vxe.status : null;
-  const vented = p.enclosure === 'vented';
+  const bassReflex = p.enclosure === 'bassReflex';
   const margins = marginLabels(L.align);
   const num = (value: number, onSet: (v: number) => void, step?: number) => (
     <NumField value={value} step={step} min={0} onChange={(v) => v !== undefined && onSet(v)} />
@@ -61,8 +61,8 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             title="Enclosure type"
             onChange={(e) => set('enclosure', e.target.value as Enclosure)}
           >
-            <option value="closed">closed</option>
-            <option value="vented">vented</option>
+            <option value="closed">{ENCLOSURE_NAMES.closed}</option>
+            <option value="bassReflex">{ENCLOSURE_NAMES.bassReflex}</option>
           </select>
         )}
         <label title="Every element on the vertical centre line, or in a mirrored left/right pair">
@@ -171,7 +171,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
         </Diagram>
       </details>
 
-      {vented && (
+      {bassReflex && (
         <>
           <h3 className="section">Vent</h3>
           <div className="form3">
@@ -216,8 +216,13 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
               </Row>
             )}
             {!linked && (
-              <Row label="Vent length (incl. panel)" unit="mm" dim="vent.length" hot={hot}>
-                {num(V.length, (v) => setVent({ length: v }))}
+              <Row label="Length" unit="mm" dim="vent.length" hot={hot}>
+                <NumField
+                  value={V.length}
+                  min={0}
+                  title="Physical tube length, including the panel it is mounted in"
+                  onChange={(v) => v !== undefined && setVent({ length: v })}
+                />
               </Row>
             )}
             <Row label="Shape">
@@ -280,7 +285,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
               </Row>
             );
           })}
-          {vented && (
+          {bassReflex && (
             <Row label="Vent and driver gap (min)" unit="mm" dim="vent.flangeGap" hot={hot}>
               {num(V.flangeGap, (v) => setVent({ flangeGap: v }))}
             </Row>
@@ -304,7 +309,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
         </div>
         <Diagram>
           <LayoutDiagram align={L.align} {...hot} />
-          {vented && <VentFront vent={V} show={['vent.flangeGap']} {...hot} />}
+          {bassReflex && <VentFront vent={V} show={['vent.flangeGap']} {...hot} />}
         </Diagram>
       </details>
 
@@ -318,14 +323,14 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             {num(p.clearances.rear, (v) => set('clearances', { ...p.clearances, rear: v }))}
           </Row>
         </div>
-        {vented && (
+        {bassReflex && (
           <ul className="autonotes">
             <li>Vent side: automatic, tubes may touch the panels.</li>
             <li>Vent back: automatic, at least the side of a square with one vent's area.</li>
           </ul>
         )}
         <Diagram>
-          <ClearancesDiagram vented={vented} {...hot} />
+          <ClearancesDiagram bassReflex={bassReflex} {...hot} />
         </Diagram>
       </details>
     </section>

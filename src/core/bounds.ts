@@ -75,7 +75,7 @@ export function computeRanges(p: Project): Ranges {
     });
   }
 
-  if (p.enclosure === 'vented') {
+  if (p.enclosure === 'bassReflex') {
     const need = ventConfigs(p).map((c) => c.insideLength + c.endGap);
     if (need.length) {
       mins.d.push({

@@ -25,8 +25,11 @@ features so new UI looks like it was always there.
    Internal values appear only where they're the point (volume breakdown).
 9. **Drop features for now rather than half-show them** (e.g. horizontal driver offset
    was removed until it's needed).
-10. **Use VituixCAD's terms.** Enclosure types are `closed` and `vented`, never `sealed`;
-    the opening is a `vent`, not a `port`. Applies to labels, messages, code and docs.
+10. **Name it as VituixCAD does.** Anything with a direct equivalent in VituixCAD's UI takes
+    VituixCAD's name: enclosure types `Closed` and `Bass reflex` (code: `closed`, `bassReflex`),
+    never `sealed` or `vented`; the opening is a `Vent`, not a `port`; vent `Length`. Only a
+    *direct* equivalent: the app's total vent area is not VituixCAD's per-vent `Area`, so it keeps
+    its own name. Applies to labels, messages, code identifiers and docs.
 
 ## 2. Theme and colours
 
@@ -84,7 +87,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 ### Forms
 - Field names put details in parentheses, drawn dimmed (`#6e6e6e`): `Inner size (each)`,
-  `Vent length (incl. panel)`, `Side margin (min)`. `Row` and diagram labels split them
+  `Inner area (total)`, `Side margin (min)`. `Row` and diagram labels split them
   automatically (`LabelText`).
 - Label | value | unit rows use the `.form3` grid so value cells align across every
   section of a card.
@@ -156,14 +159,14 @@ fields whose placeholder shows the estimate.
   problem in the red diagnosis box, worded so it can go straight back to the AI. Success: green
   `✓ added …` plus each file's `notes` as dimmed lines.
 
-**Enclosure** — the enclosure type (closed / vented) is a bare dropdown under the title,
+**Enclosure** — the enclosure type (Closed / Bass reflex) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
 element on the centre line or in a mirrored pair). At the right of that line: `Choose .vxe…`
 (once chosen, a `button.quiet` showing `<file> ▾`, to choose another) · `link .vxe` checkbox
 (disabled before a file is chosen). Choosing a file turns it on. While it is on, the file sets
 type, net volume and vent area, length and number. Their controls are hidden (type dropdown, Net
 volume, Number of vents, Vent length, Inner area), and one line takes their place:
-`from <file>: vented, 90 L, 1 × 64 cm² vent, 156 mm`, plus a dimmed line with VituixCAD's Fb and
+`from <file>: Bass reflex, 90 L, 1 × 64 cm² vent, 156 mm`, plus a dimmed line with VituixCAD's Fb and
 end correction and, when no driver name contains the file's driver model,
 `· no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
 with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
@@ -172,9 +175,9 @@ file once). A file that can't be used goes in the red diagnosis box (`can't use 
 values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
-- **Vent** (vented only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
+- **Vent** (bass reflex only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
-  hidden when the count is 1) · Vent length (incl. panel) · Shape (auto / round /
+  hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (auto / round /
   rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
   round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
@@ -183,10 +186,10 @@ fold. All values have units.
   picks it like any other shape).
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
-  the order flips) · Vent and driver gap (min) (vented; tube outside to flange, 0 = may
+  the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
   touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
   The top margin says `(sets position)` in top mode and `(min only)` when centred.
-- **Clearances** (collapsible): Driver side (min) · Driver back (min). Vented: no vent
+- **Clearances** (collapsible): Driver side (min) · Driver back (min). Bass reflex: no vent
   fields; two dimmed notes (`ul.autonotes`) state the automatic rules (vent side: may
   touch; vent back: at least the side of a square with one vent's area), and the diagram labels them
   `(auto)`. One combined side-section diagram: driver above, vent below.
@@ -215,7 +218,7 @@ search limits, not goals) → **Goals** → **Best trade-offs**. The map fills t
   with a front member shows that member. Picking a box keeps its vent in the Design card.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
-Volume breakdown is collapsible; collapsed it reads gross → net; vented adds a
+Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
 gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm, 38 mm
 clearance at end` (a tube using a panel as a wall adds `against bottom panel` /
@@ -245,5 +248,5 @@ volume lines; units in their own right-most column; equal values dimmed. `Vent` 
 - [ ] Colours from CSS variables; readable on the dark background?
 - [ ] Titles without counts or hint text?
 - [ ] Enter submits where there's an obvious action?
-- [ ] VituixCAD terms (`closed`, `vented`, `vent`)?
+- [ ] Named as in VituixCAD where it has a direct equivalent (`Closed`, `Bass reflex`, `Vent`, `Length`)?
 - [ ] New dimensional field? Add it to its section's diagram and link it.

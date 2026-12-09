@@ -16,5 +16,5 @@ export const defaultVent = (): VentSpec => ({
 /** The example project file (current inputs plus saved designs), as exported by the app. */
 export const exampleFile = (): { project: Project; saved: unknown[] } => structuredClone(example) as never;
 
-/** Vented 3-way: Scan-Speak H2606 tweeter, Dayton RS52FN mid, 2 × Dayton RS270P woofers, 90 L net. */
+/** Bass reflex 3-way: Scan-Speak H2606 tweeter, Dayton RS52FN mid, 2 × Dayton RS270P woofers, 90 L net. */
 export const sampleProject = (): Project => exampleFile().project;

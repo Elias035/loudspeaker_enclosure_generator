@@ -1,8 +1,8 @@
 {
-  "version": 6,
+  "version": 7,
   "project": {
     "name": "Example",
-    "enclosure": "vented",
+    "enclosure": "bassReflex",
     "vent": {
       "shape": "auto",
       "areaCm2": 64,
@@ -116,7 +116,7 @@
       "savedAt": "2026-12-08T10:14:51.067Z",
       "project": {
         "name": "Example",
-        "enclosure": "vented",
+        "enclosure": "bassReflex",
         "vent": {
           "shape": "auto",
           "areaCm2": 64,

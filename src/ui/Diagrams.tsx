@@ -236,9 +236,9 @@ export function LayoutDiagram({ align, ...h }: HotProps & { align: VerticalAlign
   );
 }
 
-/** Side section: driver at the top of the baffle, vent tube below it (when vented). */
-export function ClearancesDiagram({ vented, ...h }: HotProps & { vented: boolean }) {
-  const H = vented ? 236 : 180;
+/** Side section: driver at the top of the baffle, vent tube below it (when bass reflex). */
+export function ClearancesDiagram({ bassReflex, ...h }: HotProps & { bassReflex: boolean }) {
+  const H = bassReflex ? 236 : 180;
   return (
     <Svg vb={`0 -10 440 ${H + 20}`} label="Clearances, side section">
       <rect className="panel" x={110} y={10} width={10} height={H} />
@@ -250,7 +250,7 @@ export function ClearancesDiagram({ vented, ...h }: HotProps & { vented: boolean
       <rect className="driverbody" x={110} y={34} width={116} height={132} />
       <Dim {...h} id="clearances.basket" label="Driver side" x1={170} y1={20} x2={170} y2={34} lx={170} ly={2} anchor="middle" />
       <Dim {...h} id="clearances.rear" label="Driver back" x1={226} y1={100} x2={290} y2={100} lx={310} ly={104} />
-      {vented && (
+      {bassReflex && (
         <>
           <g className="vent">
             <rect x={110} y={188} width={130} height={26} />
@@ -376,7 +376,7 @@ export function VentSide({ show, ...h }: VentViewProps) {
         <Dim
           {...h}
           id="vent.length"
-          label="Vent length (incl. panel)"
+          label="Length"
           x1={100}
           y1={24}
           x2={250}

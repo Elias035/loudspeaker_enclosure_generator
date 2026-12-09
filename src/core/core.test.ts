@@ -124,7 +124,7 @@ describe('baffle thickness', () => {
   });
 
   it('front vent inside length uses the fallback', () => {
-    const vp: Project = { ...p, enclosure: 'vented', material: { panel: 12 } };
+    const vp: Project = { ...p, enclosure: 'bassReflex', material: { panel: 12 } };
     expect(ventInsideLength(vp, 'front')).toBe(vp.vent.length - 12);
     expect(ventInsideLength({ ...vp, material: { panel: 12, baffle: 30 } }, 'front')).toBe(vp.vent.length - 30);
   });
@@ -244,10 +244,10 @@ describe('exact solve', () => {
 /** Inner area of one Ø 50 vent, cm². */
 const A50 = (Math.PI * 25 ** 2) / 100;
 
-/** Vented sample: one round Ø 50 vent, 100 mm long, location and arrangement auto. */
-const vented = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => ({
+/** Bass reflex sample: one round Ø 50 vent, 100 mm long, location and arrangement auto. */
+const bassReflex = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => ({
   ...p,
-  enclosure: 'vented',
+  enclosure: 'bassReflex',
   vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
   ...extra,
 });
@@ -290,14 +290,14 @@ describe('vent', () => {
   });
 
   it('depth minimum comes from the vent length + the square side', () => {
-    const r = computeRanges(vented({ length: 300 }));
+    const r = computeRanges(bassReflex({ length: 300 }));
     // inside length 300 − 18 (front and rear alike) + √(π 25²)
     expect(r.d.min.value).toBeCloseTo(282 + Math.sqrt(Math.PI) * 25, 9);
     expect(r.d.min.label).toBe('vent length');
   });
 
-  it('every vented point holds net + displacements + vent, and keeps the end free', () => {
-    const vp = vented();
+  it('every bassReflex point holds net + displacements + vent, and keeps the end free', () => {
+    const vp = bassReflex();
     const res = feasibleSet(vp);
     expect(res.points.length).toBeGreaterThan(10);
     for (const pt of res.points) {
@@ -309,18 +309,18 @@ describe('vent', () => {
   });
 
   it('prefers the front baffle when it fits', () => {
-    const r = exactSolve(vented(), { w: 220, h: 450 })!;
+    const r = exactSolve(bassReflex(), { w: 220, h: 450 })!;
     expect(r.vent?.location).toBe('front');
     expect(r.ventIssues).toEqual([]);
   });
 
   it('too little height for a front vent moves it to the rear', () => {
-    const r = exactSolve(vented(), { w: 220, h: 360 })!;
+    const r = exactSolve(bassReflex(), { w: 220, h: 360 })!;
     expect(r.vent?.location).toBe('rear');
   });
 
   it('rear vent goes where no driver is in the way when depth is short', () => {
-    const vp = vented();
+    const vp = bassReflex();
     const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
     // 220 × 600 external; depth only enough for the bare tube (82 + 50), not with the woofer behind it.
     const fit = placeVent(vp, { w: 184, h: 564, d: 140 }, cfg);
@@ -332,10 +332,10 @@ describe('vent', () => {
 
   it('front tubes keep the vent gap from every flange and from each other, inside the panels', () => {
     for (const vp of [
-      vented({ location: 'front' }),
-      vented({ location: 'front', flangeGap: 30 }),
-      vented({ location: 'front', count: 2, areaCm2: 2 * A50 }),
-      vented({ location: 'front', shape: 'rect', areaCm2: 80, count: 2, flangeGap: 0 }),
+      bassReflex({ location: 'front' }),
+      bassReflex({ location: 'front', flangeGap: 30 }),
+      bassReflex({ location: 'front', count: 2, areaCm2: 2 * A50 }),
+      bassReflex({ location: 'front', shape: 'rect', areaCm2: 80, count: 2, flangeGap: 0 }),
     ]) {
       const res = feasibleSet(vp);
       expect(res.points.length).toBeGreaterThan(0);
@@ -364,7 +364,7 @@ describe('vent', () => {
 
   it('a front vent may sit beside a driver when there is no room above or below', () => {
     // smallest baffle height for the drivers: no room below the woofer, but space beside the tweeter
-    const r = exactSolve(vented({ location: 'front' }), { w: 300, h: 340 })!;
+    const r = exactSolve(bassReflex({ location: 'front' }), { w: 300, h: 340 })!;
     expect(r.ventIssues).toEqual([]);
     const v = r.vent!;
     const [tw] = driverPositions(p.drivers, p.layout, p.material, p.clearances, 300, 340);
@@ -372,7 +372,7 @@ describe('vent', () => {
   });
 
   it('two front vents: one on each side of the tweeter', () => {
-    const r = exactSolve(vented({ location: 'front', count: 2, areaCm2: 2 * A50 }), { w: 300, h: 340 })!;
+    const r = exactSolve(bassReflex({ location: 'front', count: 2, areaCm2: 2 * A50 }), { w: 300, h: 340 })!;
     expect(r.ventIssues).toEqual([]);
     const v = r.vent!;
     const [tw] = driverPositions(p.drivers, p.layout, p.material, p.clearances, 300, 340);
@@ -383,12 +383,12 @@ describe('vent', () => {
 
   it('rect vent stays square when it can', () => {
     // deep enough for the square's end gap (82 + 80)
-    const r = exactSolve(vented({ shape: 'rect', areaCm2: 64 }), { w: 220, h: 470 })!;
+    const r = exactSolve(bassReflex({ shape: 'rect', areaCm2: 64 }), { w: 220, h: 470 })!;
     expect(r.vent?.aspect).toBe(1);
   });
 
   it('rect vent squeezes when the square does not fit, never beyond max aspect', () => {
-    const vp = vented({ shape: 'rect', areaCm2: 400, maxAspect: 4, location: 'rear' });
+    const vp = bassReflex({ shape: 'rect', areaCm2: 400, maxAspect: 4, location: 'rear' });
     // the square (200 + walls) is wider than the inside; a tall flatter tube fits
     const int = { w: 184, h: 464, d: 400 };
     const ch = chooseVent(ventConfigs(vp), vp, () => int);
@@ -399,9 +399,9 @@ describe('vent', () => {
 
   it('every placement stays inside the panels', () => {
     for (const vp of [
-      vented(),
-      vented({ count: 2, areaCm2: 2 * A50 }),
-      vented({ shape: 'rect', areaCm2: 80, count: 2 }),
+      bassReflex(),
+      bassReflex({ count: 2, areaCm2: 2 * A50 }),
+      bassReflex({ shape: 'rect', areaCm2: 80, count: 2 }),
     ]) {
       const res = feasibleSet(vp);
       expect(res.points.length).toBeGreaterThan(0);
@@ -410,14 +410,14 @@ describe('vent', () => {
   });
 
   it('a vent too long for the depth limit is blamed on the vent length', () => {
-    const vp = vented({ length: 400 }, { constraints: { ...p.constraints, d: { ref: 'ext', max: 300 } } });
+    const vp = bassReflex({ length: 400 }, { constraints: { ...p.constraints, d: { ref: 'ext', max: 300 } } });
     const res = feasibleSet(vp);
     expect(res.points).toHaveLength(0);
     expect(res.diagnosis.join(' ')).toMatch(/vent length/);
   });
 
   it('rear vent behind a driver needs the driver depth too', () => {
-    const vp = vented();
+    const vp = bassReflex();
     const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
     // Box just big enough around the drivers: the vent can only sit behind one of them.
     const fit = placeVent(vp, { w: 180, h: 304, d: 140 }, cfg);
@@ -428,27 +428,27 @@ describe('vent', () => {
 
 describe('vent requirements', () => {
   it("count 'auto': one vent preferred, two when one doesn't fit", () => {
-    const cfgs = ventConfigs(vented({ count: 'auto', areaCm2: 2 * A50 }));
+    const cfgs = ventConfigs(bassReflex({ count: 'auto', areaCm2: 2 * A50 }));
     expect(cfgs[0].count).toBe(1);
     expect(cfgs.some((c) => c.count === 2)).toBe(true);
     expect(cfgs.filter((c) => c.count === 2).every((c) => c.rank > cfgs[0].rank)).toBe(true);
   });
 
   it('location and arrangement filter the configurations', () => {
-    expect(ventConfigs(vented({ location: 'rear' })).every((c) => c.location === 'rear')).toBe(true);
-    const stacked = ventConfigs(vented({ count: 2, arrangement: 'stacked' }));
+    expect(ventConfigs(bassReflex({ location: 'rear' })).every((c) => c.location === 'rear')).toBe(true);
+    const stacked = ventConfigs(bassReflex({ count: 2, arrangement: 'stacked' }));
     expect(stacked.length).toBeGreaterThan(0);
     expect(stacked.every((c) => c.arrangement === 'stacked')).toBe(true);
   });
 
   it('every listed design honours a fixed location', () => {
-    const res = feasibleSet(vented({ location: 'rear' }));
+    const res = feasibleSet(bassReflex({ location: 'rear' }));
     expect(res.points.length).toBeGreaterThan(0);
     expect(res.points.every((pt) => pt.vent?.location === 'rear')).toBe(true);
   });
 
   it('front pairs may be stacked or apart too', () => {
-    const arr = (v: Partial<VentSpec>) => new Set(ventConfigs(vented({ location: 'front', count: 2, ...v })).map((c) => c.arrangement));
+    const arr = (v: Partial<VentSpec>) => new Set(ventConfigs(bassReflex({ location: 'front', count: 2, ...v })).map((c) => c.arrangement));
     expect(arr({})).toEqual(new Set(['side', 'stacked', 'apart']));
     expect(arr({ arrangement: 'stacked' })).toEqual(new Set(['stacked']));
   });
@@ -489,15 +489,15 @@ describe('driver shape', () => {
 
 describe('vent against a panel', () => {
   const A50 = (Math.PI * 25 ** 2) / 100;
-  const vented = (vent: Partial<VentSpec> = {}): Project => ({
+  const bassReflex = (vent: Partial<VentSpec> = {}): Project => ({
     ...p,
-    enclosure: 'vented',
+    enclosure: 'bassReflex',
     vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
   });
 
   it('only rectangular tubes get panel variants, one wall thinner, less displacement', () => {
-    expect(ventConfigs(vented()).every((c) => c.against === null)).toBe(true);
-    const cfgs = ventConfigs(vented({ shape: 'rect', areaCm2: 64, wall: 10, maxAspect: 1, location: 'rear' }));
+    expect(ventConfigs(bassReflex()).every((c) => c.against === null)).toBe(true);
+    const cfgs = ventConfigs(bassReflex({ shape: 'rect', areaCm2: 64, wall: 10, maxAspect: 1, location: 'rear' }));
     const free = cfgs.find((c) => c.against === null)!;
     const bottom = cfgs.find((c) => c.against === 'bottom')!;
     const left = cfgs.find((c) => c.against === 'left')!;
@@ -509,14 +509,14 @@ describe('vent against a panel', () => {
   });
 
   it('pairs apart never use a panel; stacked pairs use a side panel', () => {
-    const front = ventConfigs(vented({ shape: 'rect', count: 2, location: 'front' }));
+    const front = ventConfigs(bassReflex({ shape: 'rect', count: 2, location: 'front' }));
     expect(front.filter((c) => c.arrangement === 'apart').every((c) => c.against === null)).toBe(true);
-    const stacked = ventConfigs(vented({ shape: 'rect', count: 2, location: 'rear', arrangement: 'stacked' }));
+    const stacked = ventConfigs(bassReflex({ shape: 'rect', count: 2, location: 'rear', arrangement: 'stacked' }));
     expect(new Set(stacked.map((c) => c.against))).toEqual(new Set([null, 'left', 'right']));
   });
 
   it('a front tube against the bottom sits flush on the bottom panel, its airway too', () => {
-    const vp = vented({ shape: 'rect', areaCm2: 64, wall: 10, maxAspect: 1 });
+    const vp = bassReflex({ shape: 'rect', areaCm2: 64, wall: 10, maxAspect: 1 });
     const cfg = ventConfigs(vp).find((c) => c.location === 'front' && c.against === 'bottom')!;
     const fit = placeVent(vp, { w: 184, h: 564, d: 300 }, cfg);
     const pl = fit.placement!;
@@ -528,7 +528,7 @@ describe('vent against a panel', () => {
   });
 
   it('a rear pair against the side panels: each tube on its own side', () => {
-    const vp = vented({ shape: 'rect', areaCm2: 2 * 64, count: 2, wall: 10, maxAspect: 1, location: 'rear' });
+    const vp = bassReflex({ shape: 'rect', areaCm2: 2 * 64, count: 2, wall: 10, maxAspect: 1, location: 'rear' });
     const cfg = ventConfigs(vp).find((c) => c.against === 'sides')!;
     const pl = placeVent(vp, { w: 284, h: 600, d: 300 }, cfg).placement!;
     expect(pl.open).toEqual(['left', 'right']);
@@ -540,7 +540,7 @@ describe('vent against a panel', () => {
 
   it('used when a free-standing tube does not fit, not otherwise', () => {
     // square 170 mm airway, 10 mm wall: 190 free-standing, 180 against a side panel; 184 inside
-    const vp = vented({ shape: 'rect', areaCm2: 289, wall: 10, maxAspect: 1, location: 'rear' });
+    const vp = bassReflex({ shape: 'rect', areaCm2: 289, wall: 10, maxAspect: 1, location: 'rear' });
     const tight = chooseVent(ventConfigs(vp), vp, () => ({ w: 184, h: 600, d: 400 }))!;
     expect(['left', 'right']).toContain(tight.placement.open[0]);
     expect(tight.placement.outerW).toBeCloseTo(180, 9);
@@ -549,7 +549,7 @@ describe('vent against a panel', () => {
   });
 
   it('side clearance: airway centre to the nearest panel', () => {
-    const vp = vented({ shape: 'rect', areaCm2: 289, wall: 10, maxAspect: 1, location: 'rear' });
+    const vp = bassReflex({ shape: 'rect', areaCm2: 289, wall: 10, maxAspect: 1, location: 'rear' });
     const left = ventConfigs(vp).find((c) => c.against === 'left')!;
     // airway against the left panel: its centre is half the 170 mm airway from it
     expect(placeVent(vp, { w: 300, h: 600, d: 400 }, left).placement!.wallDist).toBeCloseTo(85, 9);
@@ -564,7 +564,7 @@ describe('symmetry', () => {
   const sym = (vent: Partial<VentSpec> = {}): Project => ({
     ...p,
     symmetric: true,
-    enclosure: 'vented',
+    enclosure: 'bassReflex',
     vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
   });
 
@@ -611,7 +611,7 @@ describe('vent preference', () => {
   it('a square vent is never given up for side clearance', () => {
     const vp: Project = {
       ...p,
-      enclosure: 'vented',
+      enclosure: 'bassReflex',
       vent: { ...p.vent, shape: 'rect', count: 1, areaCm2: 150, length: 100, maxAspect: 4, location: 'front' },
     };
     const int = { w: 184, h: 444, d: 400 };
@@ -673,8 +673,8 @@ describe('goals and the front', () => {
     }
   });
 
-  it('vented: a cell lists a less square vent only when it brings the tube end closer to 3 v', () => {
-    const vp = vented({ shape: 'auto', count: 'auto', areaCm2: 40 });
+  it('bassReflex: a cell lists a less square vent only when it brings the tube end closer to 3 v', () => {
+    const vp = bassReflex({ shape: 'auto', count: 'auto', areaCm2: 40 });
     const res = feasibleSet(vp);
     let multi = 0;
     for (let k = 1; k < res.points.length; k++) {
@@ -689,7 +689,7 @@ describe('goals and the front', () => {
   });
 
   it('a design picked from the front keeps its vent in the Design card', () => {
-    const vp = { ...vented({ shape: 'auto', count: 'auto', areaCm2: 40 }), goals: [g('d', 'min'), g('h', 'min')] };
+    const vp = { ...bassReflex({ shape: 'auto', count: 'auto', areaCm2: 40 }), goals: [g('d', 'min'), g('h', 'min')] };
     const res = feasibleSet(vp);
     const { picks } = scoreFront(res.points, vp);
     expect(picks.length).toBeGreaterThan(0);
@@ -767,6 +767,6 @@ describe('init template', () => {
     const p = initProject();
     expect(() => feasibleSet(p)).not.toThrow();
     expect(() => exactSolve(p, { w: 300, h: 400 })).not.toThrow();
-    expect(() => feasibleSet({ ...p, enclosure: 'vented' })).not.toThrow();
+    expect(() => feasibleSet({ ...p, enclosure: 'bassReflex' })).not.toThrow();
   });
 });

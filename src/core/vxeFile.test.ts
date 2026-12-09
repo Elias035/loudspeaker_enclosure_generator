@@ -13,9 +13,9 @@ describe('parseVxe', () => {
     for (const [name, text] of Object.entries(files)) expect(() => parseVxe(text), name).not.toThrow();
   });
 
-  it('reads the default vented file', () => {
+  it('reads the default bassReflex file', () => {
     const v = parseVxe(read('vented all default'));
-    expect(v).toMatchObject({ type: 'vented', vb: 90, qa: 25, ql: 10 });
+    expect(v).toMatchObject({ type: 'bassReflex', vb: 90, qa: 25, ql: 10 });
     expect(v.vent).toEqual({ lengthCm: 15.6, areaCm2: expect.closeTo(64, 9), count: 1, endCorrection: 0.732, qp: 80 });
     expect(v.fb).toBeCloseTo(30.239, 3);
     expect(v.driver).toEqual({ name: 'Dayton Audio RS270-4', model: 'RS270-4', count: '2 drivers' });
@@ -27,7 +27,7 @@ describe('parseVxe', () => {
     expect(v.vent).toBeUndefined();
   });
 
-  it('matches VituixCAD tuning: Fb²·Vb·(L + k·D₁)/(N·S₁) is the same for every Qa = 25 vented sample', () => {
+  it('matches VituixCAD tuning: Fb²·Vb·(L + k·D₁)/(N·S₁) is the same for every Qa = 25 bassReflex sample', () => {
     const ks = all
       .map(parseVxe)
       .filter((v) => v.vent && v.qa === 25)
@@ -50,7 +50,7 @@ describe('parseVxe', () => {
       expect.unreachable();
     } catch (e) {
       expect((e as VxeFileError).problems).toEqual([
-        'enclosure type "Bandpass" is not supported (only closed and vented)',
+        'enclosure type "Bandpass" is not supported (only Closed and Bass reflex)',
         'net volume (txtBoxRVb) is not a positive number: "abc"',
       ]);
     }
@@ -62,7 +62,7 @@ describe('applyVxe', () => {
 
   it('sets the total area, length in mm and count; keeps the rest', () => {
     const out = applyVxe(p, parseVxe(read('vented - Fb locked to default - 2 vents')));
-    expect(out.enclosure).toBe('vented');
+    expect(out.enclosure).toBe('bassReflex');
     expect(out.netVolumeL).toBe(90);
     expect(out.vent.areaCm2).toBeCloseTo(128, 9);
     expect(out.vent.length).toBeCloseTo(378.08, 2);
