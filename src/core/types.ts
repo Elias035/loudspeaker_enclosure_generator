@@ -100,12 +100,57 @@ export interface VentSpec {
    * 0 = they may touch but never overlap (a manufacturing requirement).
    */
   flangeGap: number;
+  /** Vents the solver may build. Each count gets its own length on the tuning curve, so Fb stays the same. */
   count: 1 | 2 | 'auto';
+  /**
+   * Number of vents the area and length are for (the vent as set): the linked file's count. Empty (manual): the count
+   * when it is 1 or 2, else one vent.
+   */
+  refCount?: 1 | 2;
   location: VentLocation | 'auto';
   /** Two vents: side by side or stacked. Two front vents always sit side by side. */
   arrangement: 'side' | 'stacked' | 'auto';
   /** Rectangular vents: largest allowed long side / short side. Square when possible. */
   maxAspect: number;
+  /**
+   * VituixCAD's end correction: both ends together, in units of one vent's Ø (equal-area Ø for rectangles).
+   * VituixCAD's default is 0.732 (flanged + free end). From the file when linked.
+   */
+  endCorrection: number;
+  /** Input voltage the VituixCAD file is set to (Eg), V. From the file when linked. */
+  inputV?: number;
+  /** The linked file's acoustic content (everything but the input level), to tell when VmaxR goes out of date. */
+  fileSig?: string;
+  /**
+   * 'fixed': build the vent as set (area, length). 'auto': any vent size with the same tuning (VituixCAD's model):
+   * the solver picks one that meets the requirements and fits. See docs/VENT_REQUIREMENTS.md.
+   */
+  sizing: 'fixed' | 'auto';
+  /** Requirement: highest acceptable peak air velocity at max input, m/s. Empty = not checked. */
+  maxVelocity?: number;
+  /** Requirement: lowest acceptable first pipe resonance of the vent, Hz. Empty = not checked. */
+  minResonance?: number;
+  /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for. */
+  velocityRef?: VelocityRef;
+}
+
+/**
+ * Peak vent air velocity VituixCAD reports (info panel, STATISTICS → VmaxR) at the intended maximum input, and the
+ * vent, volume and input it was read for. It only applies while these still match (a voltage change scales it).
+ */
+export interface VelocityRef {
+  /** VmaxR, m/s. */
+  vmax: number;
+  /** Total inner area of the vent(s), cm². */
+  areaCm2: number;
+  /** Physical length, mm. */
+  length: number;
+  count: 1 | 2;
+  netVolumeL: number;
+  /** Input voltage it was read at (from the linked file), V. */
+  inputV?: number;
+  /** The linked file's acoustic content when it was read (see VentSpec.fileSig). */
+  fileSig?: string;
 }
 
 export interface Project {
@@ -220,6 +265,12 @@ export interface VentPlacement {
   wallDist: number;
   /** Volume the tubes take inside the box, litres (all vents). */
   displacementL: number;
+  /** Total inner area of the vent(s), cm². */
+  areaCm2: number;
+  /** First pipe resonance, Hz: c / (2 · (length + end correction × Ø)). */
+  resonanceHz: number;
+  /** Peak air velocity at max input, m/s, when VmaxR is known. */
+  velocity?: number;
 }
 
 export interface FeasiblePoint extends Box {

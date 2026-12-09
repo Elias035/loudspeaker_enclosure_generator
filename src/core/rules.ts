@@ -4,7 +4,7 @@ import type { Project } from './types';
  * Rules: arguable limits and preferences the solver works with. Each has a justified default; the user can replace
  * any of them in the Rules card (Project.rules). Edit the defaults and reasons here.
  */
-export type RuleId = 'driverBackMin' | 'driverBackIdeal' | 'ventBackMin' | 'ventBackIdeal';
+export type RuleId = 'driverBackMin' | 'driverBackIdeal' | 'ventBackMin' | 'ventBackIdeal' | 'ventVelocityIdeal';
 
 export interface RuleDef {
   label: string;
@@ -51,6 +51,15 @@ export const RULES: Record<RuleId, RuleDef> = {
     min: 0,
     max: 10,
     step: 0.1,
+  },
+  ventVelocityIdeal: {
+    label: 'Vent air velocity (ideal)',
+    unit: 'm/s',
+    default: 17.2,
+    why: "VituixCAD's turbulence warning threshold (5 % of the speed of sound): below it a vent is practically free of noise and compression, so a larger vent gains nothing. Auto vent size searches from the max air velocity down to this, and designs above it count as worse.",
+    min: 1,
+    max: 100,
+    step: 0.5,
   },
 };
 

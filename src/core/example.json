@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 10,
   "project": {
     "name": "Example",
     "enclosure": "bassReflex",
@@ -12,7 +12,20 @@
       "count": 1,
       "location": "auto",
       "arrangement": "auto",
-      "maxAspect": 1
+      "maxAspect": 1,
+      "endCorrection": 0.732,
+      "inputV": 27.928,
+      "sizing": "auto",
+      "maxVelocity": 20,
+      "minResonance": 500,
+      "velocityRef": {
+        "vmax": 25.1,
+        "areaCm2": 64,
+        "length": 156,
+        "count": 1,
+        "netVolumeL": 90,
+        "inputV": 27.928
+      }
     },
     "netVolumeL": 90,
     "drivers": [
@@ -126,7 +139,9 @@
           "count": 1,
           "location": "front",
           "arrangement": "auto",
-          "maxAspect": 1
+          "maxAspect": 1,
+          "endCorrection": 0.732,
+          "sizing": "fixed"
         },
         "netVolumeL": 90,
         "drivers": [
@@ -259,7 +274,9 @@
         "insideLength": 138,
         "endClearance": 214.19677679813265,
         "wallDist": 76,
-        "displacementL": 1.856928
+        "displacementL": 1.856928,
+        "areaCm2": 64,
+        "resonanceHz": 772.2515943127695
       }
     }
   ]

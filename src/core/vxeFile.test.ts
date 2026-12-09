@@ -60,13 +60,17 @@ describe('parseVxe', () => {
 describe('applyVxe', () => {
   const p = sampleProject();
 
-  it('sets the total area, length in mm and count; keeps the rest', () => {
+  it('sets the total area, length in mm and the count as set; keeps the rest', () => {
     const out = applyVxe(p, parseVxe(read('Bass reflex - Fb locked to default - 2 vents')));
     expect(out.enclosure).toBe('bassReflex');
     expect(out.netVolumeL).toBe(90);
     expect(out.vent.areaCm2).toBeCloseTo(128, 9);
     expect(out.vent.length).toBeCloseTo(378.08, 2);
-    expect(out.vent.count).toBe(2);
+    expect(out.vent.refCount).toBe(2);
+    // The count to build stays the user's choice: every count gets its length on the tuning curve.
+    expect(out.vent.count).toBe(p.vent.count);
+    // On the first import the count to build follows the file.
+    expect(applyVxe(p, parseVxe(read('Bass reflex - Fb locked to default - 2 vents')), true).vent.count).toBe(2);
     expect(out.vent.shape).toBe(p.vent.shape);
     expect(out.drivers).toBe(p.drivers);
   });
@@ -89,5 +93,16 @@ describe('driverMatches', () => {
   it('finds the model in a driver name, case ignored', () => {
     expect(driverMatches(named('2 × dayton rs270-4 woofer'), v)).toBe(true);
     expect(driverMatches(named('RS270P'), v)).toBe(false);
+  });
+});
+
+describe('signature', () => {
+  it('changes with anything acoustic, not with the input level', () => {
+    const a = read('Bass reflex - all default');
+    const sig = parseVxe(a).signature;
+    expect(parseVxe(a.replace('<txtEg>2.83<', '<txtEg>27.928<').replace('<txtPg>1.02678<', '<txtPg>100<')).signature).toBe(sig);
+    expect(parseVxe(a.replace('<txtBoxRQa>25<', '<txtBoxRQa>10<')).signature).not.toBe(sig);
+    expect(parseVxe(a.replace('<DrvModel>RS270-4<', '<DrvModel>RS225-4<')).signature).not.toBe(sig);
+    expect(parseVxe(a.replace('<chkHP>False<', '<chkHP>True<')).signature).not.toBe(sig);
   });
 });

@@ -6,6 +6,8 @@ import { Diagram, Row } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
 import { rule } from '../core/rules';
+import { VentRequirements } from './VentRequirements';
+import { refCount } from '../core/ventTuning';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -176,21 +178,26 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
         <>
           <h3 className="section">Vent</h3>
           <div className="form3">
-            {!linked && (
-              <Row label="Number of vents">
-                <select
-                  value={V.count}
-                  title="Auto: one vent when it fits, else two"
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
-                  }}
-                >
-                  <option value="auto">auto</option>
-                  <option value={1}>1</option>
-                  <option value={2}>2</option>
-                </select>
-              </Row>
+            <Row label="Number of vents">
+              <select
+                value={V.count}
+                title={`Vents to build. Each count gets its own length on the tuning curve, so Fb stays the same as for the vent as set${
+                  linked ? ' in the file' : ''
+                }. Auto: one vent when it fits, else two.`}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
+                }}
+              >
+                <option value="auto">auto</option>
+                <option value={1}>1</option>
+                <option value={2}>2</option>
+              </select>
+            </Row>
+            {V.count !== 1 && (
+              <p className="softwarn">
+                {V.count === 2 ? 'Two vents' : 'Number of vents auto'} makes the search slow: a few seconds after each change.
+              </p>
             )}
             <Row label="Location">
               <select
@@ -243,8 +250,19 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
                   value={V.areaCm2}
                   step={0.1}
                   min={0}
-                  title="All vents together; two vents each get half"
+                  title={`All vents of the vent as set together (${refCount(V)} vent${refCount(V) > 1 ? 's' : ''}; with Number of vents auto, area and length are for one vent)`}
                   onChange={(v) => v !== undefined && setVent({ areaCm2: v })}
+                />
+              </Row>
+            )}
+            {!linked && (
+              <Row label="End correction" unit="× Ø">
+                <NumField
+                  value={V.endCorrection}
+                  step={0.01}
+                  min={0}
+                  title="VituixCAD's end correction: both ends together, in units of one vent's Ø. Default 0.732 (one flanged, one free end). Sets the tuning curve and the vent resonance."
+                  onChange={(v) => v !== undefined && setVent({ endCorrection: v })}
                 />
               </Row>
             )}
@@ -267,6 +285,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             <VentFront vent={V} show={['vent.size', 'vent.wall']} {...hot} />
             <VentSide show={['vent.length']} {...hot} />
           </Diagram>
+          <VentRequirements project={p} setVent={setVent} linked={linked} />
         </>
       )}
 

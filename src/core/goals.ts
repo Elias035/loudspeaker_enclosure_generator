@@ -97,12 +97,20 @@ function driverBackDeficit(p: Project, pt: FeasiblePoint): number {
   return Math.max(0, rule(p, 'driverBackIdeal') - clearance);
 }
 
-/** Built-in "prefer more" goals as deficits (smaller is better), mm: driver back, then vent back. */
+/**
+ * Built-in goals as deficits (smaller is better): driver back and vent back clearance short of their ideal (mm),
+ * then vent air velocity above its ideal (m/s, when VmaxR is known).
+ */
 export function builtinDeficits(p: Project, pt: FeasiblePoint): number[] {
   const out = [driverBackDeficit(p, pt)];
   if (pt.vent) out.push(ventBackDeficit(pt.vent, p));
+  if (pt.vent?.velocity !== undefined) out.push(Math.max(0, pt.vent.velocity - rule(p, 'ventVelocityIdeal')));
   return out;
 }
+
+/** Built-in deficit `j` counts as equal below this: a search step for clearances, 0.5 m/s for velocity. */
+const builtinTol = (p: Project, j: number): number => (j < 2 ? p.step : VELOCITY_TOL);
+const VELOCITY_TOL = 0.5;
 
 const median = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -178,7 +186,7 @@ export function scoreFront(points: FeasiblePoint[], p: Project): FrontScore {
   const tol = tolerances(points, p.step);
   const items = points.map((pt, i) => {
     const raw = [...goals.map((g) => cost(g, goalValue(g, pt, p))), ...builtinDeficits(p, pt)];
-    const all = raw.map((v, k) => Math.round(v / (k < goals.length ? tol[goals[k].quantity] : p.step)));
+    const all = raw.map((v, k) => Math.round(v / (k < goals.length ? tol[goals[k].quantity] : builtinTol(p, k - goals.length))));
     return { i, all, raw, pt };
   });
   type Item = (typeof items)[number];

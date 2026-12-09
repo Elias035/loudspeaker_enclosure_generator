@@ -21,13 +21,19 @@ Nothing to install: it runs in your browser.
 
 1. In VituixCAD's Enclosure tool, save the enclosure as a `.vxe` file. Keep it where it is.
 2. In the app's Enclosure card, click **Choose .vxe…** and pick the file. **link .vxe** turns
-   on, and the enclosure type, net volume and vent area, length and number now come from the file.
-   Their fields are hidden.
+   on, and the enclosure type, net volume and vent area, length, number and end correction now come
+   from the file. Their fields are hidden. **Number of vents** follows the file when it is first
+   chosen, then stays yours: 1, 2 or auto, each built with the same Fb as the file's vent. Two vents
+   or auto make the search slow (a few seconds per change); the app warns about it.
 3. Change the box in VituixCAD and save. Chrome and Edge pick the change up within a few seconds.
    After restarting the browser, click **Reconnect** once to allow reading the file again. Other
    browsers read the file once; click **Re-open** after saving.
 4. Turn **link .vxe** off to edit those values by hand (standalone). Turn it on again to go
    back to the file.
+5. Optional, for the vent: set VituixCAD's input to the intended maximum and save. Copy **VmaxR**
+   from VituixCAD's info panel into **Vent requirements**, and set a max air velocity and a min vent
+   resonance. **Vent size: auto** then picks a vent with the same Fb that meets both and fits; the
+   Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

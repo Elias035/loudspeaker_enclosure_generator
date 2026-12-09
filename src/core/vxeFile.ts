@@ -31,6 +31,13 @@ export interface VxeEnclosure {
     endCorrection: number;
     qp: number;
   };
+  /** Input voltage the file is set to (Eg), V, when present. Vent air velocity scales with it. */
+  eg?: number;
+  /**
+   * Everything in the file that can change the vent's air velocity except the input level (driver, connection, box,
+   * vent, losses, filters, …), as one string: when it changes, a VmaxR read earlier no longer applies.
+   */
+  signature: string;
   /** The drivers the file was made for (info only). */
   driver: { name: string; model: string; count: string };
 }
@@ -40,6 +47,20 @@ export class VxeFileError extends Error {
     super(problems.join('\n'));
   }
 }
+
+/** Fields left out of the signature: the input level (velocity scales with it) and display or database settings. */
+const SIGNATURE_IGNORES = new Set([
+  'txtEg',
+  'txtPg',
+  'optEg',
+  'optPg',
+  'LocalDatabase',
+  'chkOnlineDatabase',
+  'chkDiffraction',
+  'txtDiffractionFile',
+  'chkShowElectrical',
+  'cmsShowInductance',
+]);
 
 const TYPES: Record<string, VxeEnclosure['type']> = { Closed: 'closed', 'Bass reflex': 'bassReflex' };
 
@@ -105,8 +126,14 @@ export function parseVxe(text: string): VxeEnclosure {
   }
   if (problems.length) throw new VxeFileError(problems);
 
+  const signature = [...f]
+    .filter(([key]) => !SIGNATURE_IGNORES.has(key))
+    .map(([key, val]) => `${key}=${val}`)
+    .join('|');
+  const egText = f.get('txtEg');
+  const eg = egText !== undefined && Number(egText) > 0 ? Number(egText) : undefined;
   const name = f.get('txtDrvName') || [f.get('DrvManufacturer'), f.get('DrvModel')].filter(Boolean).join(' ');
-  return { type: type!, vb, fb, qa, ql, vent, driver: { name, model: f.get('DrvModel') ?? '', count: f.get('cmbDriverCount') ?? '' } };
+  return { type: type!, vb, fb, qa, ql, vent, ...(eg !== undefined ? { eg } : {}), signature, driver: { name, model: f.get('DrvModel') ?? '', count: f.get('cmbDriverCount') ?? '' } };
 }
 
 /** What in a valid file the app can't build, or null. */
@@ -117,10 +144,11 @@ export function vxeIssue(v: VxeEnclosure): string | null {
 
 /**
  * Merges a VituixCAD enclosure into the project: type, net volume and, for bass reflex, the vent's total area,
- * length and count. Everything else (drivers, panels, vent shape and placement) is kept.
+ * length and count (as the vent as set), end correction, input voltage and acoustic signature (for the air velocity). Everything else (drivers, panels, vent shape and placement) is kept.
+ * `firstImport`: the file was just chosen; the number of vents to build follows the file's.
  * Throws VxeFileError when the file has more vents than the app supports.
  */
-export function applyVxe(p: Project, v: VxeEnclosure): Project {
+export function applyVxe(p: Project, v: VxeEnclosure, firstImport = false): Project {
   const issue = vxeIssue(v);
   if (issue) throw new VxeFileError([issue]);
   const out: Project = { ...p, enclosure: v.type, netVolumeL: v.vb };
@@ -130,7 +158,13 @@ export function applyVxe(p: Project, v: VxeEnclosure): Project {
       ...p.vent,
       areaCm2: v.vent.areaCm2 * n,
       length: v.vent.lengthCm * 10,
-      count: n,
+      // The file's count is the vent as set. The count to build follows it on the first import only, then stays the
+      // user's choice (same Fb either way).
+      refCount: n,
+      ...(firstImport ? { count: n } : {}),
+      endCorrection: v.vent.endCorrection,
+      fileSig: v.signature,
+      ...(v.eg !== undefined ? { inputV: v.eg } : {}),
     };
   }
   return out;

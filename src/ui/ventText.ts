@@ -1,4 +1,5 @@
-import type { VentPlacement } from '../core/types';
+import type { VentPlacement, VentSpec } from '../core/types';
+import { refCount } from '../core/ventTuning';
 
 const r0 = (v: number) => Math.round(v).toString();
 
@@ -23,3 +24,19 @@ function againstText(pl: VentPlacement): string {
 /** Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm` or `rear, 64 × 100 × 156 mm, against bottom panel`. */
 export const describeVent = (pl: VentPlacement): string =>
   [pl.location, ARR[pl.arrangement], `${ventSize(pl)} × ${r0(pl.length)} mm`, againstText(pl)].filter(Boolean).join(', ');
+
+/** Air velocity and resonance, e.g. `18.0 m/s, f₁ 555 Hz` (velocity only when VmaxR is known). */
+export const ventPerformance = (pl: VentPlacement): string =>
+  [pl.velocity !== undefined ? `${pl.velocity.toFixed(1)} m/s` : '', pl.resonanceHz ? `f₁ ${r0(pl.resonanceHz)} Hz` : '']
+    .filter(Boolean)
+    .join(', ');
+
+/**
+ * The placed vent as VituixCAD takes it (area per vent, length in cm), e.g. `1 vent, 89.1 cm², 23.1 cm`, when it
+ * differs from the vent as set (auto size, or another count), else null.
+ */
+export function vituixcadVent(pl: VentPlacement, spec: VentSpec): string | null {
+  const count = pl.centres.length;
+  if (Math.abs(pl.areaCm2 - spec.areaCm2) < 0.05 && Math.abs(pl.length - spec.length) < 0.5 && count === refCount(spec)) return null;
+  return `${count} vent${count > 1 ? 's' : ''}, ${(pl.areaCm2 / count).toFixed(1)} cm², ${(pl.length / 10).toFixed(1)} cm`;
+}

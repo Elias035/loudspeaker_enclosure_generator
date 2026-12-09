@@ -95,7 +95,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [];
-  if (bassReflex && configs.length === 0) diagnosis.push(ventSpecIssue(p.vent) ?? 'No vent configuration to try.');
+  if (bassReflex && configs.length === 0) diagnosis.push(ventSpecIssue(p) ?? 'No vent configuration to try.');
   for (const dim of DIMS) {
     const r = ranges[dim];
     if (r.max && r.max.value < r.min.value) {
@@ -233,7 +233,7 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>, preferVent?: str
   const configs = ventConfigs(p);
   if (configs.length === 0) {
     const box = solve(grossL);
-    const why = ventSpecIssue(p.vent) ?? 'No vent configuration to try.';
+    const why = ventSpecIssue(p) ?? 'No vent configuration to try.';
     return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why] };
   }
   const intFor = (cfg: VentConfig) => {

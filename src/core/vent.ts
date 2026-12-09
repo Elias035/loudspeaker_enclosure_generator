@@ -12,6 +12,7 @@ import { depthAtRadius } from './driver';
 import { basketDia, stackPositions } from './layout';
 import { baffleOf } from './bounds';
 import { rule } from './rules';
+import { ventSizing, type VentSize } from './ventTuning';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -75,9 +76,12 @@ export const ventEndGap = (section: VentSection, p: Pick<Project, 'rules'>): num
 export const ventBackIdeal = (section: VentSection, p: Pick<Project, 'rules'>): number =>
   rule(p, 'ventBackIdeal') * equalAreaDia(section);
 
+/** Thickness of the panel a vent at `location` is mounted in. */
+const panelAt = (p: Project, location: VentLocation): number => (location === 'front' ? baffleOf(p.material) : p.material.panel);
+
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
-export function ventInsideLength(p: Project, location: VentLocation): number {
-  return Math.max(0, p.vent.length - (location === 'front' ? baffleOf(p.material) : p.material.panel));
+export function ventInsideLength(p: Project, location: VentLocation, length = p.vent.length): number {
+  return Math.max(0, length - panelAt(p, location));
 }
 
 /** Volume the tubes take inside the box (outer cross-section × inside length × count), litres. */
@@ -101,9 +105,8 @@ export function ventArrangements(spec: VentSpec, location: VentLocation, count: 
 }
 
 /** Why the requirements leave nothing to try, or null when they don't. */
-export function ventSpecIssue(spec: VentSpec): string | null {
-  if (!(ventTotalArea(spec) > 0)) return 'Vent area must be positive.';
-  return null;
+export function ventSpecIssue(p: Project): string | null {
+  return ventSizing(p).issues[0] ?? null;
 }
 
 /**
@@ -141,8 +144,10 @@ export interface VentConfig {
   /** Panel used as one airway wall (rectangular only). */
   against: Against;
   count: 1 | 2;
-  /** Preference group: fewer vents first, then squarer shapes (0 = most preferred). */
+  /** Preference group: larger (slower) vent sizes first, then fewer vents, then squarer shapes (0 = most preferred). */
   rank: number;
+  /** The size on the tuning curve (or as set): total area, length, resonance, velocity. */
+  size: VentSize;
   location: VentLocation;
   arrangement: VentArrangement;
   /** Physical tube length (incl. panel). */
@@ -153,15 +158,18 @@ export interface VentConfig {
   displacementL: number;
 }
 
-/** Every count × shape × location × arrangement the requirements allow, in preference order. */
+/** Every size × count × shape × location × arrangement the requirements allow, in preference order. */
 export function ventConfigs(p: Project): VentConfig[] {
   const out: VentConfig[] = [];
   let rank = 0;
-  for (const count of ventCounts(p.vent)) {
-    for (const group of ventShapes(p.vent, count)) {
+  for (const size of ventSizing(p).sizes) {
+    const { count, length } = size;
+    for (const group of ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, count)) {
       let any = false;
       for (const location of ventLocations(p.vent)) {
-        const insideLength = ventInsideLength(p, location);
+        // A tube can't be shorter than the panel it goes through.
+        if (length < panelAt(p, location) - EPS) continue;
+        const insideLength = ventInsideLength(p, location, length);
         for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
           for (const base of group) {
             const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
@@ -173,9 +181,10 @@ export function ventConfigs(p: Project): VentConfig[] {
                 against,
                 count,
                 rank,
+                size,
                 location,
                 arrangement,
-                length: p.vent.length,
+                length,
                 insideLength,
                 endGap: ventEndGap(shape.section, p),
                 displacementL: ventDisplacementL(shape, insideLength, count),
@@ -403,6 +412,9 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       endClearance: int.d - cfg.insideLength - obstacle,
       wallDist: wallDistance(rects, open, cfg.shape.section, ext, t),
       displacementL: cfg.displacementL,
+      areaCm2: cfg.size.areaCm2,
+      resonanceHz: cfg.size.resonanceHz,
+      ...(cfg.size.velocity !== undefined ? { velocity: cfg.size.velocity } : {}),
     };
   };
 
@@ -507,11 +519,11 @@ const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked
 export const ventBackDeficit = (pl: VentPlacement, p: Pick<Project, 'rules'>): number =>
   Math.max(0, ventBackIdeal(pl.section, p) - pl.endClearance);
 
-/** Identifies a configuration: count, location, arrangement, panel wall and cross-section. */
+/** Identifies a configuration: size, count, location, arrangement, panel wall and cross-section. */
 export function ventKey(cfg: VentConfig): string {
   const s = cfg.shape.section;
   const sec = s.kind === 'round' ? 'round' : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
-  return [cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
+  return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
 }
 
 export interface VentChoice {

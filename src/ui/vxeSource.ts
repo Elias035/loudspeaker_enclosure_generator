@@ -71,6 +71,8 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
   const seen = useRef<number | null>(null);
   /** Without a handle: the file read once in this session. */
   const readOnce = useRef<string | null>(null);
+  /** A newly chosen file, until it is first applied (the number of vents to build follows it then). */
+  const firstImport = useRef<string | null>(null);
 
   const basis = project.basis;
   const linkedFile = basis?.linked ? basis.file : null;
@@ -91,7 +93,9 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
         const issue = vxeIssue(v);
         if (issue) throw new VxeFileError([issue]);
         // Only if still linked to this file.
-        update((p) => (p.basis?.linked && p.basis.file === file ? applyVxe(p, v) : p));
+        const first = firstImport.current === file;
+        firstImport.current = null;
+        update((p) => (p.basis?.linked && p.basis.file === file ? applyVxe(p, v, first) : p));
         setStatus({ file, ok: v, once });
       } catch (e) {
         setStatus({ file, problems: e instanceof VxeFileError ? e.problems : [(e as Error).message] });
@@ -157,7 +161,11 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
     };
   }, [followed, granted, read]);
 
-  const link = (file: string) => update((p) => ({ ...p, basis: { file, linked: true } }));
+  const link = (file: string) => {
+    // A different file than before: its vent count is taken over when it is first read. Re-opening the same file isn't.
+    firstImport.current = basis?.file !== file ? file : null;
+    update((p) => ({ ...p, basis: { file, linked: true } }));
+  };
 
   const choose = async () => {
     if (canFollow) {

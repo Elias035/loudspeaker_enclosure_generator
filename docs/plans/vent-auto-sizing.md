@@ -1,5 +1,24 @@
 # Automatic vent sizing along the VituixCAD tuning curve, plus overridable rules
 
+## Status (2026-12-09): proof of concept implemented
+Built from the user's scratchpad brief (vent requirements: velocity at max output, resonance, fit;
+all must pass). Definitions and formulas: docs/VENT_REQUIREMENTS.md. Code: src/core/ventTuning.ts,
+src/ui/VentRequirements.tsx. Differences from the plan below:
+- Max air velocity is a per-design requirement (user input, 15–40 m/s by use case), not a rule.
+  Only the ideal velocity (15 m/s) is a rule (`ventVelocityIdeal`).
+- Min vent resonance is a hard requirement; no soft "ideal resonance".
+- Auto sizing works for linked and manual vents alike (`vent.sizing`: as set / auto). The
+  reference is the vent as set; k and the input voltage are stored in `vent` (`endCorrection`,
+  `inputV`), not in `basis.tuning`.
+- VmaxR is stored with the vent/volume/input it was read for (`vent.velocityRef`); it is ignored
+  when they change, and rescaled when only the input voltage changes.
+- 5 sizes, largest first; velocity above the ideal is a built-in soft goal.
+- Follow-up (same day, user review): ideal velocity 17.2 m/s (VituixCAD's turbulence warning);
+  min resonance shown as the length bound it sets; VmaxR also goes stale on any acoustic change
+  in the linked .vxe (signature); Number of vents is free while linked (`refCount` holds the
+  file's count; every count gets its length on the curve). Storage version 10.
+- Not done: new goal quantities, separate area/length/velocity rows in compare (one combined row).
+
 ## Context
 With "link .vxe" the file fixes one vent. In VituixCAD's model, every vent with the same
 (L + k·D₁)/(N·S₁) gives the identical response (verified to 9 digits; the loss Qs don't depend on

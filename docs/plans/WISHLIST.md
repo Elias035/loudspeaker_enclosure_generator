@@ -20,9 +20,13 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 
 ## Vent
 - A Ø input for the vent size (the total area stays the stored value).
-- A goal for the largest feasible vent at the same tuning: the solver would vary area and length together.
-  Conflicts with "link .vxe" (the file fixes both); VituixCAD's tuning model is described in
-  src/core/vxeFile.ts.
+- Vent requirements, after the proof of concept (docs/VENT_REQUIREMENTS.md): flared vents (higher
+  velocity limit), higher pipe resonances and box modes.
+- Good practice for choosing Min vent resonance: work out (outside the app) how far above the woofer's
+  low-pass f₁ should sit, given filter order and the attenuation wanted, then explain it in the field's
+  tooltip and/or the README.
+- Speed up two-vent placement (front pair search): count 2 or auto takes about 2.5 s on the example,
+  one vent about 0.35 s.
 
 ## To Do:
 - Check all diagrams, update if needed.

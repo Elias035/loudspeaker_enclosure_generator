@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SavedDesign } from './storage';
-import { describeVent } from './ventText';
+import { describeVent, ventPerformance } from './ventText';
 import { baffleOf } from '../core/bounds';
 import { ENCLOSURE_NAMES } from '../core/types';
 
@@ -27,6 +27,7 @@ const COMPARE_ROWS: CompareRow[] = [
   { label: 'Panel / baffle', unit: 'mm', value: (d) => `${d.project.material.panel} / ${baffleOf(d.project.material)}` },
   { label: 'Drivers', unit: '', value: (d) => d.project.drivers.map((x) => x.name).join(', '), hideIfSame: true },
   { label: 'Vent', unit: '', value: (d) => (d.vent ? describeVent(d.vent) : ENCLOSURE_NAMES.closed), hideIfSame: true },
+  { label: 'Vent air velocity / resonance', unit: '', value: (d) => (d.vent ? ventPerformance(d.vent) : '—'), hideIfSame: true },
 ];
 
 export function SavedDesigns({ saved, onLoad, onDelete }: Props) {

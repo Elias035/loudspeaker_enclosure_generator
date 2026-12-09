@@ -6,7 +6,8 @@ import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES, toExt } from '../core/bounds';
 import { NumField } from './NumField';
 import { BafflePreview } from './BafflePreview';
-import { describeVent } from './ventText';
+import { describeVent, vituixcadVent } from './ventText';
+import type { VentPlacement } from '../core/types';
 
 interface Props {
   project: Project;
@@ -114,6 +115,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           end
         </p>
       )}
+      {bassReflex && result?.vent && <VentChecks project={project} vent={result.vent} />}
 
       <details className="collapsible">
         <summary>
@@ -168,5 +170,28 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         </>
       )}
     </fieldset>
+  );
+}
+
+/** The vent requirements, all met by the chosen vent (the solver only builds vents that pass), and how to set it in VituixCAD. */
+function VentChecks({ project, vent }: { project: Project; vent: VentPlacement }) {
+  const V = project.vent;
+  const checks = [
+    vent.velocity !== undefined
+      ? `${vent.velocity.toFixed(1)} m/s${V.maxVelocity ? ` ≤ ${V.maxVelocity}` : ''}`
+      : V.maxVelocity
+        ? 'velocity unknown'
+        : '',
+    `f₁ ${Math.round(vent.resonanceHz)} Hz${V.minResonance ? ` ≥ ${V.minResonance}` : ''}`,
+    'fits',
+  ].filter(Boolean);
+  const vx = vituixcadVent(vent, V);
+  return (
+    <>
+      <p className="small">
+        <span className="muted">vent checks:</span> {checks.map((c) => `✓ ${c}`).join(' · ')}
+      </p>
+      {vx && <p className="muted small">set in VituixCAD: {vx} → same Fb</p>}
+    </>
   );
 }

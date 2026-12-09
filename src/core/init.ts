@@ -13,10 +13,13 @@ const INIT_PROJECT: Project = {
     length: 0,
     wall: 0,
     flangeGap: 0,
-    count: 'auto',
+    count: 1, // auto and 2 work but make the search slow
     location: 'auto',
     arrangement: 'auto',
     maxAspect: 1, // Max squeeze (long : short)
+    endCorrection: 0.732, // VituixCAD's default
+    sizing: 'fixed', // vent size: as set
+    // no requirements: maxVelocity, minResonance and VmaxR (velocityRef) empty
   },
   netVolumeL: 0,
   drivers: [],

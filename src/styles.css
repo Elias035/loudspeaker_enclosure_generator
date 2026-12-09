@@ -12,6 +12,7 @@
   --accent: #338ced;
   --bad: #ff6b5e;
   --good: #3ccf55;
+  --warn: #e0b341;
   --vent: #5fd0c0;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 14px;
@@ -261,6 +262,10 @@ svg.schematic .dimline.inactive:not(.hot) { opacity: 0.55; }
 svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
 .autonotes { margin: 6px 0 0; padding-left: 0; list-style: none; font-size: 12px; color: var(--ink-2); }
 .autonotes li { margin: 2px 0; }
+/* Soft warning: a choice that works but costs something (e.g. a slow search). Not an error. */
+.softwarn { margin: 4px 0 0; font-size: 12px; color: var(--warn); }
+.softwarn::before { content: '⚠ '; }
+.form3 > .softwarn { grid-column: 1 / -1; margin: 0 0 2px; }
 
 /* Goals and the front list (Dimensions card) */
 .goals { display: flex; flex-direction: column; gap: 4px; }

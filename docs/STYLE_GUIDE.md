@@ -50,6 +50,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 | `--accent` | `#338ced` | Focus, hover, selection, checkboxes |
 | `--good` | `#3ccf55` | "✓ everything fits" |
 | `--bad` | `#ff6b5e` | Invalid input border, problems |
+| `--warn` | `#e0b341` | Soft warnings (`p.softwarn`, `⚠` prefix): a valid choice with a cost, e.g. a slow search |
 | `--vent` | `#5fd0c0` | Vents in the baffle preview |
 | (dimmed) | `#6e6e6e` | Placeholders, values equal in a comparison |
 
@@ -179,7 +180,9 @@ file once). A file that can't be used goes in the red diagnosis box (`can't use 
 values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
-- **Vent** (bass reflex only, always open: primary inputs): Number of vents (auto / 1 / 2) ·
+- **Vent** (bass reflex only, always open: primary inputs): Number of vents (auto / 1 / 2; also
+  when linked: the count to build, each on the tuning curve; follows the file when it is first
+  chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (auto / round /
   rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
@@ -187,7 +190,13 @@ fold. All values have units.
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
   rectangular tube may use a panel as one airway wall (no option for it; the solver
-  picks it like any other shape).
+  picks it like any other shape). Manual vents also have End correction `× Ø` (VituixCAD's
+  name; a linked file sets it).
+- **Vent requirements** (bass reflex only, always open, `h3.section`): VmaxR (VituixCAD) `m/s` ·
+  Max air velocity `m/s` · Min vent resonance `Hz` (empty = not checked) · Vent size (as set /
+  auto (same Fb)). Below them, dimmed notes give the vent as set with its velocity and f₁ (✗ on a
+  broken limit), the length bound the min resonance sets, the auto range, and why auto fell back. Why nothing passes goes in a red
+  `div.diagnosis`. Definitions: docs/VENT_REQUIREMENTS.md.
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
@@ -231,7 +240,9 @@ Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
 gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm, 38 mm
 clearance at end` (a tube using a panel as a wall adds `against bottom panel` /
-`against side panels`).
+`against side panels`). Under it: `vent checks: ✓ 16.3 m/s ≤ 20 · ✓ f₁ 500 Hz ≥ 500 · ✓ fits`
+and, when auto sizing picked a size other than the one set, a dimmed `set in VituixCAD: 1 vent,
+98.8 cm², 26.1 cm → same Fb` (VituixCAD's units: area per vent, cm).
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
 draws its airway flush with that panel (no wall there).
