@@ -1,0 +1,84 @@
+{
+  "version": 11,
+  "project": {
+    "name": "",
+    "enclosure": "closed",
+    "vent": {
+      "shape": "auto",
+      "areaCm2": 0,
+      "length": 0,
+      "wall": 0,
+      "flangeGap": 0,
+      "count": 1,
+      "location": "auto",
+      "arrangement": "auto",
+      "maxAspect": 1,
+      "endCorrection": 0.732,
+      "sizing": "fixed"
+    },
+    "netVolumeL": 0,
+    "drivers": [
+      {
+        "id": "8f6pe57z",
+        "name": "Dayton Audio RST28F-4",
+        "shape": "cylinder",
+        "flangeDia": 104.5,
+        "cutoutDia": 90,
+        "mountDepth": 42,
+        "basketDia": 88,
+        "magnetDia": 72
+      },
+      {
+        "id": "5zscwya3",
+        "name": "Dayton Audio RS225-8",
+        "shape": "cone",
+        "flangeDia": 223,
+        "cutoutDia": 184,
+        "mountDepth": 84,
+        "basketDia": 184,
+        "magnetDia": 120
+      }
+    ],
+    "material": {
+      "panel": 18
+    },
+    "layout": {
+      "gap": 0,
+      "marginTop": 0,
+      "marginBottom": 0,
+      "marginSide": 0,
+      "offsetX": 0,
+      "align": "top"
+    },
+    "clearances": {
+      "basket": 0
+    },
+    "bracing": {
+      "mode": "percent",
+      "value": 5
+    },
+    "limits": {
+      "w": {
+        "ref": "ext",
+        "max": 223
+      },
+      "h": {
+        "ref": "ext"
+      },
+      "d": {
+        "ref": "ext"
+      }
+    },
+    "constraints": [],
+    "step": 5,
+    "symmetric": true,
+    "goals": {},
+    "basis": {
+      "file": "Dayton Audio RS225-8 Bass reflex.vxe",
+      "linked": true
+    },
+    "rules": {}
+  },
+  "saved": [],
+  "viewing": null
+}
