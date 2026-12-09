@@ -1,161 +1,170 @@
-import type { Driver, FeasiblePoint, Goal, GoalKind, GoalQuantity, Project, RatioPreset } from './types';
+import type { Dims, FeasiblePoint, PerfGoal, Project, VentPlacement } from './types';
 import { baffleOf } from './bounds';
-import { driverPositions } from './layout';
-import { ventBackDeficit } from './vent';
-import { rule } from './rules';
+import { sectionRatio, ventBackDeficit, type CandidateScorer, type VentConfig } from './vent';
+import { rule, type RuleId } from './rules';
+import { velocityState } from './ventTuning';
 
-export const GOAL_NAMES: Record<GoalQuantity, string> = {
-  w: 'Width',
-  h: 'Height',
-  d: 'Depth',
-  bottom: 'Bottom area',
-  baffle: 'Baffle area',
-  ratio: 'Inner ratio',
-  twHeight: 'Tweeter height',
-  twTop: 'Tweeter to top',
-  twSide: 'Tweeter to side',
-};
-
-/** Tooltip per quantity, where the name alone isn't enough. */
-export const GOAL_HINTS: Partial<Record<GoalQuantity, string>> = {
-  bottom: 'Width × depth (external)',
-  baffle: 'Width × height (external)',
-  ratio: 'Inner width, height and depth in a ratio that spreads the standing waves. Sorted smallest to largest; the order of the dimensions doesn’t matter.',
-  twHeight: 'Box bottom to the tweeter centre. Tweeter = the driver with the smallest flange.',
-  twTop: 'Box top to the tweeter centre. Tweeter = the driver with the smallest flange.',
-  twSide: 'Nearest side edge to the tweeter centre. Tweeter = the driver with the smallest flange.',
-};
-
-export const GOAL_UNITS: Record<GoalQuantity, string> = {
-  w: 'mm',
-  h: 'mm',
-  d: 'mm',
-  bottom: 'cm²',
-  baffle: 'cm²',
-  ratio: '',
-  twHeight: 'mm',
-  twTop: 'mm',
-  twSide: 'mm',
-};
-
-/** Quantities that only make sense as 'aim at'. */
-export const AIM_ONLY = new Set<GoalQuantity>(['ratio', 'twHeight', 'twTop', 'twSide']);
-
-/** Inner dimension ratios, smallest first. */
-export const RATIOS: Record<RatioPreset, { label: string; r: [number, number, number] }> = {
-  cuberoot2: { label: '1 : 1.26 : 1.59', r: [1, 2 ** (1 / 3), 2 ** (2 / 3)] },
-  golden: { label: '1 : 1.62 : 2.62 (golden)', r: [1, 1.618, 2.618] },
-};
-
-/** The tweeter: the driver with the smallest flange (the first one on a tie). */
-export const tweeterOf = (drivers: Driver[]): Driver | undefined =>
-  drivers.reduce<Driver | undefined>((a, d) => (!a || d.flangeDia < a.flangeDia ? d : a), undefined);
-
-/** How far the sorted inner dimensions are from the ratio, % (largest log deviation after scaling). */
-function ratioDeviation(pt: FeasiblePoint, preset: RatioPreset): number {
-  const s = [pt.int.w, pt.int.h, pt.int.d].sort((a, b) => a - b);
-  const r = RATIOS[preset].r;
-  const logs = s.map((v, k) => Math.log(v / r[k]));
-  const mean = (logs[0] + logs[1] + logs[2]) / 3;
-  return 100 * Math.max(...logs.map((l) => Math.abs(l - mean)));
+/**
+ * Performance goals: how close a design is to ideal. They rank the designs the constraints leave (Pareto front).
+ * Each is a cost, smaller is better, with a tolerance below which differences count as none.
+ */
+export interface GoalDef {
+  name: string;
+  /** Short column heading in the results. */
+  short: string;
+  unit: string;
+  /** Concerns the vent: bass reflex only. */
+  vent: boolean;
+  /** The rule holding the ideal ("more/less than this counts for nothing"), if the goal has one. */
+  ideal?: RuleId;
+  hint: string;
+  /** Label of the design that does best on it. */
+  best: string;
 }
 
-/** The goal's quantity for a box (external). For the inner ratio: the deviation, %. */
-export function goalValue(g: Pick<Goal, 'quantity' | 'preset'>, pt: FeasiblePoint, p: Project): number {
-  const e = pt.ext;
-  switch (g.quantity) {
-    case 'bottom':
-      return (e.w * e.d) / 100;
-    case 'baffle':
-      return (e.w * e.h) / 100;
-    case 'ratio':
-      return ratioDeviation(pt, g.preset ?? 'cuberoot2');
-    case 'twHeight':
-    case 'twTop':
-    case 'twSide': {
-      const tw = tweeterOf(p.drivers);
-      const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, e.w, e.h).find((d) => d.driver === tw);
-      if (!pos) return 0;
-      if (g.quantity === 'twHeight') return e.h - pos.y;
-      if (g.quantity === 'twTop') return pos.y;
-      return Math.min(pos.x, e.w - pos.x);
-    }
-    default:
-      return e[g.quantity];
+/** In display order. */
+export const PERF_GOALS: PerfGoal[] = ['velocity', 'resonance', 'ventBack', 'section', 'driverBack'];
+
+export const GOALS: Record<PerfGoal, GoalDef> = {
+  velocity: {
+    name: 'Vent air velocity',
+    short: 'v',
+    unit: 'm/s',
+    vent: true,
+    ideal: 'ventVelocityIdeal',
+    hint: 'Peak air velocity in the vent at max input: lower is better, down to the ideal. Needs VmaxR (Vent requirements).',
+    best: 'lowest air velocity',
+  },
+  resonance: {
+    name: 'Vent resonance',
+    short: 'f₁',
+    unit: 'Hz',
+    vent: true,
+    hint: 'First pipe resonance of the vent: higher is better, further above the band the vent carries. Min vent resonance (Vent requirements) is the hard limit.',
+    best: 'highest f₁',
+  },
+  ventBack: {
+    name: 'Vent back',
+    short: 'vent back',
+    unit: 'mm',
+    vent: true,
+    ideal: 'ventBackIdeal',
+    hint: 'Free space at the inner end of the tube: more is better, up to the ideal.',
+    best: 'most vent back',
+  },
+  section: {
+    name: 'Vent section',
+    short: 'section',
+    unit: '',
+    vent: true,
+    hint: 'Hydraulic Ø ÷ equal-area Ø: round 1, square 0.89, flatter lower. Less wall per area means less friction and noise.',
+    best: 'roundest vent',
+  },
+  driverBack: {
+    name: 'Driver back',
+    short: 'driver back',
+    unit: 'mm',
+    vent: false,
+    ideal: 'driverBackIdeal',
+    hint: 'Room behind the deepest driver: more is better, up to the ideal.',
+    best: 'most driver back',
+  },
+};
+
+/** Why a goal can't take part in this project, or null when it can. */
+export function goalUnavailable(g: PerfGoal, p: Project): string | null {
+  if (GOALS[g].vent && p.enclosure !== 'bassReflex') return 'bass reflex only';
+  if (g === 'velocity' && velocityState(p).kind !== 'ok') return 'needs VmaxR';
+  if (g === 'driverBack' && p.drivers.length === 0) return 'no drivers';
+  return null;
+}
+
+/** Goals that take part: switched on (missing = on) and available. */
+export const activeGoals = (p: Project): PerfGoal[] => PERF_GOALS.filter((g) => p.goals[g] !== false && !goalUnavailable(g, p));
+
+/** What a goal looks at: the inner box and the vent (as placed, or as far as known before placing it). */
+interface Subject {
+  int: Dims;
+  vent?: Pick<VentPlacement, 'section' | 'endClearance' | 'resonanceHz' | 'velocity'>;
+}
+
+const driverBackOf = (p: Project, int: Dims): number =>
+  int.d + baffleOf(p.material) - Math.max(0, ...p.drivers.map((d) => d.mountDepth));
+
+/** The goal's measure, in its unit (shown in the results). */
+export function goalMeasure(g: PerfGoal, s: Subject, p: Project): number | undefined {
+  switch (g) {
+    case 'driverBack':
+      return driverBackOf(p, s.int);
+    case 'ventBack':
+      return s.vent?.endClearance;
+    case 'velocity':
+      return s.vent?.velocity;
+    case 'resonance':
+      return s.vent?.resonanceHz;
+    case 'section':
+      return s.vent && sectionRatio(s.vent.section);
   }
 }
 
-/** Goals that take part: switched on, and an aim has its target. */
-export const activeGoals = (goals: Goal[]): Goal[] =>
-  goals.filter((g) => g.on && (g.kind !== 'aim' || g.quantity === 'ratio' || (g.target !== undefined && g.target > 0)));
+/** The goal's cost, smaller is better. */
+export function goalCost(g: PerfGoal, s: Subject, p: Project): number {
+  const v = s.vent;
+  switch (g) {
+    case 'driverBack':
+      return Math.max(0, rule(p, 'driverBackIdeal') - driverBackOf(p, s.int));
+    case 'ventBack':
+      return v ? ventBackDeficit(v, p) : 0;
+    case 'velocity':
+      return v?.velocity !== undefined ? Math.max(0, v.velocity - rule(p, 'ventVelocityIdeal')) : 0;
+    case 'resonance':
+      // In octaves, so the tolerance is relative.
+      return v ? -Math.log2(v.resonanceHz) : 0;
+    case 'section':
+      return v ? -sectionRatio(v.section) : 0;
+  }
+}
 
-/** Driver back clearance short of the ideal (rule driverBackIdeal), mm (0 = enough). */
-function driverBackDeficit(p: Project, pt: FeasiblePoint): number {
-  if (p.drivers.length === 0) return 0;
-  const deepest = Math.max(...p.drivers.map((d) => d.mountDepth));
-  const clearance = pt.int.d + baffleOf(p.material) - deepest;
-  return Math.max(0, rule(p, 'driverBackIdeal') - clearance);
+/** f₁ within 3 % counts as the same. */
+const RESONANCE_TOL = Math.log2(1.03);
+
+/** Differences below this count as none: a search step for room, 1 m/s for air velocity, 3 % for f₁, 0.02 for section. */
+export function goalTol(g: PerfGoal, p: Project): number {
+  switch (g) {
+    case 'driverBack':
+    case 'ventBack':
+      return Math.max(p.step, 1e-6);
+    case 'velocity':
+      return 1;
+    case 'resonance':
+      return RESONANCE_TOL;
+    case 'section':
+      return 0.02;
+  }
+}
+
+/** One number per active goal, rounded to its tolerance (smaller is better). */
+function scoreOf(goals: PerfGoal[], s: Subject, p: Project): number[] {
+  return goals.map((g) => Math.round(goalCost(g, s, p) / goalTol(g, p)));
 }
 
 /**
- * Built-in goals as deficits (smaller is better): driver back and vent back clearance short of their ideal (mm),
- * then vent air velocity above its ideal (m/s, when VmaxR is known).
+ * Scores the vent candidates of one box on the active goals (see `ventCandidates`), or null when no active goal
+ * concerns the vent (then each box keeps its most preferred vent).
  */
-export function builtinDeficits(p: Project, pt: FeasiblePoint): number[] {
-  const out = [driverBackDeficit(p, pt)];
-  if (pt.vent) out.push(ventBackDeficit(pt.vent, p));
-  if (pt.vent?.velocity !== undefined) out.push(Math.max(0, pt.vent.velocity - rule(p, 'ventVelocityIdeal')));
-  return out;
-}
-
-/** Built-in deficit `j` counts as equal below this: a search step for clearances, 0.5 m/s for velocity. */
-const builtinTol = (p: Project, j: number): number => (j < 2 ? p.step : VELOCITY_TOL);
-const VELOCITY_TOL = 0.5;
-
-const median = (xs: number[]): number => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)] ?? 0;
-};
-
-/**
- * Tolerance per quantity: differences smaller than this count as equal. One search step for lengths; for areas, what
- * one step on the shorter side changes; for the ratio, what one step on the middle dimension changes.
- */
-function tolerances(points: FeasiblePoint[], step: number): Record<GoalQuantity, number> {
-  const wd = median(points.map((pt) => Math.min(pt.ext.w, pt.ext.d)));
-  const wh = median(points.map((pt) => Math.min(pt.ext.w, pt.ext.h)));
-  const mid = median(points.map((pt) => [pt.int.w, pt.int.h, pt.int.d].sort((a, b) => a - b)[1]));
+export function candidateScorer(p: Project): CandidateScorer | null {
+  const goals = activeGoals(p);
+  if (!goals.some((g) => GOALS[g].vent)) return null;
+  const known = (cfg: VentConfig, endClearance: number) => ({
+    section: cfg.shape.section,
+    endClearance,
+    resonanceHz: cfg.size.resonanceHz,
+    velocity: cfg.size.velocity,
+  });
   return {
-    w: step,
-    h: step,
-    d: step,
-    bottom: (step * wd) / 100 || 1,
-    baffle: (step * wh) / 100 || 1,
-    ratio: (100 * step) / mid || 1,
-    twHeight: step,
-    twTop: step,
-    twSide: step,
+    bound: (cfg, int) => scoreOf(goals, { int, vent: known(cfg, int.d - cfg.insideLength) }, p),
+    score: (c) => scoreOf(goals, { int: c.int, vent: c.placement }, p),
   };
-}
-
-/** Goal cost, smaller is better. */
-function cost(g: Goal, v: number): number {
-  if (g.quantity === 'ratio') return v;
-  if (g.kind === 'min') return v;
-  if (g.kind === 'max') return -v;
-  return Math.abs(v - (g.target ?? 0));
-}
-
-const MIN_WORDS: Partial<Record<GoalQuantity, string>> = { w: 'narrowest', h: 'lowest', d: 'shallowest' };
-const MAX_WORDS: Partial<Record<GoalQuantity, string>> = { w: 'widest', h: 'tallest', d: 'deepest' };
-
-/** Short label for the design that does best on a goal, e.g. `narrowest`, `tweeter height on target`. */
-export function goalLabel(q: GoalQuantity, kind: GoalKind): string {
-  const name = GOAL_NAMES[q].toLowerCase();
-  if (q === 'ratio') return 'best inner ratio';
-  if (kind === 'aim' || AIM_ONLY.has(q)) return `${name} on target`;
-  if (kind === 'min') return MIN_WORDS[q] ?? `smallest ${name}`;
-  return MAX_WORDS[q] ?? `largest ${name}`;
 }
 
 /** A front member worth listing, with why. */
@@ -173,34 +182,31 @@ export interface FrontScore {
 }
 
 /**
- * The Pareto front: the designs no other design beats on every goal, the user's and the built-in ones alike, with
- * differences below the tolerance counted as equal. Designs equal on every goal are kept once: fewest vents and
- * squarest first, then the most free space to the side panels, then grid order. Empty when no user goal is active.
+ * The Pareto front of the points in `keep` (default: all): the designs no other design beats on every active goal,
+ * with differences below the tolerance counted as equal. Designs equal on every goal are kept once: the most
+ * preferred vent (larger, fewer, rounder) first, then grid order. Empty when no goal is active.
  *
- * Picks: for each user goal the front member best on it (built-in goals get no label), and the balanced one: the
- * member whose worst goal is least bad, each goal (built-ins included) scaled to its range over the front.
+ * Picks: for each goal the front member best on it, and the balanced one: the member whose worst goal is least bad,
+ * each goal scaled to its range over the front.
  */
-export function scoreFront(points: FeasiblePoint[], p: Project): FrontScore {
-  const goals = activeGoals(p.goals);
-  if (goals.length === 0 || points.length === 0) return { front: [], picks: [] };
-  const tol = tolerances(points, p.step);
-  const items = points.map((pt, i) => {
-    const raw = [...goals.map((g) => cost(g, goalValue(g, pt, p))), ...builtinDeficits(p, pt)];
-    const all = raw.map((v, k) => Math.round(v / (k < goals.length ? tol[goals[k].quantity] : builtinTol(p, k - goals.length))));
+export function scoreFront(points: FeasiblePoint[], p: Project, keep?: number[]): FrontScore {
+  const goals = activeGoals(p);
+  const idx = keep ?? points.map((_, i) => i);
+  if (goals.length === 0 || idx.length === 0) return { front: [], picks: [] };
+  const items = idx.map((i) => {
+    const pt = points[i];
+    const raw = goals.map((g) => goalCost(g, pt, p));
+    const all = raw.map((v, k) => Math.round(v / goalTol(goals[k], p)));
     return { i, all, raw, pt };
   });
   type Item = (typeof items)[number];
 
   // One design per vector.
-  const better = (a: Item, b: Item) =>
-    (a.pt.rank ?? 0) !== (b.pt.rank ?? 0)
-      ? (a.pt.rank ?? 0) < (b.pt.rank ?? 0)
-      : (a.pt.vent?.wallDist ?? 0) > (b.pt.vent?.wallDist ?? 0) + 1e-6;
   const byVec = new Map<string, Item>();
   for (const it of items) {
     const k = it.all.join(',');
     const cur = byVec.get(k);
-    if (!cur || better(it, cur)) byVec.set(k, it);
+    if (!cur || (it.pt.rank ?? 0) < (cur.pt.rank ?? 0)) byVec.set(k, it);
   }
   const uniq = [...byVec.values()];
 
@@ -215,8 +221,7 @@ export function scoreFront(points: FeasiblePoint[], p: Project): FrontScore {
   const front: Item[] = [];
   for (const it of uniq) if (!front.some((f) => dominates(f, it))) front.push(it);
 
-  // Picks. Balance is judged on the user goals and the built-ins.
-  const nAxes = front[0].raw.length;
+  const nAxes = goals.length;
   const lo: number[] = [];
   const hi: number[] = [];
   for (let k = 0; k < nAxes; k++) {
@@ -240,12 +245,15 @@ export function scoreFront(points: FeasiblePoint[], p: Project): FrontScore {
     if (cur) cur.labels.push(label);
     else picks.push({ i: f.i, labels: [label] });
   };
-  for (let k = 0; k < goals.length; k++) {
+  // A goal every front member meets equally picks nothing.
+  for (let k = 0; k < nAxes; k++) {
+    if (front.every((f) => f.all[k] === front[0].all[k])) continue;
     let best = front[0];
     for (const f of front) if (f.all[k] < best.all[k] || (f.all[k] === best.all[k] && lessBalanced(f, best))) best = f;
-    add(best, goalLabel(goals[k].quantity, goals[k].kind));
+    add(best, GOALS[goals[k]].best);
   }
-  if (nAxes > 1 && front.length > 1) add(front.reduce((a, b) => (lessBalanced(b, a) ? b : a)), 'balanced');
+  if (front.length > 1) add(front.reduce((a, b) => (lessBalanced(b, a) ? b : a)), 'balanced');
+  if (picks.length === 0) add(front[0], 'best');
 
   return { front: front.map((f) => f.i).sort((a, b) => a - b), picks };
 }

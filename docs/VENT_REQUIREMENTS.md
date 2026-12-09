@@ -57,9 +57,10 @@ and count entered by hand).
 | General | 20–30 m/s |
 | PA / SPL first | 30–40 m/s (≈ 9–12 % of c) |
 
-**Ideal velocity (rule).** Below **Vent air velocity (ideal)** (Rules card, default 17.2 m/s, VituixCAD's turbulence
-warning threshold, 5 % of c) a vent is practically free of noise and compression, so a larger vent gains nothing. It sets the top of the auto size search (section 5).
-In the ranking, designs above it count as worse.
+**Ideal velocity.** Below the **Vent air velocity** goal's ideal (Dimensions card, Goals; default 17.2 m/s,
+VituixCAD's turbulence warning threshold, 5 % of c) a vent is practically free of noise and compression, so a larger
+vent gains nothing. It sets the top of the auto size search (section 5). In the ranking, designs above it count as
+worse.
 
 **Scaling laws** (VituixCAD's model is linear):
 - *Input level:* the velocity is proportional to the input voltage. Checked against VituixCAD: 2.83 V gives
@@ -165,9 +166,13 @@ and says why. The solver tries 5 areas, log-spaced:
 - down to S_lo = S_min,
 
 each with the length on the curve. With count `auto` it tries 1 and 2 vents. Every candidate passes 1 and 2 by
-construction; requirement 3 decides per box. In each box the largest (slowest) vent that fits is preferred. A smaller
-one is listed only when it gives more free space at the tube end. The ranking then trades velocity (above the ideal)
-against clearances.
+construction; requirement 3 decides per box.
+
+**Requirements are hard limits; goals rank within them.** The goals (Dimensions card) are Vent air velocity (down to its
+ideal), Vent resonance (higher), Vent back (up to its ideal), Vent section (rounder) and Driver back (up to its ideal).
+In each box every vent that no other vent in that box matches or beats on all active goals is kept; with no vent goal
+on, the largest, fewest, roundest vent that fits. The front then shows the trade-offs, e.g. a larger vent (slower air)
+against a shorter one (higher f₁).
 
 **Outputs.**
 - Enclosure card: the vent as set, with its velocity and f₁; the auto range (area, length, velocity, f₁); and why
@@ -193,7 +198,7 @@ against clearances.
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
 - Rectangular vents use the Ø of a round vent with the same area for the end correction, as a round vent in
   VituixCAD would. A flat slot's end correction and friction differ.
-- A tube's end near a panel lowers Fb a little. The Rules card's vent back (min/ideal) limits this, but the effect
+- A tube's end near a panel lowers Fb a little. Vent back (min in Rules, ideal in Goals) limits this, but the effect
   isn't modelled.
 - Higher pipe resonances (2 f₁, …) and box modes are not checked.
 - c is fixed at 343 m/s (20 °C).

@@ -46,8 +46,8 @@ export const RULES: Record<RuleId, RuleDef> = {
   ventBackIdeal: {
     label: 'Vent back (ideal)',
     unit: '× Ø',
-    default: 1,
-    why: "VituixCAD's end correction assumes free space at the tube end; nearer walls lower Fb. Ø of a round vent with the same area. More counts for nothing.",
+    default: 1.5,
+    why: "VituixCAD's end correction assumes free space at the tube end; a nearer wall lowers Fb and adds flow noise. At 1.5 Ø the effect is negligible. Ø of a round vent with the same area. More counts for nothing.",
     min: 0,
     max: 10,
     step: 0.1,

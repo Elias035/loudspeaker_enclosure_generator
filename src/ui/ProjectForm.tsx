@@ -339,16 +339,27 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           <Row label="Driver side (min)" unit="mm" dim="clearances.basket" hot={hot}>
             {num(p.clearances.basket, (v) => set('clearances', { ...p.clearances, basket: v }))}
           </Row>
+          {bassReflex && (
+            <Row label="Vent side (min)" unit="mm" dim="clearances.ventSide" hot={hot}>
+              <NumField
+                optional
+                min={0}
+                value={p.clearances.ventSide}
+                placeholder="0"
+                title="Least space between a vent tube and the side, top and bottom panels. Empty: tubes may touch them. A tube that uses a panel as its wall sits against it."
+                onChange={(v) => set('clearances', { ...p.clearances, ventSide: v })}
+              />
+            </Row>
+          )}
         </div>
         <ul className="autonotes">
           <li>
-            Driver back: at least {rule(p, 'driverBackMin')} mm, best {rule(p, 'driverBackIdeal')} mm (Rules).
+            Driver back: at least {rule(p, 'driverBackMin')} mm (Rules), best {rule(p, 'driverBackIdeal')} mm (Goals).
           </li>
           {bassReflex && (
             <>
-              <li>Vent side: automatic, tubes may touch the panels.</li>
               <li>
-                Vent back: at least {rule(p, 'ventBackMin')} × D_h, best {rule(p, 'ventBackIdeal')} × Ø (Rules).
+                Vent back: at least {rule(p, 'ventBackMin')} × D_h (Rules), best {rule(p, 'ventBackIdeal')} × Ø (Goals).
               </li>
             </>
           )}

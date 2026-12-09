@@ -273,6 +273,9 @@ svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
 .goal.off select, .goal.off input:not([type='checkbox']) { opacity: 0.45; }
 .goal button.x { padding: 2px 6px; }
 button.addgoal { margin-top: 6px; }
+.perfgoals .goal { grid-template-columns: auto 130px auto 1fr; }
+.goal.off > span:not(.muted) { opacity: 0.45; }
+.constraintrows { margin-top: 10px; }
 table.front th.right { text-align: right; }
 table.front tbody tr { cursor: pointer; }
 table.front tbody tr:hover td { background: #1b2a3d; }

@@ -13,7 +13,7 @@ export interface SavedDesign {
 }
 
 export interface AppState {
-  version: 10;
+  version: 11;
   project: Project;
   saved: SavedDesign[];
   /** Id of the saved design shown read-only, or null: the open enclosure is editable. */
@@ -21,17 +21,17 @@ export interface AppState {
 }
 
 /** Bump with the version whenever the format changes: older data is then ignored, not converted. */
-const KEY = 'enclosure-generator/v10';
+const KEY = 'enclosure-generator/v11';
 
 /** First visit: the example project, with its saved designs. */
 export const initialState = (): AppState => {
   const { project, saved } = exampleFile();
-  return { version: 10, project, saved: saved as SavedDesign[], viewing: null };
+  return { version: 11, project, saved: saved as SavedDesign[], viewing: null };
 };
 
 export function parseState(json: string): AppState {
   const s = JSON.parse(json);
-  if (s?.version !== 10 || !s.project || !Array.isArray(s.saved)) throw new Error('Not an enclosure-generator file of this version');
+  if (s?.version !== 11 || !s.project || !Array.isArray(s.saved)) throw new Error('Not an enclosure-generator file of this version');
   return { ...s, viewing: s.viewing ?? null } as AppState;
 }
 

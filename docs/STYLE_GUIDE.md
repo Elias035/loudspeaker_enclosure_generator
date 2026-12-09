@@ -11,12 +11,13 @@ features so new UI looks like it was always there.
 2. **Show only what helps the next decision.** Don't repeat a number that is already
    shown in another card. Remove lists, lines and columns that don't change what the
    user does ("All combinations" list, `W × H → D` line, ext. volume in compare).
-3. **Few words.** Short labels beat sentences: `manual constraint`, not
+3. **Few words.** Short labels beat sentences: `your limit`, not
    `your external width maximum`.
 4. **Set-and-forget settings get folded away.** Parameters you set once (baffle layout,
    clearances, volume breakdown) go into collapsible sections.
 5. **Group by meaning.** Controls that do the same thing sit together: dimension limits
-   are axis ranges, so they sit with the depth map; search step sits under it.
+   and constraints are design decisions on the size, so they share the Constraints section;
+   goals measure performance, so they sit apart.
 6. **Clean alignment.** Number cells line up in columns across sections; table headers
    align with their content (numbers → right-aligned headers).
 7. **Make differences stand out.** When comparing, dim what's equal and hide rows
@@ -150,7 +151,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 **Top bar** — title, `Name (for export):` field, then Export JSON / Import JSON /
 Reset to example / Initialize, each with a tooltip. Initialize loads the blank template in
-`src/core/init.ts` (no drivers or goals, values empty / auto / 0).
+`src/core/init.ts` (no drivers or constraints, values empty / auto / 0).
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
 dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the driver's definition
@@ -202,38 +203,50 @@ fold. All values have units.
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
   touch) · Bottom margin (min only) · Side margin (min) · Driver position (top / centre).
   The top margin says `(sets position)` in top mode and `(min only)` when centred.
-- **Clearances** (collapsible): Driver side (min). Dimmed notes (`ul.autonotes`) state what is
-  set elsewhere, with the current values: driver back (min / ideal, from Rules); bass reflex: vent
-  side (automatic, may touch) and vent back (min × D_h / ideal × Ø, from Rules). The diagram
-  labels them `(rule)` or `(auto)`. One combined side-section diagram: driver above, vent below.
+- **Clearances** (collapsible): Driver side (min) · Vent side (min) (bass reflex; optional,
+  placeholder 0 = may touch; a tube using a panel as its wall is exempt on that side). Dimmed
+  notes (`ul.autonotes`) state what is set elsewhere, with the current values: driver back
+  (min from Rules, ideal from Goals); bass reflex: vent back (min × D_h from Rules, ideal × Ø
+  from Goals). The diagram labels them `(rule)`. One combined side-section diagram: driver
+  above, vent below. Vent side is a plain minimum: more space to the panels is not preferred.
 
 Vent fields that are spacing live with the other spacing (Baffle layout, Clearances), not
 in the Vent section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
-title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`: an empty
-field whose placeholder is the default (empty = default), the reason as its tooltip, unit in
-the unit column. A quiet `Reset rules` appears when any rule is changed.
+title shows a dimmed `n changed` when any rule is set. One row per hard-limit rule from `RULES`
+(the ideals are edited in their goal rows instead): an empty field whose placeholder is the
+default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
+rules` appears when any of them is changed.
 
-**Dimensions** — order: depth map → search step row (with the depth colour scale on the
-right, aligned to the map's right edge) → dimension limits (W/H/D min–max, external only;
-search limits, not goals) → **Goals** → **Best trade-offs**. The map fills the card width.
-- **Goals** (`h3.section`): one row per goal: checkbox (on/off) · quantity (Width / Height /
-  Depth / Bottom area / Baffle area / Inner ratio / Tweeter height / Tweeter to top /
-  Tweeter to side; tooltips say what each measures) · kind (minimize / maximize / aim at;
-  the last four are aim only, so the select is disabled) · value with unit (aim only; the
-  inner ratio picks a ratio instead) · ✕; a `+ add goal` button below. A switched-off goal
-  is dimmed.
-- **Best trade-offs** (`h3.section`): labelled picks from the Pareto front, one row per
-  design: label (`narrowest`, `tweeter height on target`, `balanced`, …; several labels share
-  a row; built-in goals are never labelled) · W · H · D · mm. Each dimension is coloured on the blue ramp over its range across
-  the whole front (dark = smallest), so differences show without reading numbers. A line
-  under it gives the front's size. Clicking a row selects it like the map; the selected row
-  is highlighted. Without an active goal it shows a one-line hint. The front counts the
-  built-in clearance goals as goals of their own (size against clearance shows), but only
-  the user's goals get labels; `balanced` weighs both.
-- With an active goal, the map draws front boxes on the ramp and dims the rest; a cell
-  with a front member shows that member. Picking a box keeps its vent in the Design card.
+**Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step →
+depth map (folded). Dimensions are design decisions (constraints); goals measure performance.
+- **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
+  automatic minimum as placeholder and its source below it), then one row per constraint:
+  checkbox (on/off) · quantity (Width / Height / Depth / Bottom area / Baffle area / Inner ratio
+  / Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
+  (`=` / smallest / largest; the inner ratio reads `closest to` + a ratio select) · value with
+  unit (`=` only) · ✕; a `+ add constraint` button below. `=` on a dimension, the tweeter
+  height or a tweeter distance fixes that dimension exactly (no grid rounding); smallest /
+  largest apply in list order, each keeping the nearest-to-best of what is left. A
+  switched-off row is dimmed.
+- **Goals** (`h3.section`): a fixed list (no add / remove), vent goals only for bass reflex:
+  Vent air velocity · Vent resonance · Vent back · Vent section · Driver back. Row: checkbox ·
+  name (tooltip: what it measures) · `ideal [field] unit` where the goal has an ideal (the
+  field is the rule, placeholder = default, tooltip = why) or a dimmed `higher is better` /
+  `rounder is better` · a dimmed reason when it can't take part (`needs VmaxR`).
+- **Best trade-offs** (`h3.section`; `Designs` without goals): labelled picks from the Pareto
+  front of what the constraints keep, one row per design: label (`lowest air velocity`,
+  `highest f₁`, `most vent back`, `roundest vent`, `most driver back`, `balanced`; several
+  labels share a row; a goal every member meets equally picks nothing) · W · H · D · one
+  column per active goal (`v m/s`, `f₁ Hz`, …). Each dimension is coloured on the blue ramp
+  over its range across the front (dark = smallest). A line under it gives the front's size.
+  Clicking a row selects it like the map; the selected row is highlighted. Without goals it
+  lists what the constraints keep (when few enough), else a one-line hint.
+- **Depth map** (`details.collapsible`, closed): the depth colour scale, then the map, full
+  card width. Front boxes (or, without goals, what the constraints keep) are drawn on the
+  ramp and the rest dimmed; a cell with a front member shows that member. Picking a box keeps
+  its vent in the Design card.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a

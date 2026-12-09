@@ -6,7 +6,6 @@ version 10. How it works: docs/VENT_REQUIREMENTS.md. Code: src/core/ventTuning.t
 src/ui/VentRequirements.tsx.
 
 ## Open
-- Goal quantities for the Goals list: `ventVelocity` (min), `pipeRes` (max), `ventArea` (max).
 - Saved designs, compare: separate area, length, velocity and f₁ rows (now one combined
   *Vent air velocity / resonance* row).
 - Review: auto size prefers the largest vent that fits (slowest); a smaller one is listed only for

@@ -256,7 +256,7 @@ export function ClearancesDiagram({ bassReflex, ...h }: HotProps & { bassReflex:
             <rect x={110} y={188} width={130} height={26} />
             <rect className="bore" x={110} y={192} width={130} height={18} />
           </g>
-          <Dim {...h} id="vent.sideClearance" label="Vent side (auto)" x1={180} y1={214} x2={180} y2={H} lx={310} ly={232} />
+          <Dim {...h} id="clearances.ventSide" label="Vent side (min)" x1={180} y1={214} x2={180} y2={H} lx={310} ly={232} />
           <Dim {...h} id="vent.endGap" label="Vent back (rule)" x1={240} y1={201} x2={290} y2={201} lx={310} ly={205} />
         </>
       )}
@@ -330,11 +330,11 @@ export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec
       {on('vent.wall') && (
         <Dim {...h} id="vent.wall" label="Wall thickness" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
       )}
-      {on('vent.sideClearance') &&
+      {on('clearances.ventSide') &&
         (pair ? (
           <Dim
             {...h}
-            id="vent.sideClearance"
+            id="clearances.ventSide"
             label="Vent side"
             x1={cxl + R}
             y1={cy}
@@ -346,7 +346,7 @@ export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec
         ) : (
           <Dim
             {...h}
-            id="vent.sideClearance"
+            id="clearances.ventSide"
             label="Vent side"
             x1={cx0}
             y1={cy + R}

@@ -60,6 +60,11 @@ export interface Layout {
 export interface Clearances {
   /** Free space around each basket inside the box, per side. */
   basket: number;
+  /**
+   * Least distance from a vent tube's outer profile to a side, top or bottom panel (a tube using that panel as its wall
+   * is exempt on that side). Empty = 0: tubes may touch the panels.
+   */
+  ventSide?: number;
 }
 
 export type BracingAllowance = { mode: 'percent'; value: number } | { mode: 'litres'; value: number };
@@ -67,15 +72,15 @@ export type BracingAllowance = { mode: 'percent'; value: number } | { mode: 'lit
 export type DimKey = 'w' | 'h' | 'd';
 export type DimRef = 'ext' | 'int';
 
-export interface DimConstraint {
+/** The user's range for one dimension. */
+export interface DimLimit {
   min?: number;
   max?: number;
-  fixed?: number;
-  /** Whether min/max/fixed are external or internal measurements. */
+  /** Whether min/max are external or internal measurements. */
   ref: DimRef;
 }
 
-export type Constraints = Record<DimKey, DimConstraint>;
+export type Limits = Record<DimKey, DimLimit>;
 
 /** Enclosure type, named as in VituixCAD. */
 export type Enclosure = 'closed' | 'bassReflex';
@@ -165,13 +170,16 @@ export interface Project {
   layout: Layout;
   clearances: Clearances;
   bracing: BracingAllowance;
-  constraints: Constraints;
+  /** The user's min/max per dimension. */
+  limits: Limits;
+  /** Design decisions on the dimensions, applied before the goals (see constraints.ts). */
+  constraints: Constraint[];
   /** Grid step for the feasible-set search. */
   step: number;
   /** Every element on the vertical centre line or in a mirrored pair. */
   symmetric: boolean;
-  /** User goals: rank the designs that fit (Pareto front). */
-  goals: Goal[];
+  /** Performance goals switched on or off (missing = on). They rank what the constraints leave (Pareto front). */
+  goals: Partial<Record<PerfGoal, boolean>>;
   /**
    * VituixCAD enclosure file (in dependencies/) the acoustic values come from. Linked: the file sets the enclosure
    * type, net volume and vent area, length and count, which are stored here too, so the project stays complete
@@ -189,24 +197,29 @@ export interface VxeBasis {
 }
 
 /**
- * What a goal measures (external): a dimension, the bottom area W × D or the baffle area W × H (cm²), the inner
- * dimension ratio, or the tweeter's height, distance to the top or to the nearest side.
+ * What a dimension constraint is on (external): a dimension, the bottom area W × D or the baffle area W × H (cm²), the
+ * inner dimension ratio, or the tweeter's height, distance to the top or to the nearest side.
  */
-export type GoalQuantity = 'w' | 'h' | 'd' | 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
+export type ConstraintQuantity = 'w' | 'h' | 'd' | 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
 /** Inner dimension ratio to aim at: 1 : ∛2 : ∛4, or golden. */
 export type RatioPreset = 'cuberoot2' | 'golden';
-export type GoalKind = 'min' | 'max' | 'aim';
+/** value: exactly this. smallest / largest: as small / large as the designs that fit allow. */
+export type ConstraintMode = 'value' | 'smallest' | 'largest';
 
-export interface Goal {
+export interface Constraint {
   id: string;
   on: boolean;
-  quantity: GoalQuantity;
-  kind: GoalKind;
-  /** 'aim' only: the value to aim at. */
-  target?: number;
+  quantity: ConstraintQuantity;
+  /** Inner ratio: always "closest to" its preset; the mode is ignored. */
+  mode: ConstraintMode;
+  /** 'value' only. */
+  value?: number;
   /** Inner ratio only: the ratio to aim at (default 1 : 1.26 : 1.59). */
   preset?: RatioPreset;
 }
+
+/** Performance goals: how close a design is to ideal. See goals.ts. */
+export type PerfGoal = 'driverBack' | 'ventBack' | 'velocity' | 'resonance' | 'section';
 
 export interface Dims {
   w: number;
@@ -261,8 +274,6 @@ export interface VentPlacement {
   insideLength: number;
   /** Free space at the inner end (to the opposite panel or a driver behind/in front of it). */
   endClearance: number;
-  /** Smallest distance from a tube's airway centre to a side, top or bottom panel (inner face). */
-  wallDist: number;
   /** Volume the tubes take inside the box, litres (all vents). */
   displacementL: number;
   /** Total inner area of the vent(s), cm². */

@@ -3,10 +3,10 @@
 Ideas we want later. Not planned or scheduled; kept here so they stay out of the way.
 
 ## Goals
-- Driver position `auto` (top / centre chosen by the solver). Needs a tweeter-height goal to have
-  anything to decide by.
-- Vent side clearance as a rule (now automatic: tubes may touch the panels), e.g. *v* = round
-  vent Ø, or the rectangular vent's shorter inner side. Driver and vent back clearances are rules already.
+- Driver position `auto` (top / centre chosen by the solver). Needs something to decide by (a
+  tweeter-height constraint fixes the height either way).
+- Replace the depth map with something more useful once the dimensions are mostly constrained,
+  e.g. vent behaviour (air velocity, f₁, length) as a function of vent size.
 
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.

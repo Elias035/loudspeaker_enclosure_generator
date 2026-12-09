@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "project": {
     "name": "Example",
     "enclosure": "bassReflex",
@@ -90,7 +90,7 @@
       "mode": "percent",
       "value": 5
     },
-    "constraints": {
+    "limits": {
       "w": {
         "ref": "ext"
       },
@@ -102,23 +102,24 @@
         "ref": "ext"
       }
     },
-    "step": 5,
-    "symmetric": true,
-    "goals": [
-      {
-        "id": "0nmb6bpo",
-        "on": true,
-        "quantity": "w",
-        "kind": "min"
-      },
+    "constraints": [
       {
         "id": "tzn8zel2",
         "on": true,
         "quantity": "h",
-        "kind": "aim",
-        "target": 1000
+        "mode": "value",
+        "value": 1000
+      },
+      {
+        "id": "0nmb6bpo",
+        "on": true,
+        "quantity": "w",
+        "mode": "smallest"
       }
     ],
+    "step": 5,
+    "symmetric": true,
+    "goals": {},
     "basis": null,
     "rules": {}
   },
@@ -206,7 +207,7 @@
           "mode": "percent",
           "value": 5
         },
-        "constraints": {
+        "limits": {
           "w": {
             "ref": "ext"
           },
@@ -218,23 +219,24 @@
             "ref": "ext"
           }
         },
-        "step": 5,
-        "symmetric": true,
-        "goals": [
-          {
-            "id": "0nmb6bpo",
-            "on": true,
-            "quantity": "w",
-            "kind": "min"
-          },
+        "constraints": [
           {
             "id": "tzn8zel2",
             "on": true,
             "quantity": "h",
-            "kind": "aim",
-            "target": 1000
+            "mode": "value",
+            "value": 1000
+          },
+          {
+            "id": "0nmb6bpo",
+            "on": true,
+            "quantity": "w",
+            "mode": "smallest"
           }
         ],
+        "step": 5,
+        "symmetric": true,
+        "goals": {},
         "basis": null,
         "rules": {}
       },
@@ -273,7 +275,6 @@
         "length": 156,
         "insideLength": 138,
         "endClearance": 214.19677679813265,
-        "wallDist": 76,
         "displacementL": 1.856928,
         "areaCm2": 64,
         "resonanceHz": 772.2515943127695

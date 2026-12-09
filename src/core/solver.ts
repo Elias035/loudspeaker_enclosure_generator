@@ -2,6 +2,8 @@ import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPlacement, Violatio
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
 import { chooseVent, ventCandidates, ventConfigs, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
+import { candidateScorer } from './goals';
+import { fixedDims } from './constraints';
 
 export const MAX_POINTS = 40000;
 /** Relative tolerance on enclosed volume when all three dimensions are fixed. */
@@ -94,7 +96,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   const Vmax = (grossL + Math.max(0, ...configs.map((c) => c.displacementL))) * MM3_PER_L;
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
-  const diagnosis: string[] = [];
+  const diagnosis: string[] = [...fixedDims(p).issues];
   if (bassReflex && configs.length === 0) diagnosis.push(ventSpecIssue(p) ?? 'No vent configuration to try.');
   for (const dim of DIMS) {
     const r = ranges[dim];
@@ -144,6 +146,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   const valsB = gridValues(b, rb, upperB, p.step, p);
 
   const inRange = (vs: number) => vs >= rs.min.value - 1e-9 && !(rs.max && vs > rs.max.value + 1e-9);
+  const scorer = candidateScorer(p);
   const points: FeasiblePoint[] = [];
   let truncated = false;
   let cells = 0;
@@ -168,7 +171,7 @@ export function feasibleSet(p: Project): FeasibleResult {
         const vs = ((grossL + cfg.displacementL) * MM3_PER_L) / (va * vb);
         return inRange(vs) ? make(vs) : null;
       };
-      const cands = ventCandidates(configs, p, intFor);
+      const cands = ventCandidates(configs, p, intFor, scorer);
       for (const ch of cands) points.push(makePoint(p, ranges, ch.int, ch));
       if (cands.length) cells++;
       else if (!issues && configs.some((c) => intFor(c))) issues = ventIssues(configs, p, intFor);

@@ -1,7 +1,7 @@
 import type { Project } from './types';
 
 /**
- * The blank project "Initialize" starts from: no drivers, no goals, every value empty / none / auto / 0,
+ * The blank project "Initialize" starts from: no drivers, no constraints, every value empty / none / auto / 0,
  * except the few below that need a working value. Edit freely: this is the whole template.
  */
 const INIT_PROJECT: Project = {
@@ -27,10 +27,11 @@ const INIT_PROJECT: Project = {
   layout: { gap: 0, marginTop: 0, marginBottom: 0, marginSide: 0, offsetX: 0, align: 'top' },
   clearances: { basket: 0 },
   bracing: { mode: 'percent', value: 0 },
-  constraints: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+  limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+  constraints: [],
   step: 5, // Search step
   symmetric: false,
-  goals: [],
+  goals: {}, // every performance goal on
   basis: null,
   rules: {}, // all rule defaults (Driver back (min) 20 mm, …), see rules.ts
 };

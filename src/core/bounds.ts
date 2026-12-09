@@ -2,6 +2,7 @@ import type { DimKey, DimRef, Material, Project } from './types';
 import { baffleRequirements, basketDia } from './layout';
 import { ventConfigs } from './vent';
 import { rule } from './rules';
+import { fixedDims } from './constraints';
 
 /** Baffle thickness: the panel thickness unless set separately. */
 export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
@@ -23,7 +24,8 @@ export type LimitLabel =
   | 'driver stack'
   | 'driver depth'
   | 'vent length'
-  | 'manual constraint';
+  | 'your limit'
+  | 'constraint';
 
 export interface Limit {
   /** Internal mm. */
@@ -47,7 +49,7 @@ function maxBy<T>(items: T[], f: (x: T) => number): T {
   return items.reduce((a, b) => (f(b) > f(a) ? b : a));
 }
 
-/** Allowed internal range of each dimension: driver-derived minimums combined with the user's constraints. */
+/** Allowed internal range of each dimension: driver-derived minimums, the user's limits and the fixing constraints. */
 export function computeRanges(p: Project): Ranges {
   const m = p.material;
   const mins: Record<DimKey, Limit[]> = {
@@ -82,22 +84,21 @@ export function computeRanges(p: Project): Ranges {
       mins.d.push({
         value: Math.min(...need),
         label: 'vent length',
-        reason: 'vent length inside the box + free space at its end (side of a square with one vent’s area)',
+        reason: 'vent length inside the box + free space at its end (Vent back (min))',
       });
     }
   }
 
   for (const dim of ['w', 'h', 'd'] as DimKey[]) {
-    const c = p.constraints[dim];
+    const c = p.limits[dim];
     const label = `your ${c.ref === 'ext' ? 'external' : 'internal'} ${DIM_NAMES[dim]}`;
-    if (c.fixed !== undefined) {
-      const v = toInt(dim, c.fixed, c.ref, m);
-      mins[dim].push({ value: v, label: 'manual constraint', reason: `${label} (fixed)` });
-      maxs[dim].push({ value: v, label: 'manual constraint', reason: `${label} (fixed)` });
-    } else {
-      if (c.min !== undefined) mins[dim].push({ value: toInt(dim, c.min, c.ref, m), label: 'manual constraint', reason: `${label} minimum` });
-      if (c.max !== undefined) maxs[dim].push({ value: toInt(dim, c.max, c.ref, m), label: 'manual constraint', reason: `${label} maximum` });
-    }
+    if (c.min !== undefined) mins[dim].push({ value: toInt(dim, c.min, c.ref, m), label: 'your limit', reason: `${label} minimum` });
+    if (c.max !== undefined) maxs[dim].push({ value: toInt(dim, c.max, c.ref, m), label: 'your limit', reason: `${label} maximum` });
+  }
+  for (const [dim, f] of Object.entries(fixedDims(p).dims) as [DimKey, { ext: number; reason: string }][]) {
+    const v = toInt(dim, f.ext, 'ext', m);
+    mins[dim].push({ value: v, label: 'constraint', reason: f.reason });
+    maxs[dim].push({ value: v, label: 'constraint', reason: f.reason });
   }
 
   const result = {} as Ranges;

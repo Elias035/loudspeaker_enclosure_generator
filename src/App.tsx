@@ -142,9 +142,9 @@ export function App() {
         </button>
         <button
           className="quiet"
-          title="Clear the current inputs: no drivers or goals, every value empty, auto or 0. Saved designs are kept."
+          title="Clear the current inputs: no drivers or constraints, every value empty, auto or 0. Saved designs are kept."
           onClick={() => {
-            if (confirm('Clear the current inputs (drivers, goals and all values)? Saved designs are kept.')) {
+            if (confirm('Clear the current inputs (drivers, constraints and all values)? Saved designs are kept.')) {
               setState((s) => ({ ...s, project: initProject(), viewing: null }));
               setFixed({});
             }
