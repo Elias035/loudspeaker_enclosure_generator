@@ -160,7 +160,7 @@ both counts have the same velocity and the same f₁ (f₁ = c / (2·K·S)), but
 **Vent size: as set.** The solver builds the vent as set (each count with its length on the curve) and checks it
 against requirements 1 and 2. If it fails, nothing is built and the reason is shown.
 
-**Vent size: auto (same Fb).** This needs VmaxR and a max air velocity; without them the app uses the vent as set
+**Vent size (Fb locked): auto.** This needs VmaxR and a max air velocity; without them the app uses the vent as set
 and says why. The solver tries 5 areas, log-spaced:
 - from S_hi = min(max(S at the ideal velocity, S_min), S_max)
 - down to S_lo = S_min,

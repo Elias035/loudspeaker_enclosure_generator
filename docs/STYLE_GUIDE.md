@@ -194,8 +194,8 @@ fold. All values have units.
   picks it like any other shape). Manual vents also have End correction `× Ø` (VituixCAD's
   name; a linked file sets it).
 - **Vent requirements** (bass reflex only, always open, `h3.section`): VmaxR (VituixCAD) `m/s` ·
-  Max air velocity `m/s` · Min vent resonance `Hz` (empty = not checked) · Vent size (as set /
-  auto (same Fb)). Below them, dimmed notes give the vent as set with its velocity and f₁ (✗ on a
+  Max air velocity `m/s` · Min vent resonance `Hz` (empty = not checked) · Vent size (Fb locked)
+  (as set / auto). Below them, dimmed notes give the vent as set with its velocity and f₁ (✗ on a
   broken limit), the length bound the min resonance sets, the auto range, and why auto fell back. Why nothing passes goes in a red
   `div.diagnosis`. Definitions: docs/VENT_REQUIREMENTS.md.
 - **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per

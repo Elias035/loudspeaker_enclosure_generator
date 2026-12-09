@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { applyVxe, driverMatches, parseVxe, VxeFileError } from './vxeFile';
 import { sampleProject } from './sample';
 
-const DIR = '../../samples/VituixCAD/vxe_files/';
-const files = import.meta.glob<string>('../../samples/VituixCAD/vxe_files/*.vxe', { query: '?raw', import: 'default', eager: true });
+const DIR = './testdata/vxe/';
+const files = import.meta.glob<string>('./testdata/vxe/*.vxe', { query: '?raw', import: 'default', eager: true });
 const read = (name: string) => files[`${DIR}${name}.vxe`];
 const all = Object.values(files);
 

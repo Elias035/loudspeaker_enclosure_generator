@@ -92,14 +92,14 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
             onChange={(v) => setVent({ minResonance: v })}
           />
         </Row>
-        <Row label="Vent size">
+        <Row label="Vent size (Fb locked)">
           <select
             value={V.sizing}
-            title="As set: build the vent with its area and length. Auto: any vent with the same tuning (same Fb in VituixCAD) that meets the requirements; the largest that fits is preferred. Needs VmaxR and a max air velocity."
+            title="Fb stays as set either way. As set: build the vent with its area and length. Auto: any vent with the same tuning (VituixCAD's Fb locked) that meets the requirements; the goals rank them. Needs VmaxR and a max air velocity."
             onChange={(e) => setVent({ sizing: e.target.value as VentSpec['sizing'] })}
           >
             <option value="fixed">as set</option>
-            <option value="auto">auto (same Fb)</option>
+            <option value="auto">auto</option>
           </select>
         </Row>
       </div>

@@ -5,7 +5,7 @@ import { feasibleSet } from './solver';
 import { applyVxe, parseVxe } from './vxeFile';
 import type { Project, VentSpec } from './types';
 
-const files = import.meta.glob<string>('../../samples/VituixCAD/vxe_files/*.vxe', { query: '?raw', import: 'default', eager: true });
+const files = import.meta.glob<string>('./testdata/vxe/*.vxe', { query: '?raw', import: 'default', eager: true });
 const read = (name: string) => Object.entries(files).find(([k]) => k.endsWith(`/${name}.vxe`))![1];
 
 /** VituixCAD's default vent: 1 × 64 cm², 156 mm, k 0.732, 90 L (as in the sample files). */

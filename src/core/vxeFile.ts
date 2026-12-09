@@ -2,7 +2,7 @@ import type { Driver, Project } from './types';
 
 /**
  * VituixCAD Enclosure tool file (.vxe). No published spec: the format was read off sample files
- * (samples/VituixCAD/vxe_files). Flat XML, one element per form control, invariant-culture numbers:
+ * (src/core/testdata/vxe). Flat XML, one element per form control, invariant-culture numbers:
  *
  *   <?xml …?><!--VituixCAD ENCLOSURE FILE--><ENCLOSURE><txtBoxRVb>90</txtBoxRVb>…</ENCLOSURE>
  *
