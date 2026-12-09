@@ -1,0 +1,33 @@
+STATISTICS
+f3 31.7 Hz
+f6 26.7 Hz
+f10 22.8 Hz
+Zmin 6.6 Ohm @ 302 Hz
+Zmax 22.7 Ohm @ 16.3 Hz
+GDmax 18.1 ms  @ 25.2 Hz
+XmaxC 30.2 mm  @ 5 Hz
+VmaxR 21.4 m/s @ 24.1 Hz
+Pmax 49.2 VA  @ 302 Hz
+-------------------------------------------------------------
+DRIVER: Dayton Audio RS225-8, 1 pcs in series
+ n0      0.24 %       Reference efficiency
+ SPL     86.0 dB/W    Sensitivity
+ USPL    86.9 dB/2.83 Sensitivity
+ EBP     55.5         Efficiency bandwidth product
+ Dd      16.5 cm      Effective diameter of driver
+ Vd     149.8 cm^3    Maximum linear volume of displacement
+ Cas  4.05E-7 m^5/N   Acoustic equivalent of Cms
+ Mas   7.82E1 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   9.51E3 Ns/m^5  Acoustic equivalent of Rms
+ Rae   2.75E4 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=40.4 l, Ql=15.0
+ Fb      29.1 Hz      System resonance frequency
+ Cab  2.86E-7 m^5/N   Acoustic compliance of air in enclosure
+ Rab   7.65E2 Ns/m^5  Acoustic resistance due to absorption
+ Ral   2.87E5 Ns/m^5  Acoustic resistance due to leakage
+-------------------------------------------------------------
+VENT REAR 1: Dv=6.8 cm, Lv=26.6 cm
+ Sp      36.0 cm^2    Effective area of port
+ Map   1.05E2 kg/m^4  Acoustic mass of air in port
+ Rap   2.39E2 Ns/m^5  Acoustic resistance of port losses
