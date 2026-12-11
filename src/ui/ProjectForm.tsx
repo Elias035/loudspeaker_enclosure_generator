@@ -281,8 +281,8 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             </Row>
           </div>
           <Diagram>
-            <VentFront vent={V} show={['vent.size', 'vent.wall']} {...hot} />
-            <VentSide show={['vent.length']} {...hot} />
+            <VentFront vent={V} {...hot} />
+            <VentSide {...hot} />
           </Diagram>
           <VentRequirements project={p} setVent={setVent} linked={linked} />
         </>
@@ -342,8 +342,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           </Row>
         </div>
         <Diagram>
-          <LayoutDiagram align={L.align} {...hot} />
-          {bassReflex && <VentFront vent={V} show={['vent.flangeGap', 'clearances.ventSide']} {...hot} />}
+          <LayoutDiagram align={L.align} vent={bassReflex ? V : undefined} {...hot} />
           <ClearancesDiagram {...hot} />
         </Diagram>
       </details>

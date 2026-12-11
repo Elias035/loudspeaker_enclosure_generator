@@ -146,6 +146,7 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 
 .volume tr.total td { font-weight: 600; border-top: 1px solid var(--ink-2); }
 table.exact { table-layout: fixed; }
+svg.baffle .innerline { fill: none; stroke: #b49c78; stroke-opacity: 0.6; stroke-dasharray: 4 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 table.exact th:nth-child(1) { width: auto; }
 table.exact th:nth-child(2), table.exact th:nth-child(3) { width: 96px; }
 table.exact th:nth-child(4) { width: 84px; }
@@ -229,6 +230,8 @@ svg.baffle .vent.hidden .bore { fill: none; }
 /* Parenthesised detail of a field name, e.g. "(each)", "(incl. panel)" */
 .form3 label .detail { color: #6e6e6e; }
 svg.schematic text tspan.detail { fill: #6e6e6e; }
+/* Taller diagrams (whole baffle front view) get more height, so their dimensions don't shrink. */
+svg.schematic.tall { max-height: 380px; }
 svg.schematic .dimline.hot text tspan.detail { fill: var(--accent); fill-opacity: 0.7; font-weight: 400; }
 
 /* Folded diagram under a section */

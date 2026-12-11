@@ -80,7 +80,7 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
         </Row>
       </div>
       <Diagram>
-        <DriverDiagram shape={shapeOf(d)} {...hot} />
+        <DriverDiagram d={d} baffle={baffle} {...hot} />
       </Diagram>
     </div>
   );

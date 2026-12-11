@@ -111,7 +111,11 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 ### Diagrams
 - Fixed schematics, not to scale, so small values stay readable. Each dimension is labelled
-  with its field's exact label.
+  with its field's exact label. Exception: the driver diagram is drawn to that driver's own
+  proportions (the outline the solver uses, scaled to fit), so each driver looks like itself;
+  until flange, cutout and depth are all entered it shows a typical driver of that shape.
+- Leave gaps wide enough to carry their label beside the dimension (Driver side clearance)
+  rather than a tiny dimension with a long leader.
 - Field ↔ dimension link: hovering or focusing a field lights its dimension in `--accent`;
   hovering a dimension lights the field label. Fields with no dimension aren't linked.
 - Reuse the preview's drawing classes (panel, flange, driver body, vent) so colours match
@@ -157,7 +161,8 @@ Reset to example / Initialize, each with a tooltip. Initialize loads the blank t
 dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the driver's definition
 (a new driver opens it): Shape (cone / cylinder) · Flange Ø · Cutout Ø · Basket Ø (max
 inside) (`Body Ø` for a cylinder) · Mounting depth · Magnet Ø · Magnet depth (cone only)
-· Displacement, with a linked diagram of the generic outline. Estimated values are empty
+· Displacement, with a linked diagram of the driver's outline to its own proportions (a
+cylinder's Body Ø is measured behind the body, keeping the left side for Flange and Cutout). Estimated values are empty
 fields whose placeholder shows the estimate.
 - **Import from datasheet** (collapsible, under `+ Add driver`): one dimmed line on how it works,
   `Copy AI instructions` (copies docs/DRIVER_FILE_INSTRUCTIONS.md) · `Open driver file…` (several files at once), a
@@ -208,6 +213,10 @@ fold. All values have units.
   Side clearances are plain minimums: more space is not preferred. There is no separate
   Clearances section; the back clearances are hard minimums in Rules, and the Design card's
   side view shows what a design gets.
+  Its diagram: one front view of the whole baffle (drivers, and the vents for a bass reflex)
+  carrying every front-view gap, plus the Driver side section. Each gap is drawn at least 28
+  units tall whatever its value, and the view uses `svg.schematic.tall` (more height) so it
+  doesn't shrink.
 
 Vent fields that are spacing live with the other spacing (Baffle layout), not in the Vent
 section.

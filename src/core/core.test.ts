@@ -286,18 +286,18 @@ describe('vent', () => {
     expect(groups[groups.length - 1][0].aspect).toBe(3);
   });
 
-  it('free space at the tube end: rule ventBackMin (0.5) × hydraulic Ø', () => {
+  it('free space at the tube end: rule ventBackMin (1) × hydraulic Ø', () => {
     const none = { rules: {} };
-    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(25, 9);
-    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(24, 9);
-    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(30, 9);
+    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(50, 9);
+    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(48, 9);
+    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(60, 9);
     expect(ventEndGap({ kind: 'round', dia: 50 }, { rules: { ventBackMin: 2 } })).toBeCloseTo(100, 9);
   });
 
   it('depth minimum comes from the vent length + the end gap', () => {
     const r = computeRanges(bassReflex({ length: 300 }));
-    // inside length 300 − 18 (front and rear alike) + 0.5 × Ø 50
-    expect(r.d.min.value).toBeCloseTo(282 + 25, 9);
+    // inside length 300 − 18 (front and rear alike) + 1 × Ø 50
+    expect(r.d.min.value).toBeCloseTo(282 + 50, 9);
     const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
     expect(r2.d.min.value).toBeCloseTo(282 + 100, 9);
     expect(r.d.min.label).toBe('vent length');

@@ -29,8 +29,8 @@ export const RULES: Record<RuleId, RuleDef> = {
   ventBackMin: {
     label: 'Vent back (min)',
     unit: '× D_h',
-    default: 0.5,
-    why: "At D_h/4 the end opening (perimeter × gap) only equals the tube's area; D_h/2 doubles it, so the end doesn't throttle the flow. D_h = 4 · area / perimeter (round: Ø).",
+    default: 1,
+    why: "The usual rule of thumb: at least one vent Ø free behind the tube's inner end. At D_h/4 the end opening (perimeter × gap) only equals the tube's area; at D_h it is four times the area, so the end neither throttles the flow nor shifts Fb much. D_h = 4 · area / perimeter (round: Ø).",
     min: 0,
     max: 10,
     step: 0.05,

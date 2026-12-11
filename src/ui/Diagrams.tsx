@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { DriverShapeKind, VentSpec, VerticalAlign } from '../core/types';
+import type { Driver, VentSpec, VerticalAlign } from '../core/types';
+import { basketDia, magnetDepth, magnetDia, profileOutline, shapeOf } from '../core/driver';
 
 /**
  * Fixed schematics (not to scale) explaining what each Enclosure-card field measures.
@@ -95,8 +96,8 @@ function Dim({ id, label, x1, y1, x2, y2, lx, ly, anchor = 'start', ext = [], in
   );
 }
 
-const Svg = ({ vb, label, children }: { vb: string; label: string; children: ReactNode }) => (
-  <svg className="baffle schematic" viewBox={vb} role="img" aria-label={label}>
+const Svg = ({ vb, label, tall, children }: { vb: string; label: string; tall?: boolean; children: ReactNode }) => (
+  <svg className={tall ? 'baffle schematic tall' : 'baffle schematic'} viewBox={vb} role="img" aria-label={label}>
     {children}
   </svg>
 );
@@ -105,11 +106,15 @@ const Svg = ({ vb, label, children }: { vb: string; label: string; children: Rea
 export function PanelsDiagram(h: HotProps) {
   return (
     <Svg vb="0 0 440 200" label="Panel and baffle thickness, side section">
-      <rect className="panel" x={130} y={20} width={22} height={160} />
       <rect className="panel" x={152} y={20} width={148} height={12} />
       <rect className="panel" x={152} y={168} width={148} height={12} />
       <rect className="panel" x={288} y={32} width={12} height={136} />
       <rect className="inner" x={152} y={32} width={136} height={136} />
+      {/* A generic cone driver through the baffle, which is cut at its cutout. */}
+      <polygon className="driverbody" points="130,58 198,74 228,74 228,126 198,126 130,142" />
+      <rect className="panel" x={130} y={20} width={22} height={38} />
+      <rect className="panel" x={130} y={142} width={22} height={38} />
+      <rect className="flange" x={124} y={50} width={6} height={100} />
       <text className="note" x={141} y={195} textAnchor="middle">
         front
       </text>
@@ -165,192 +170,183 @@ export function marginLabels(align: VerticalAlign) {
   };
 }
 
-/** Front view: tweeter over woofer on a baffle taller than needed, placed per Driver position. */
-export function LayoutDiagram({ align, ...h }: HotProps & { align: VerticalAlign }) {
+/** One vent tube, front view: outer wall and bore, round or square. */
+function VentTube({ cx, cy, R, r, round }: { cx: number; cy: number; R: number; r: number; round: boolean }) {
+  return round ? (
+    <g className="vent">
+      <circle cx={cx} cy={cy} r={R} />
+      <circle className="bore" cx={cx} cy={cy} r={r} />
+    </g>
+  ) : (
+    <g className="vent">
+      <rect x={cx - R} y={cy - R} width={2 * R} height={2 * R} />
+      <rect className="bore" x={cx - r} y={cy - r} width={2 * r} height={2 * r} />
+    </g>
+  );
+}
+
+/**
+ * Front view of the whole baffle: tweeter over woofer, and for a bass reflex the vent(s) below the woofer, on a baffle
+ * taller than needed and placed per Driver position. Every gap is drawn at least G tall, whatever its value, so each
+ * dimension stays easy to see.
+ */
+export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: VerticalAlign; vent?: VentSpec }) {
   const m = marginLabels(align);
-  const spare = 44;
+  const G = 28; // smallest gap drawn
+  const spare = 36;
   const shift = align === 'center' ? spare / 2 : 0;
+  const [left, right, wall, cx] = [110, 310, 12, 210];
+  const [tR, tr, wR, wr, vR, vr] = [28, 21, 48, 40, 20, 14]; // flange / cutout radii, vent outer / bore half-sizes
+  const dimX = right + 12; // dimension lines right of the baffle
+  const col = dimX + 10; // label column
   const top = 10;
-  const bot = 10 + 232 + spare;
-  const ty = top + 20 + shift + 34; // tweeter centre
-  const wy = ty + 34 + 12 + 56; // woofer centre
+  const ty = top + shift + G + tR; // tweeter centre
+  const wy = ty + tR + G + wR; // woofer centre
+  const wBot = wy + wR;
+  const vy = wBot + G + vR; // vent centre
+  const pair = vent?.count === 2;
+  const vxs = pair ? [cx - 36, cx + 36] : [cx];
+  const vxl = vxs[vxs.length - 1];
+  const needed = vent ? vy + vR + G + wall : wBot + G; // lowest point the minimums need
+  const bot = needed - shift + spare;
   const posHot = h.hot === 'layout.align';
   return (
-    <Svg vb="0 0 470 296" label="Baffle layout, front view">
-      <rect className="panel" x={120} y={top} width={160} height={bot - top} />
-      <circle className="flange" cx={200} cy={ty} r={34} />
-      <circle className="cutout" cx={200} cy={ty} r={26} />
-      <circle className="flange" cx={200} cy={wy} r={56} />
-      <circle className="cutout" cx={200} cy={wy} r={47} />
+    <Svg vb={`0 0 490 ${bot + 10}`} label="Baffle layout, front view" tall>
+      <rect className="panel" x={left} y={top} width={right - left} height={bot - top} />
+      {vent && (
+        <rect className="innerline" x={left + wall} y={top + wall} width={right - left - 2 * wall} height={bot - top - 2 * wall} />
+      )}
+      <circle className="flange" cx={cx} cy={ty} r={tR} />
+      <circle className="cutout" cx={cx} cy={ty} r={tr} />
+      <circle className="flange" cx={cx} cy={wy} r={wR} />
+      <circle className="cutout" cx={cx} cy={wy} r={wr} />
+      {vent && vxs.map((x) => <VentTube key={x} cx={x} cy={vy} R={vR} r={vr} round={vent.shape !== 'rect'} />)}
       <Dim
         {...h}
         id="layout.marginTop"
         label={m.top}
         inactive={!m.topActive}
         alsoHot={posHot && m.topActive}
-        x1={300}
+        x1={dimX}
         y1={top}
-        x2={300}
-        y2={ty - 34}
-        lx={310}
-        ly={(top + ty - 34) / 2 + 4}
+        x2={dimX}
+        y2={ty - tR}
+        lx={col}
+        ly={(top + ty - tR) / 2 + 4}
         ext={[
-          [280, top, 304, top],
-          [200, ty - 34, 304, ty - 34],
+          [right, top, dimX + 4, top],
+          [cx, ty - tR, dimX + 4, ty - tR],
         ]}
       />
       <Dim
         {...h}
         id="layout.gap"
         label="Driver flange gap"
-        x1={300}
-        y1={ty + 34}
-        x2={300}
-        y2={wy - 56}
-        lx={310}
-        ly={ty + 44}
+        x1={dimX}
+        y1={ty + tR}
+        x2={dimX}
+        y2={wy - wR}
+        lx={col}
+        ly={(ty + tR + wy - wR) / 2 + 4}
         ext={[
-          [200, ty + 34, 304, ty + 34],
-          [200, wy - 56, 304, wy - 56],
+          [cx, ty + tR, dimX + 4, ty + tR],
+          [cx, wy - wR, dimX + 4, wy - wR],
         ]}
       />
+      {vent && (
+        <>
+          <Dim
+            {...h}
+            id="vent.flangeGap"
+            label="Vent and driver gap (min)"
+            x1={vxs[0]}
+            y1={wBot}
+            x2={vxs[0]}
+            y2={vy - vR}
+            lx={col}
+            ly={(wBot + vy - vR) / 2 + 4}
+            ext={vxs[0] !== cx ? [[cx, wBot, vxs[0] - 4, wBot]] : []}
+          />
+          <Dim
+            {...h}
+            id="clearances.ventSide"
+            label="Vent side (min)"
+            x1={vxl + vR}
+            y1={vy}
+            x2={right - wall}
+            y2={vy}
+            lx={col}
+            ly={vy + 20}
+          />
+        </>
+      )}
       <Dim
         {...h}
         id="layout.marginBottom"
         label={m.bottom}
         inactive={!m.bottomActive}
         alsoHot={posHot && m.bottomActive}
-        x1={300}
-        y1={wy + 56}
-        x2={300}
+        x1={dimX}
+        y1={wBot}
+        x2={dimX}
         y2={bot}
-        lx={310}
-        ly={(wy + 56 + bot) / 2 + 4}
+        lx={col}
+        ly={vent ? bot - 6 : (wBot + bot) / 2 + 4}
         ext={[
-          [200, wy + 56, 304, wy + 56],
-          [280, bot, 304, bot],
+          [cx, wBot, dimX + 4, wBot],
+          [right, bot, dimX + 4, bot],
         ]}
       />
-      <Dim {...h} id="layout.marginSide" label="Side margin (min)" x1={120} y1={wy} x2={144} y2={wy} lx={112} ly={wy + 4} anchor="end" />
+      <Dim {...h} id="layout.marginSide" label="Side margin (min)" x1={left} y1={wy} x2={cx - wR} y2={wy} lx={left - 8} ly={wy + 4} anchor="end" />
     </Svg>
   );
 }
 
 /** Side section: a driver and the free space beside its basket. */
 export function ClearancesDiagram(h: HotProps) {
-  const H = 180;
+  const gap = 34; // wide enough to carry its label
+  const top = 20; // inner face of the top panel
+  const body = 120;
+  const H = top + 2 * gap + body; // inner face of the bottom panel
   return (
-    <Svg vb={`0 -10 440 ${H + 20}`} label="Driver side clearance, side section">
+    <Svg vb={`0 0 440 ${H + 20}`} label="Driver side clearance, side section">
       <rect className="panel" x={110} y={10} width={10} height={H} />
       <rect className="panel" x={120} y={10} width={180} height={10} />
       <rect className="panel" x={120} y={H} width={180} height={10} />
-      <rect className="panel" x={290} y={20} width={10} height={H - 20} />
-      <rect className="inner" x={120} y={20} width={170} height={H - 20} />
-      <rect className="flange" x={106} y={26} width={4} height={148} />
-      <rect className="driverbody" x={110} y={34} width={116} height={132} />
-      <Dim {...h} id="clearances.basket" label="Driver side" x1={170} y1={20} x2={170} y2={34} lx={170} ly={2} anchor="middle" />
+      <rect className="panel" x={290} y={top} width={10} height={H - top} />
+      <rect className="inner" x={120} y={top} width={170} height={H - top} />
+      <rect className="flange" x={106} y={top + gap - 8} width={4} height={body + 16} />
+      <rect className="driverbody" x={110} y={top + gap} width={116} height={body} />
+      <Dim {...h} id="clearances.basket" label="Driver side" x1={170} y1={top} x2={170} y2={top + gap} lx={180} ly={top + gap / 2 + 4} />
     </Svg>
   );
 }
 
-interface VentViewProps extends HotProps {
-  /** Ids of the dimensions to draw; each section's diagram shows only its own fields. */
-  show: string[];
-}
-
-/** Front view: vent(s) below the bottom driver's flange, inside the panels. */
-export function VentFront({ vent, show, ...h }: VentViewProps & { vent: VentSpec }) {
+/** Front view: vent(s) below the bottom driver's flange, inside the panels. Size and wall; gaps are in LayoutDiagram. */
+export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
   const pair = vent.count === 2;
   const R = 30; // outer half-size
   const r = 22; // inner half-size
   const cy = 88;
   const xs = pair ? [112 + 14 + R, 308 - 14 - R] : [210];
-  const cx0 = xs[0];
   const cxl = xs[xs.length - 1];
-  const round = vent.shape !== 'rect';
-  const on = (id: string) => show.includes(id);
-  const tube = (cx: number, k: number) =>
-    round ? (
-      <g key={k} className="vent">
-        <circle cx={cx} cy={cy} r={R} />
-        <circle className="bore" cx={cx} cy={cy} r={r} />
-      </g>
-    ) : (
-      <g key={k} className="vent">
-        <rect x={cx - R} y={cy - R} width={2 * R} height={2 * R} />
-        <rect className="bore" x={cx - r} y={cy - r} width={2 * r} height={2 * r} />
-      </g>
-    );
-
   return (
     <Svg vb="70 0 420 152" label="Vent, front view">
       <rect className="panel" x={100} y={-2} width={220} height={146} />
       <rect className="inner" x={112} y={-2} width={196} height={134} />
       <circle className="flange" cx={210} cy={-30} r={80} />
       <circle className="cutout" cx={210} cy={-30} r={68} />
-      {xs.map(tube)}
-      {on('vent.flangeGap') && (
-        <Dim
-          {...h}
-          id="vent.flangeGap"
-          label="Vent and driver gap (min)"
-          x1={cx0}
-          y1={50}
-          x2={cx0}
-          y2={cy - R}
-          lx={330}
-          ly={44}
-          ext={cx0 !== 210 ? [[210, 50, cx0 - 4, 50]] : []}
-        />
-      )}
-      {on('vent.size') && (
-        <Dim
-          {...h}
-          id="vent.size"
-          label="Inner area (total)"
-          x1={cxl - r}
-          y1={cy}
-          x2={cxl + r}
-          y2={cy}
-          lx={330}
-          ly={70}
-        />
-      )}
-      {on('vent.wall') && (
-        <Dim {...h} id="vent.wall" label="Wall thickness" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
-      )}
-      {on('clearances.ventSide') &&
-        (pair ? (
-          <Dim
-            {...h}
-            id="clearances.ventSide"
-            label="Vent side"
-            x1={cxl + R}
-            y1={cy}
-            x2={308}
-            y2={cy}
-            lx={330}
-            ly={92}
-          />
-        ) : (
-          <Dim
-            {...h}
-            id="clearances.ventSide"
-            label="Vent side"
-            x1={cx0}
-            y1={cy + R}
-            x2={cx0}
-            y2={132}
-            lx={330}
-            ly={128}
-          />
-        ))}
+      {xs.map((x) => (
+        <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape !== 'rect'} />
+      ))}
+      <Dim {...h} id="vent.size" label="Inner area (total)" x1={cxl - r} y1={cy} x2={cxl + r} y2={cy} lx={330} ly={70} />
+      <Dim {...h} id="vent.wall" label="Wall thickness" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
     </Svg>
   );
 }
 
 /** Side section: the tube through the baffle, running back towards the rear panel. */
-export function VentSide({ show, ...h }: VentViewProps) {
+export function VentSide(h: HotProps) {
   return (
     <Svg vb="70 0 420 96" label="Vent, side section of the bottom of the box">
       <rect className="panel" x={100} y={-2} width={12} height={94} />
@@ -361,109 +357,157 @@ export function VentSide({ show, ...h }: VentViewProps) {
         <rect x={100} y={33} width={150} height={30} />
         <rect className="bore" x={100} y={37} width={150} height={22} />
       </g>
-      {show.includes('vent.length') && (
-        <Dim
-          {...h}
-          id="vent.length"
-          label="Length"
-          x1={100}
-          y1={24}
-          x2={250}
-          y2={24}
-          lx={330}
-          ly={22}
-          ext={[[250, 33, 250, 20]]}
-        />
-      )}
-      {show.includes('vent.endGap') && (
-        <Dim {...h} id="vent.endGap" label="Vent back" x1={250} y1={48} x2={308} y2={48} lx={330} ly={52} />
-      )}
+      <Dim {...h} id="vent.length" label="Length" x1={100} y1={24} x2={250} y2={24} lx={330} ly={22} ext={[[250, 33, 250, 20]]} />
     </Svg>
   );
 }
 
+/** Positive value, or the fallback (empty or 0 fields while a driver is being entered). */
+const posOr = (v: number | undefined, fallback: number) => (v !== undefined && Number.isFinite(v) && v > 0 ? v : fallback);
+
 /**
- * Driver definition, side section through the baffle (cut away). Generic outline per shape kind, not the
- * driver's real proportions. Dimension ids are the Driver field names.
+ * Driver definition, side section through the baffle (cut away), drawn to the driver's own proportions: the outline
+ * the solver uses (driverProfile), scaled to fit. Flange thickness is not a field and is drawn fixed. Dimension ids
+ * are the Driver field names.
  */
-export function DriverDiagram({ shape, ...h }: HotProps & { shape: DriverShapeKind }) {
-  const cone = shape === 'cone';
-  const body = cone ? '150,48 250,75 300,75 300,145 250,145 150,172' : '150,48 300,48 300,172 150,172';
+export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Driver; baffle: number }) {
+  // Until flange, cutout and depth are all entered, show a typical driver of this shape instead.
+  const complete = [driver.flangeDia, driver.cutoutDia, driver.mountDepth].every((v) => posOr(v, 0) > 0);
+  const d: Driver = complete ? driver : { ...driver, flangeDia: 166, cutoutDia: 145, mountDepth: 78 };
+  const cone = shapeOf(d) === 'cone';
+  const x0 = 150; // baffle front face
+  const cy = 110; // driver axis
+  const ft = 6; // flange thickness, px
+  const extra = 20; // baffle beyond the flange
+  const col = 336; // label column right of the driver
+  const F = posOr(d.flangeDia, 1) / 2;
+  const C = posOr(d.cutoutDia, 1) / 2;
+  const B = posOr(basketDia(d), C * 2) / 2;
+  const D = posOr(d.mountDepth, 0);
+  const b = posOr(baffle, 18);
+  // Fit the largest diameter into 160 px and the depth into 170 px, whichever is tighter.
+  const s = Math.min(80 / Math.max(F, C, B), 170 / Math.max(D, b, 1));
+  const yF = F * s;
+  const yC = C * s;
+  const yB = B * s;
+  const bt = b * s;
+  const xR = x0 + D * s;
+  const pts = profileOutline(d).map(([z, r]) => [x0 + z * s, r * s] as const);
+  const outline = [...pts.map(([x, r]) => `${x},${cy - r}`), ...[...pts].reverse().map(([x, r]) => `${x},${cy + r}`)].join(' ');
+  const rRear = pts.length ? pts[pts.length - 1][1] : yB;
+  const yTop = cy - Math.max(yF, yC) - extra;
+  const yBot = cy + Math.max(yF, yC) + extra;
+  const panelH = Math.max(0, yBot - cy - yC);
+  const xFlange = x0 - ft - 26;
+  const xCutout = x0 - ft - 10;
+  const xBasket = x0 + Math.min(7, Math.max(1, (xR - x0) / 2));
+  const yDepth = yBot + 14;
+  const rm = magnetDia(d) / 2 * s;
+  const xm = x0 + Math.max(0, D - magnetDepth(d)) * s;
+  const yMagDepth = cy - rm - 14;
   return (
-    <Svg vb="30 -8 400 258" label="Driver outline, side section">
-      <rect className="panel" x={150} y={10} width={14} height={30} />
-      <rect className="panel" x={150} y={180} width={14} height={30} />
-      <polygon className="driverbody" points={body} />
-      <rect className="flange" x={144} y={30} width={6} height={160} />
-      <text className="note" x={157} y={6} textAnchor="middle">
+    <Svg vb="30 -8 440 258" label="Driver outline, side section">
+      {D > 0 && <polygon className="driverbody" points={outline} />}
+      <rect className="panel" x={x0} y={yTop} width={bt} height={panelH} />
+      <rect className="panel" x={x0} y={cy + yC} width={bt} height={panelH} />
+      <rect className="flange" x={x0 - ft} y={cy - yF} width={ft} height={2 * yF} />
+      <text className="note" x={x0 + bt / 2} y={yTop - 4} textAnchor="middle">
         baffle
       </text>
       <Dim
         {...h}
         id="flangeDia"
         label="Flange Ø"
-        x1={118}
-        y1={30}
-        x2={118}
-        y2={190}
+        x1={xFlange}
+        y1={cy - yF}
+        x2={xFlange}
+        y2={cy + yF}
         lx={110}
         ly={64}
         anchor="end"
         ext={[
-          [144, 30, 114, 30],
-          [144, 190, 114, 190],
+          [x0 - ft, cy - yF, xFlange - 4, cy - yF],
+          [x0 - ft, cy + yF, xFlange - 4, cy + yF],
         ]}
       />
       <Dim
         {...h}
         id="cutoutDia"
         label="Cutout Ø"
-        x1={134}
-        y1={40}
-        x2={134}
-        y2={180}
+        x1={xCutout}
+        y1={cy - yC}
+        x2={xCutout}
+        y2={cy + yC}
         lx={110}
         ly={164}
         anchor="end"
         ext={[
-          [150, 40, 130, 40],
-          [150, 180, 130, 180],
+          [x0, cy - yC, xCutout - 4, cy - yC],
+          [x0, cy + yC, xCutout - 4, cy + yC],
         ]}
       />
-      <Dim {...h} id="basketDia" label={cone ? 'Basket Ø' : 'Body Ø'} x1={157} y1={50} x2={157} y2={170} lx={110} ly={114} anchor="end" />
+      {cone ? (
+        <Dim {...h} id="basketDia" label="Basket Ø" x1={xBasket} y1={cy - yB} x2={xBasket} y2={cy + yB} lx={110} ly={114} anchor="end" />
+      ) : (
+        // A cylinder's body is the same Ø all the way back: measure it behind the driver, away from the flange dims.
+        <Dim
+          {...h}
+          id="basketDia"
+          label="Body Ø"
+          x1={xR + 14}
+          y1={cy - yB}
+          x2={xR + 14}
+          y2={cy + yB}
+          lx={Math.max(col, xR + 24)}
+          ly={cy + 4}
+          ext={[
+            [xR, cy - yB, xR + 18, cy - yB],
+            [xR, cy + yB, xR + 18, cy + yB],
+          ]}
+        />
+      )}
       <Dim
         {...h}
         id="mountDepth"
         label="Mounting depth"
-        x1={150}
-        y1={224}
-        x2={300}
-        y2={224}
-        lx={225}
-        ly={242}
+        x1={x0}
+        y1={yDepth}
+        x2={xR}
+        y2={yDepth}
+        lx={(x0 + xR) / 2}
+        ly={yDepth + 18}
         anchor="middle"
         ext={[
-          [150, 210, 150, 228],
-          [300, cone ? 145 : 172, 300, 228],
+          [x0, yBot, x0, yDepth + 4],
+          [xR, cy + rRear, xR, yDepth + 4],
         ]}
       />
       {cone && (
         <>
-          <Dim {...h} id="magnetDia" label="Magnet Ø" x1={285} y1={75} x2={285} y2={145} lx={320} ly={114} />
+          <Dim
+            {...h}
+            id="magnetDia"
+            label="Magnet Ø"
+            x1={xm + 0.7 * (xR - xm)}
+            y1={cy - rm}
+            x2={xm + 0.7 * (xR - xm)}
+            y2={cy + rm}
+            lx={col}
+            ly={cy + 4}
+          />
           <Dim
             {...h}
             id="magnetDepth"
             label="Magnet depth"
-            x1={250}
-            y1={60}
-            x2={300}
-            y2={60}
-            lx={275}
-            ly={50}
-            anchor="middle"
+            x1={xm}
+            y1={yMagDepth}
+            x2={xR}
+            y2={yMagDepth}
+            lx={col}
+            ly={yMagDepth + 4}
             ext={[
-              [250, 75, 250, 56],
-              [300, 75, 300, 56],
+              [xm, cy - rm, xm, yMagDepth - 4],
+              [xR, cy - rm, xR, yMagDepth - 4],
             ]}
           />
         </>

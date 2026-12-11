@@ -57,5 +57,5 @@ npm run build    # production build into dist/
 Every push to `master` runs the tests and publishes the site to GitHub Pages
 (`.github/workflows/deploy.yml`). One-time setup: GitHub → Settings → Pages → Source: **GitHub Actions**.
 
-Docs: [style guide](docs/STYLE_GUIDE.md) · [wishlist](docs/WISHLIST.md) ·
+Docs: [style guide](docs/STYLE_GUIDE.md) · [wishlist](docs/plans/WISHLIST.md) ·
 [driver file format](docs/DRIVER_FILE_INSTRUCTIONS.md). VituixCAD files for working with the dev server: `dev-files/` (not used by the tests; their `.vxe` files are in `src/core/testdata/vxe/`).
