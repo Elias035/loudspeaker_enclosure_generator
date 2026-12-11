@@ -73,7 +73,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 ## 4. Layout
 
-- Three columns: **inputs** (Drivers, Enclosure) | **Dimensions** (depth map) |
+- Three columns: **inputs** (Drivers, Enclosure) | **Dimensions** |
   **Design** + **Saved designs**. Collapses to 2, then 1 column on narrow screens.
 - Everything lives in a `.card` (surface, 1 px border, 8 px radius, 12×14 px padding).
 - Leave visible space between unrelated groups inside a card (e.g. between search
@@ -131,8 +131,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - Text and number fields **commit on blur or Enter**; Escape reverts to the last committed
   value, and invalid text reverts on blur. Nothing recalculates while typing (use
   `NumField` / `TextField`). Selects, radios, checkboxes and dragging apply immediately.
-- Prefer direct manipulation to tiny targets: the depth map is a 2-D pad you drag
-  across, not a grid of dots to click.
+- Prefer direct manipulation to tiny targets: drag across an area rather than clicking a
+  grid of small dots.
 - Text fields that have a matching action submit on **Enter** (design name → Save).
 - Buttons in the top bar carry a tooltip explaining what they do and what they replace.
 - Top bar: Export/Import JSON are grouped at the right. "Reset to example" and "Initialize" are not
@@ -227,8 +227,7 @@ title shows a dimmed `n changed` when any rule is set. One row per hard-limit ru
 default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
 rules` appears when any of them is changed.
 
-**Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step →
-depth map (folded). Dimensions are design decisions (constraints); goals measure performance.
+**Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step. Dimensions are design decisions (constraints); goals measure performance.
 - **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
   automatic minimum as placeholder and its source below it; min = max fixes a dimension), and a
   `minimize` tick box after each max (keeps the smallest designs on it; applied in W, H, D
@@ -252,12 +251,8 @@ depth map (folded). Dimensions are design decisions (constraints); goals measure
   labels share a row; a goal every member meets equally picks nothing) · W · H · D · one
   column per active goal (`v m/s`, `f₁ Hz`, …). Each dimension is coloured on the blue ramp
   over its range across the front (dark = smallest). A line under it gives the front's size.
-  Clicking a row selects it like the map; the selected row is highlighted. Without goals it
+  Clicking a row selects that design; the selected row is highlighted. Without goals it
   lists what the constraints keep (when few enough), else a one-line hint.
-- **Depth map** (`details.collapsible`, closed): the depth colour scale, then the map, full
-  card width. Front boxes (or, without goals, what the constraints keep) are drawn on the
-  ramp and the rest dimmed; a cell with a front member shows that member. Picking a box keeps
-  its vent in the Design card.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a

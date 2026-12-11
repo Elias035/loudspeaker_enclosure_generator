@@ -63,7 +63,6 @@ export interface FeasibleResult {
   points: FeasiblePoint[];
   /** Dimension computed from the volume; the other two are stepped on the grid. */
   solvedDim: DimKey;
-  gridDims: [DimKey, DimKey];
   /** Gross volume without the vent; each bass reflex point adds its own vent displacement. */
   grossL: number;
   ranges: Ranges;
@@ -116,7 +115,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   }
   const solvedDim: DimKey = !isFixed(ranges.d) ? 'd' : !isFixed(ranges.h) ? 'h' : !isFixed(ranges.w) ? 'w' : 'd';
   const [a, b] = DIMS.filter((d) => d !== solvedDim) as [DimKey, DimKey];
-  if (diagnosis.length) return { ...base, points: [], solvedDim, gridDims: [a, b], diagnosis };
+  if (diagnosis.length) return { ...base, points: [], solvedDim, diagnosis };
 
   if (DIMS.every((d) => isFixed(ranges[d]))) {
     const int = { w: ranges.w.min.value, h: ranges.h.min.value, d: ranges.d.min.value };
@@ -124,19 +123,18 @@ export function feasibleSet(p: Project): FeasibleResult {
     const volOk = (L: number) => Math.abs(got - L) / L <= VOLUME_TOLERANCE;
     if (bassReflex) {
       const ch = chooseVent(configs, p, (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
-      if (ch) return { ...base, points: [makePoint(p, ranges, int, ch)], solvedDim, gridDims: [a, b], diagnosis: [] };
+      if (ch) return { ...base, points: [makePoint(p, ranges, int, ch)], solvedDim, diagnosis: [] };
       const issues = ventIssues(configs, p, () => int);
       if (issues.length && configs.some((c) => volOk(grossL + c.displacementL))) {
-        return { ...base, points: [], solvedDim, gridDims: [a, b], diagnosis: [`Vent doesn't fit: ${issues.join('; ')}.`] };
+        return { ...base, points: [], solvedDim, diagnosis: [`Vent doesn't fit: ${issues.join('; ')}.`] };
       }
     } else if (volOk(grossL)) {
-      return { ...base, points: [makePoint(p, ranges, int)], solvedDim, gridDims: [a, b], diagnosis: [] };
+      return { ...base, points: [makePoint(p, ranges, int)], solvedDim, diagnosis: [] };
     }
     return {
       ...base,
       points: [],
       solvedDim,
-      gridDims: [a, b],
       diagnosis: [
         `All three dimensions fixed: ${got.toFixed(2)} L inside, ${grossL.toFixed(2)} L needed. Free one up.`,
       ],
@@ -205,7 +203,7 @@ export function feasibleSet(p: Project): FeasibleResult {
     }
   }
 
-  return { ...base, points, solvedDim, gridDims: [a, b], truncated, diagnosis };
+  return { ...base, points, solvedDim, truncated, diagnosis };
 }
 
 export interface ExactResult {

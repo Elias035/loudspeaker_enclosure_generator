@@ -29,7 +29,7 @@ export function App() {
   });
   const [fixed, setFixed] = useState<Partial<Dims>>(initial.fixed);
   const [solveFor, setSolveFor] = useState<DimKey>(initial.solveFor);
-  // Vent of the design picked on the map or in the front list (kept until the dimensions are edited by hand).
+  // Vent of the design picked in the results list (kept until the dimensions are edited by hand).
   const [preferVent, setPreferVent] = useState<string | undefined>(undefined);
 
   useEffect(() => saveState(state), [state]);

@@ -5,8 +5,9 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 ## Goals
 - Driver position `auto` (top / centre chosen by the solver). Needs something to decide by (a
   tweeter-height constraint fixes the height either way).
-- Replace the depth map with something more useful once the dimensions are mostly constrained,
-  e.g. vent behaviour (air velocity, f₁, length) as a function of vent size.
+- A view of the designs that fit, now the depth map is gone (removed 2026-12-11), once the
+  dimensions are mostly constrained: e.g. vent behaviour (air velocity, f₁, length) as a
+  function of vent size.
 
 ## Material and vent tubes
 - Rename the Panels section to **Material** and move the vent wall thickness there. Split it into a round-vent value
