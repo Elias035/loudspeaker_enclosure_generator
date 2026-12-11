@@ -279,22 +279,26 @@ rules` appears when any of them is changed.
   standard pipe in the velocity range (`Ø90 | Ø110 | Ø125`, smallest first; src/core/pipes.ts),
   pipes that don't fit the box dimmed and disabled, each with area, length, velocity and f₁ as
   tooltip. Snap Ø is the one project setting in this section (it is about which
-  sizes exist, not which one is picked). Under the slider a dimmed detail line with hints:
-  `Ø 109 × 244 mm · 17.2 m/s (quiet) · f₁ 529 Hz`; the use in brackets is green for quiet /
+  sizes exist, not which one is picked). Under the control a dimmed line of hints in three fixed
+  columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `Ø 109 × 244 mm` |
+  `17.2 m/s (quiet)` | `f₁ 529 Hz`; the use in brackets is green for quiet /
   hi-fi, plain for general, amber for PA / SPL and too fast (`velocityUse`); tooltips explain
   velocity and f₁. Auto vent settings get a segmented chooser. Vent rows appear only when a
   vent fits.
   There is no results list: when the designs the constraints keep change and the selected one
   is no longer among them, the selection moves to the nearest kept design.
 
-**Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
-Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
-`+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
-gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm` (a tube
-using a panel as a wall adds `against bottom panel` /
-`against side panels`; a standard pipe reads `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²`). Under it: `vent performance: 17.2 m/s (quiet) · f₁ 529 Hz` (the same hints as the slider)
-and, when auto sizing picked a size other than the one set, a dimmed `set in VituixCAD: 1 vent,
-98.8 cm², 26.1 cm → same Fb` (VituixCAD's units: area per vent, cm).
+**Design** — a read-only summary of the selected design; it has no controls (the design is
+picked in Free parameters). Results are property tables (`table.spec`: fixed label column,
+values with units), never run-on strings whose spacing shifts. Dimension table: dimension |
+External | Internal (mm). Then the status (✓ / red `constraints violated:` list, vent
+problems included). A fitting vent gets a **Vent** table, one row each: Location · Vents (2:
+`2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
+(`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall) · In VituixCAD (only when
+auto sizing or the count differs from the vent as set: `1 vent, 98.8 cm², 26.1 cm (same Fb)`,
+VituixCAD's units). Air velocity and f₁ are not repeated here: they are hints at the Vent size
+control. Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
+`+ Vent(s)` row.
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
 draws its airway flush with that panel (no wall there). The side section dimensions the free

@@ -4,7 +4,7 @@ import type { ExactResult, FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
 import { freedoms, isFree, nearestDesign, pickOf, shiftFor, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
 import { ventSizing } from '../core/ventTuning';
-import { PIPES, pipeInner, pipeLabel } from '../core/pipes';
+import { PIPES, pipeLabel } from '../core/pipes';
 import { F1Hint, VelocityHint } from './VentHints';
 import { ventSize } from './ventText';
 
@@ -161,14 +161,20 @@ function missed(pick: VentPick | undefined, v: VentPlacement): string {
   return '';
 }
 
-/** Under the Vent size slider: `Ø110 pipe (inner Ø 104.6) × 244 mm`, then the air velocity (what it suits) and f₁ as hints. */
+/**
+ * Under the Vent size control, in fixed cells so nothing shifts while the size changes: the vent (`Ø110 pipe × 222 mm`),
+ * then the air velocity (what it suits) and f₁ as hints.
+ */
 function SizeDetail({ vent: v, project: p }: { vent: VentPlacement; project: Project }) {
   const n = v.centres.length;
-  const each = v.pipe ? `${pipeLabel(v.pipe)} (inner Ø ${r1(pipeInner(v.pipe))})` : ventSize(v);
   return (
-    <span className="detail">
-      {n > 1 ? `${n} × ` : ''}
-      {each} × {Math.round(v.length)} mm · <VelocityHint project={p} velocity={v.velocity} /> · <F1Hint hz={v.resonanceHz} />
+    <span className="detail sizehints">
+      <span>
+        {n > 1 ? `${n} × ` : ''}
+        {v.pipe ? pipeLabel(v.pipe) : ventSize(v)} × {Math.round(v.length)} mm
+      </span>
+      <VelocityHint project={p} velocity={v.velocity} />
+      <F1Hint hz={v.resonanceHz} />
     </span>
   );
 }

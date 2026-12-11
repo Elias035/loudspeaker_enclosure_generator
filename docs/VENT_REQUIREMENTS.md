@@ -47,7 +47,7 @@ and count entered by hand).
 - Flared or radiused ends tolerate a higher velocity than sharp ends. The app's vents are plain tubes, so it treats
   them the same.
 
-**Hint.** The Vent size slider and the Design card show the velocity with what it suits, after this guide:
+**Hint.** Under the Vent size control (Free parameters) the velocity shows with what it suits, after this guide:
 
 | Use | Air velocity |
 |---|---|
@@ -101,8 +101,8 @@ Example: VituixCAD's default vent, Ø 90.3 mm × 156 mm with k 0.732, has L_eff 
 passes it out as a narrow peak, and higher resonances follow at 2 f₁, 3 f₁ and so on. Box modes (standing waves
 between the panels) add to it. The woofer's low-pass filter must already have attenuated its output well before f₁.
 
-**Hint.** The app doesn't know the woofer's low-pass, so f₁ is shown, not checked: next to the Vent size slider
-and in the Design card, with this advice as the tooltip. On the tuning curve a smaller vent is shorter and
+**Hint.** The app doesn't know the woofer's low-pass, so f₁ is shown, not checked: next to the Vent size slider,
+with this advice as the tooltip. On the tuning curve a smaller vent is shorter and
 resonates higher. How far above the low-pass f₁ should sit is still open (see the wishlist); as a rough start, keep
 it well above, by more the shallower the filter. For a given f₁ the length is bounded by
 **L + k·D₁ ≤ c / (2 · f₁)**: at 500 Hz, L_eff ≤ 343 mm, so VituixCAD's default vent (Ø 90.3) may be up to 277 mm
@@ -184,9 +184,9 @@ free space at its end first); the Free parameters controls pick another.
 **Outputs.**
 - Enclosure card: the vent as set, with its velocity (what it suits) and f₁; the auto range (area, length,
   velocity, f₁); and why auto fell back.
-- Design card: `vent performance: 17.2 m/s (quiet) · f₁ 529 Hz`. When auto picked a different size or
-  count, also `set in VituixCAD: 1 vent, 93.4 cm², 24.4 cm → same Fb`. Enter that in VituixCAD to confirm the response
-  and VmaxR.
+- Free parameters, under Vent size: `Ø 109 × 244 mm | 17.2 m/s (quiet) | f₁ 529 Hz`.
+- Design card, Vent table: location, section, area, length; when auto picked a different size or count, also
+  *In VituixCAD* `1 vent, 93.4 cm², 24.4 cm (same Fb)`. Enter that in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
 **Worked example** (the built-in example: VituixCAD's default vent and VmaxR 25.1 m/s at 100 W, the default

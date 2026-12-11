@@ -132,14 +132,10 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 .saverow { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 
 .volume tr.total td { font-weight: 600; border-top: 1px solid var(--ink-2); }
-table.exact { table-layout: fixed; }
-table.exact th:nth-child(1) { width: auto; }
-table.exact th:nth-child(2), table.exact th:nth-child(3) { width: 96px; }
-table.exact th:nth-child(4) { width: 84px; }
-.exact td, .exact th { padding: 3px 8px; }
-.exact .right { text-align: right; }
-.exact .center { text-align: center; }
-.exact .solved { display: inline-block; width: 72px; padding: 2px 5px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Design card: read-only property tables (label | value), fixed columns so values don't shift */
+table.spec { table-layout: fixed; margin-bottom: 8px; }
+table.spec td:first-child { width: 110px; }
+table.spec.dims th:nth-child(2), table.spec.dims th:nth-child(3) { width: 96px; }
 
 svg.baffle { display: block; margin: 4px 0; }
 svg.baffle .panel { fill: #4a3c2a; stroke: #b49c78; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -267,6 +263,9 @@ input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-i
 .freedoms .fixedby { font-size: 12px; color: var(--ink-2); }
 .freedoms .numcell { text-align: right; font-variant-numeric: tabular-nums; }
 .freedoms .detail { grid-column: 2 / -1; margin-top: -3px; font-size: 12px; color: var(--ink-2); }
+/* Vent size hints: size | velocity | f₁ in fixed columns, tabular figures */
+.freedoms .sizehints { display: grid; grid-template-columns: 1fr 130px 76px; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.freedoms .sizehints > :last-child { text-align: right; }
 .freedoms .withsnap { display: flex; align-items: center; gap: 8px; }
 .freedoms .withsnap > :first-child { flex: 1; min-width: 0; }
 .freedoms .snap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }

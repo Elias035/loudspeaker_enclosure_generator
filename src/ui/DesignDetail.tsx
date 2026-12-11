@@ -1,21 +1,18 @@
 import { useState } from 'react';
-import type { DimKey, Dims, Project } from '../core/types';
+import type { DimKey, Project } from '../core/types';
 import type { ExactResult } from '../core/solver';
 import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES, toExt } from '../core/bounds';
-import { NumField } from './NumField';
 import { BafflePreview } from './BafflePreview';
-import { describeVent, vituixcadVent } from './ventText';
-import { F1Hint, VelocityHint } from './VentHints';
+import { ventSize, vituixcadVent } from './ventText';
+import { pipeInner, pipeLabel } from '../core/pipes';
 import type { VentPlacement } from '../core/types';
 
 interface Props {
   project: Project;
-  fixed: Partial<Dims>;
-  solveFor: DimKey;
+  /** The selected design (picked in the Dimensions card's Free parameters). */
   result: ExactResult | null;
-  onFixedChange: (fixed: Partial<Dims>, solveFor: DimKey) => void;
   onSave: (name: string) => void;
   /** Viewing a saved design: nothing can be changed or saved. */
   locked?: boolean;
@@ -25,7 +22,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, onSave, locked }: Props) {
+export function DesignDetail({ project, result, onSave, locked }: Props) {
   const [name, setName] = useState('');
   const vb = volumeBreakdown(project, result?.vent?.displacementL);
   const box = result?.box;
@@ -58,36 +55,20 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         </button>
       </div>
       <h2>Design</h2>
-      <p className="muted small">Fix two external dimensions; the third is solved from the volume.</p>
-      <table className="exact">
+      <table className="spec dims">
         <thead>
           <tr>
             <th></th>
-            <th className="right">External</th>
-            <th className="right">Internal</th>
-            <th className="center">Solve for</th>
+            <th className="numcell">External</th>
+            <th className="numcell">Internal</th>
           </tr>
         </thead>
         <tbody>
           {DIMS.map((dim) => (
             <tr key={dim}>
               <td>{cap(DIM_NAMES[dim])}</td>
-              <td className="right">
-                {dim === solveFor ? (
-                  <b className="solved">{box ? r1(box.ext[dim]) : '—'}</b>
-                ) : (
-                  <NumField value={fixed[dim]} optional onChange={(v) => onFixedChange({ ...fixed, [dim]: v }, solveFor)} />
-                )}
-              </td>
-              <td className="numcell muted">{box ? r1(box.int[dim]) : '—'}</td>
-              <td className="center">
-                <input
-                  type="radio"
-                  name="solveFor"
-                  checked={solveFor === dim}
-                  onChange={() => onFixedChange({ ...fixed, ...(box ? { [solveFor]: r1(box.ext[solveFor]) } : {}) }, dim)}
-                />
-              </td>
+              <td className="numcell">{box ? `${r1(box.ext[dim])} mm` : '—'}</td>
+              <td className="numcell muted">{box ? `${r1(box.int[dim])} mm` : '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -110,12 +91,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
         </div>
       )}
       {result && problems === 0 && <p className="ok">✓ everything fits</p>}
-      {bassReflex && result?.vent && (
-        <p className="small">
-          <span className="muted">vent:</span> {describeVent(result.vent)}
-        </p>
-      )}
-      {bassReflex && result?.vent && <VentPerf project={project} vent={result.vent} />}
+      {bassReflex && result?.vent && <VentTable project={project} vent={result.vent} />}
 
       <details className="collapsible">
         <summary>
@@ -173,17 +149,38 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
   );
 }
 
-/** The chosen vent's air velocity (and what it suits) and f₁, and how to set it in VituixCAD. */
-function VentPerf({ project, vent }: { project: Project; vent: VentPlacement }) {
-  const V = project.vent;
-  const vx = vituixcadVent(vent, V);
+const ARRANGEMENT: Record<VentPlacement['arrangement'], string> = { single: '', side: 'side by side', stacked: 'stacked', apart: 'apart' };
+
+/**
+ * The chosen vent, one property per row: what to build, and what to enter in VituixCAD when it differs from the vent
+ * as set. Air velocity and f₁ are hints at the Vent size control (Free parameters), not repeated here.
+ */
+function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement }) {
+  const n = v.centres.length;
+  const against = [...new Set(v.open.filter(Boolean))];
+  const vx = vituixcadVent(v, project.vent);
+  const rows: [string, string][] = [
+    ['Location', v.location === 'front' ? 'Front' : 'Rear'],
+    ...(n > 1 ? ([['Vents', `2, ${ARRANGEMENT[v.arrangement]}`]] as [string, string][]) : []),
+    ['Section', v.pipe ? `${pipeLabel(v.pipe)}, inner Ø ${r1(pipeInner(v.pipe))} mm` : `${ventSize(v)} mm`],
+    ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
+    ['Length', `${Math.round(v.length)} mm`],
+    ...(against.length ? ([['Against', against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][]) : []),
+    ...(vx ? ([['In VituixCAD', `${vx} (same Fb)`]] as [string, string][]) : []),
+  ];
   return (
     <>
-      <p className="small">
-        <span className="muted">vent performance:</span> <VelocityHint project={project} velocity={vent.velocity} /> ·{' '}
-        <F1Hint hz={vent.resonanceHz} />
-      </p>
-      {vx && <p className="muted small">set in VituixCAD: {vx} → same Fb</p>}
+      <h3>Vent</h3>
+      <table className="spec">
+        <tbody>
+          {rows.map(([k, val]) => (
+            <tr key={k}>
+              <td className="muted">{k}</td>
+              <td>{val}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }

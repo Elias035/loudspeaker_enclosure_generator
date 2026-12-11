@@ -17,21 +17,22 @@ import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
 import { useVxeBasis } from './ui/vxeSource';
 
-const r1 = (v: number) => Math.round(v * 10) / 10;
+/** A design's two grid dimensions (external): the ones the search steps; the third is solved from the volume. */
+const gridDims = (pt: FeasiblePoint, solvedDim: DimKey): Partial<Dims> => {
+  const g: Partial<Dims> = { w: pt.ext.w, h: pt.ext.h, d: pt.ext.d };
+  delete g[solvedDim];
+  return g;
+};
 
 export function App() {
   const [state, setState] = useState<AppState>(loadState);
   const fileRef = useRef<HTMLInputElement>(null);
-  // Start with the first feasible combination selected so the design panel isn't empty.
-  const [initial] = useState(() => {
+  // The selected design: two external dimensions (the third is solved from the volume). Set by Free parameters and,
+  // when the designs that fit change, moved to the nearest one that does (see below). Starts on the first design.
+  const [given, setGiven] = useState<Partial<Dims>>(() => {
     const r = feasibleSet(state.project);
-    const pt = r.points[0];
-    return pt
-      ? { fixed: { w: pt.ext.w, h: pt.ext.h, d: r1(pt.ext.d) }, solveFor: r.solvedDim }
-      : { fixed: {}, solveFor: 'd' as DimKey };
+    return r.points[0] ? gridDims(r.points[0], r.solvedDim) : {};
   });
-  const [fixed, setFixed] = useState<Partial<Dims>>(initial.fixed);
-  const [solveFor, setSolveFor] = useState<DimKey>(initial.solveFor);
   // The vent picked for the selected design (results list, Free parameters): a preference the solver keeps when it fits.
   const [ventPick, setVentPick] = useState<VentPick | undefined>(undefined);
   // Driver position auto: where the user put the drivers (shift below the top position), if anywhere.
@@ -47,11 +48,6 @@ export function App() {
   const locked = !!viewed;
 
   const result = useMemo(() => feasibleSet(project), [project]);
-  const given = useMemo(() => {
-    const g = { ...fixed };
-    delete g[solveFor];
-    return g;
-  }, [fixed, solveFor]);
   const exact = useMemo(() => exactSolve(project, given, ventPick, shift), [project, given, ventPick, shift]);
   /** The project as the selected design has it: the drivers where the solver or the user put them. */
   const shown = useMemo(() => withShift(project, exact?.shift), [project, exact]);
@@ -59,10 +55,7 @@ export function App() {
   const steps = useMemo(() => constraintSteps(result.points, project), [result, project]);
 
   /** Select a design's box (the third dimension solved from the volume as in the search); the vent pick stays. */
-  const selectBox = (pt: FeasiblePoint) => {
-    setFixed({ w: pt.ext.w, h: pt.ext.h, d: r1(pt.ext.d) });
-    setSolveFor(result.solvedDim);
-  };
+  const selectBox = (pt: FeasiblePoint) => setGiven(gridDims(pt, result.solvedDim));
 
   // When the designs that fit change, a selection that is no longer one of them moves to the nearest one that is.
   useEffect(() => {
@@ -89,8 +82,7 @@ export function App() {
 
   const load = (d: SavedDesign) => {
     setState((s) => ({ ...s, project: d.project, viewing: d.id }));
-    setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
-    setSolveFor('d');
+    setGiven({ w: d.box.ext.w, h: d.box.ext.h });
     setVentPick(undefined);
     setShift(d.project.layout.shift);
   };
@@ -107,7 +99,7 @@ export function App() {
   const importJson = async (file: File) => {
     try {
       setState({ ...parseState(await file.text()), viewing: null });
-      setFixed({});
+      setGiven({});
       setVentPick(undefined);
       setShift(undefined);
     } catch (e) {
@@ -156,7 +148,7 @@ export function App() {
           onClick={() => {
             if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
               setState((s) => ({ ...s, project: sampleProject(), viewing: null }));
-              setFixed({});
+              setGiven({});
               setVentPick(undefined);
               setShift(undefined);
             }
@@ -170,7 +162,7 @@ export function App() {
           onClick={() => {
             if (confirm('Clear the current inputs (drivers, constraints and all values)? Saved designs are kept.')) {
               setState((s) => ({ ...s, project: initProject(), viewing: null }));
-              setFixed({});
+              setGiven({});
               setVentPick(undefined);
               setShift(undefined);
             }
@@ -214,13 +206,7 @@ export function App() {
           <DesignDetail
             locked={locked}
             project={shown}
-            fixed={fixed}
-            solveFor={solveFor}
             result={exact}
-            onFixedChange={(f, s) => {
-              setFixed(f);
-              setSolveFor(s);
-            }}
             onSave={save}
           />
           <SavedDesigns
