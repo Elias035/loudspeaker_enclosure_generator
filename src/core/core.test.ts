@@ -28,7 +28,7 @@ const p: Project = {
     { id: 'tw', name: '1" tweeter', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },
     { id: 'wf', name: '6.5" woofer', shape: 'cone', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 },
   ],
-  material: { panel: 18 },
+  material: { panel: 18, ventWallRound: 3, ventWallRect: 3 },
   layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
   clearances: { basket: 5 },
   bracing: { mode: 'percent', value: 5 },
@@ -255,27 +255,31 @@ describe('exact solve', () => {
 const A50 = (Math.PI * 25 ** 2) / 100;
 
 /** Bass reflex sample: one round Ø 50 vent, 100 mm long, location and arrangement auto. */
-const bassReflex = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => ({
+/** Test vent settings; `wall` sets both vent walls (Material). */
+type TestVent = Partial<VentSpec> & { wall?: number };
+const withWall = (wall: number | undefined) => (wall === undefined ? p.material : { ...p.material, ventWallRound: wall, ventWallRect: wall });
+const bassReflex = ({ wall, ...vent }: TestVent = {}, extra: Partial<Project> = {}): Project => ({
   ...p,
   enclosure: 'bassReflex',
   vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
+  material: withWall(wall),
   ...extra,
 });
 
 describe('vent', () => {
   it('round displacement: outer area × inside length × count', () => {
-    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: A50, wall: 3 });
+    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: A50 }, withWall(3));
     expect(shape.outerW).toBeCloseTo(56, 9);
     expect(ventDisplacementL(shape, 132, 2)).toBeCloseTo((Math.PI * 28 ** 2 * 132 * 2) / 1e6, 9);
   });
 
   it('two vents split the total area', () => {
-    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: 40 }, 2);
+    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: 40 }, p.material, 2);
     expect(shape.section).toEqual({ kind: 'round', dia: expect.closeTo(2 * Math.sqrt(2000 / Math.PI), 9) });
   });
 
   it('rect: square first, squeezed shapes keep the area, never beyond max aspect', () => {
-    const groups = ventShapes({ ...p.vent, shape: 'rect', areaCm2: 25, wall: 0, maxAspect: 3 });
+    const groups = ventShapes({ ...p.vent, shape: 'rect', areaCm2: 25, maxAspect: 3 }, withWall(0));
     expect(groups[0]).toHaveLength(1);
     expect(groups[0][0].outerW).toBeCloseTo(50);
     for (const g of groups)
@@ -505,10 +509,11 @@ describe('driver shape', () => {
 
 describe('vent against a panel', () => {
   const A50 = (Math.PI * 25 ** 2) / 100;
-  const bassReflex = (vent: Partial<VentSpec> = {}): Project => ({
+  const bassReflex = ({ wall, ...vent }: TestVent = {}): Project => ({
     ...p,
     enclosure: 'bassReflex',
     vent: { ...p.vent, shape: 'round', count: 1, areaCm2: A50, length: 100, ...vent },
+    material: withWall(wall),
   });
 
   it('only rectangular tubes get panel variants, one wall thinner, less displacement', () => {
@@ -648,7 +653,7 @@ describe('symmetry', () => {
 describe('vent preference', () => {
   it('auto shape: round first, then square, then flatter', () => {
     const vp: Project = { ...p, enclosure: 'bassReflex', vent: { ...p.vent, shape: 'auto', count: 1, areaCm2: 50, length: 100, maxAspect: 2 } };
-    const groups = ventShapes(vp.vent);
+    const groups = ventShapes(vp.vent, vp.material);
     expect(groups[0].map((s) => s.section.kind)).toEqual(['round']);
     expect(groups[1].every((s) => s.aspect === 1)).toBe(true);
     expect(groups.slice(2).every((g) => g.every((s) => s.aspect > 1))).toBe(true);

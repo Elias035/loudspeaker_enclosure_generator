@@ -38,7 +38,8 @@ Nothing to install: it runs in your browser.
 6. In the Dimensions card, set **Constraints** for what you have decided: W, H and D ranges (min = max fixes one;
    tick **minimize** to keep only the smallest),
    plus e.g. Tweeter height = 950 or Baffle area: smallest. The vent **Goals** (air velocity, vent resonance, vent
-   section) then rank what is left; **Best trade-offs** lists the best design per goal and a balanced one.
+   section) then rank what is left. **Free parameters** shows what each dimension and vent choice is fixed by,
+   and a slider or chooser for whatever is still free: move it to pick a design.
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

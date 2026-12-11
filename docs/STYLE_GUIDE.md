@@ -198,7 +198,9 @@ file again), `Choose .vxe…` (no handle to the file here), `Re-open` (browsers 
 file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
 values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
-- **Panels** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness).
+- **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (round)
+  (bass reflex; empty = 3.2, a typical PVC pipe wall; standard pipes use their own) · Vent wall (rectangular)
+  (bass reflex; empty = panel thickness). The vent walls are drawn in the Vent diagram.
 - **Vent** (bass reflex only, always open: primary inputs): Number of vents (auto / 1 / 2; also
   when linked: the count to build, each on the tuning curve; follows the file when it is first
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
@@ -206,7 +208,7 @@ fold. All values have units.
   hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (auto / round /
   rectangular) · Snap Ø (round) checkbox (not for rectangular; disabled unless Vent size is
   auto; round vents are then standard pipes only, see src/core/pipes.ts) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
-  round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
+  round). Requirements default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
   rectangular tube may use a panel as one airway wall (no option for it; the solver
@@ -223,7 +225,8 @@ fold. All values have units.
   touch) · Bottom margin (min only) · Side margin (min) · Driver side (min) (free space around
   each basket inside the box) · Vent side (min) (bass reflex; optional, placeholder 0 = may
   touch; a tube using a panel as its wall is exempt on that side) · Driver position (top /
-  centre). The top margin says `(sets position)` in top mode and `(min only)` when centred.
+  centre / auto; auto: the drivers may sit anywhere between the margins, set per design in Free
+  parameters). The top margin says `(sets position)` in top mode and `(min only)` otherwise.
   Side clearances are plain minimums: more space is not preferred. There is no separate
   Clearances section; the back clearances are hard minimums in Rules, and the Design card's
   side view shows what a design gets.
@@ -241,7 +244,7 @@ title shows a dimmed `n changed` when any rule is set. One row per hard-limit ru
 default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
 rules` appears when any of them is changed.
 
-**Dimensions** — order: diagnosis → **Constraints** → **Goals** → **Free parameters** → results → search step. Dimensions are design decisions (constraints); goals measure performance.
+**Dimensions** — order: diagnosis → **Constraints** → **Goals** → **Free parameters** → search step. Dimensions are design decisions (constraints); goals measure performance.
 - **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
   automatic minimum as placeholder and its source below it; min = max fixes a dimension), and a
   `minimize` tick box after each max (keeps the smallest designs on it; applied in W, H, D
@@ -251,7 +254,9 @@ rules` appears when any of them is changed.
   Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
   (`=` / smallest / largest; the inner ratio reads `closest to` + a ratio select) · value with
   unit (`=` only) · ✕; a `+ add constraint` button below. `=` on the tweeter height or a
-  tweeter distance fixes that dimension exactly (no grid rounding); smallest / largest apply
+  tweeter distance fixes that dimension exactly (no grid rounding); with Driver position auto the
+  tweeter height and tweeter to top set where the drivers sit instead (smallest / largest put
+  them at the bottom or the top); smallest / largest apply
   in list order, each keeping the nearest-to-best of what is left. A switched-off row is
   dimmed.
 - **Goals** (`h3.section`, bass reflex only): a fixed list (no add / remove): Vent air
@@ -262,7 +267,9 @@ rules` appears when any of them is changed.
 - **Free parameters** (`h3.section`): every degree of freedom of the selected design, as in a
   fully constrained CAD sketch. A dimmed line under the title: `n free: width, vent size, …`, or a
   green `✓ fully constrained`. Then one row per DOF in a `name | control | value` grid
-  (`.freedoms`): Width · Height · Depth, then for a bass reflex Vent size · Number of vents ·
+  (`.freedoms`): Width · Height · Depth · Driver position (fixed by the setting; with auto,
+  two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
+  and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
   Location · Shape · Arrangement (2 vents) · Squeeze (rectangular) · Vent position. A DOF that
   something else decides has a dimmed name and `fixed: <what>` in the control cell (`min = max`,
   the `=` constraint, the filter step that left one value such as `Width: minimize` or
@@ -272,14 +279,8 @@ rules` appears when any of them is changed.
   tuning curve over the auto range (continuous; over the standard pipes with Snap Ø), with a
   dimmed detail line under it (`Ø 109 × 244 mm · 17.2 m/s · f₁ 529 Hz`); auto vent settings
   a segmented chooser. Vent rows appear only when a vent fits.
-- **Best trade-offs** (`h3.section`; `Designs` without goals): labelled picks from the Pareto
-  front of what the constraints keep, one row per design: label (`lowest air velocity`,
-  `highest f₁`, `roundest vent`, `balanced`; several
-  labels share a row; a goal every member meets equally picks nothing) · W · H · D · one
-  column per active goal (`v m/s`, `f₁ Hz`, …). Each dimension is coloured on the blue ramp
-  over its range across the front (dark = smallest). A line under it gives the front's size.
-  Clicking a row selects that design; the selected row is highlighted. Without goals it
-  lists what the constraints keep (when few enough), else a one-line hint.
+  There is no results list: when the designs the constraints keep change and the selected one
+  is no longer among them, the selection moves to the nearest kept design.
 
 **Design** — dimension table columns: dimension | values… | **Solve for** (right-most).
 Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a

@@ -5,7 +5,6 @@ export const defaultVent = (): VentSpec => ({
   shape: 'auto',
   areaCm2: 20,
   length: 150,
-  wall: 3,
   flangeGap: 10,
   count: 'auto',
   location: 'auto',

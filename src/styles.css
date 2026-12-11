@@ -257,7 +257,7 @@ svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
 .softwarn::before { content: '⚠ '; }
 .form3 > .softwarn { grid-column: 1 / -1; margin: 0 0 2px; }
 
-/* Goals and the front list (Dimensions card) */
+/* Constraint and goal rows (Dimensions card) */
 .goals { display: flex; flex-direction: column; gap: 4px; }
 .goal { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 6px; align-items: center; justify-items: start; }
 .goal.off select, .goal.off input:not([type='checkbox']) { opacity: 0.45; }
@@ -266,18 +266,10 @@ button.addgoal { margin-top: 6px; }
 .perfgoals .goal { grid-template-columns: auto 130px auto 1fr; }
 .goal.off > span:not(.muted) { opacity: 0.45; }
 .constraintrows { margin-top: 10px; }
-table.front th.right { text-align: right; }
-table.front tbody tr { cursor: pointer; }
-table.front tbody tr:hover td { background: #1b2a3d; }
-table.front tr.sel td { background: #13243a; }
-table.front tr.sel td.label { color: var(--accent); }
-table.front td.label { padding-right: 14px; }
-table.front th.right, table.front td.numcell { width: 52px; }
 
 /* No spinner arrows in number fields */
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-table.front { width: auto; }
 
 /* Free parameters (Dimensions card): name | control | value; a detail line under the vent size */
 .freesummary { margin: 0 0 6px; }

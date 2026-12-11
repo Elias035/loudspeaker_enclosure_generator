@@ -35,10 +35,17 @@ export interface Material {
   panel: number;
   /** Thickness of the front baffle. Empty = same as the panels. */
   baffle?: number;
+  /** Wall of a round vent tube (not a standard pipe, which has its own). Empty = a typical PVC pipe wall (bounds.ts). */
+  ventWallRound?: number;
+  /** Wall of a rectangular vent tube. Empty = same as the panels. */
+  ventWallRect?: number;
 }
 
-/** top: the top margin is exact, spare height goes below. center: both margins are minimums. */
-export type VerticalAlign = 'top' | 'center';
+/**
+ * top: the top margin is exact, spare height goes below. center: both margins are minimums, spare height split.
+ * auto: both margins are minimums and the drivers may sit anywhere between them (`Layout.shift`, per design).
+ */
+export type VerticalAlign = 'top' | 'center' | 'auto';
 
 export interface Layout {
   /** Gap between neighbouring flanges, for pairs without their own value in `pairGaps`. */
@@ -55,6 +62,11 @@ export interface Layout {
   offsetX: number;
   /** Where the driver stack sits when the baffle is taller than the minimum. */
   align: VerticalAlign;
+  /**
+   * Driver position auto: how far the drivers sit below their top position, mm (clamped to the spare height). Set per
+   * design by the solver or Free parameters; empty = top.
+   */
+  shift?: number;
 }
 
 export interface Clearances {
@@ -100,8 +112,6 @@ export interface VentSpec {
   areaCm2: number;
   /** Physical tube length, including the panel it is mounted in. */
   length: number;
-  /** Tube wall thickness. */
-  wall: number;
   /**
    * Minimum distance from a tube's outer profile to the nearest driver flange, and between two tubes.
    * 0 = they may touch but never overlap (a manufacturing requirement).
@@ -329,4 +339,6 @@ export interface FeasiblePoint extends Box {
   rank?: number;
   /** Bass reflex: identifies the vent configuration, so the same vent can be solved again (see `ventKey`). */
   ventKey?: string;
+  /** Driver position auto: the drivers' shift below the top position (see `Layout.shift`). */
+  shift?: number;
 }

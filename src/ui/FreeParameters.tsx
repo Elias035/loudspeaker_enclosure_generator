@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from '../core/types';
 import type { ExactResult, FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
-import { freedoms, isFree, nearestDesign, pickOf, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
+import { freedoms, isFree, nearestDesign, pickOf, shiftFor, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
 import { ventSizing } from '../core/ventTuning';
 import { pipeInner, pipeLabel } from '../core/pipes';
 import { ventSize } from './ventText';
@@ -19,6 +19,8 @@ interface Props {
   pick?: VentPick;
   onPickBox: (pt: FeasiblePoint) => void;
   onVentPick: (pick: VentPick) => void;
+  /** Driver position auto: move the drivers (shift below the top position, mm). */
+  onShift: (shift: number) => void;
 }
 
 const r1 = (v: number) => String(Math.round(v * 10) / 10);
@@ -28,11 +30,12 @@ const DIMS: DimKey[] = ['w', 'h', 'd'];
  * Every degree of freedom of the selected design: fixed (and by what), solved from the volume, or still free with a
  * control. Moving a control picks another design that fits; nothing is stored in the project.
  */
-export function FreeParameters({ project, result, steps, exact, given, pick, onPickBox, onVentPick }: Props) {
+export function FreeParameters({ project, result, steps, exact, given, pick, onPickBox, onVentPick, onShift }: Props) {
   const inp: FreedomInput = useMemo(() => ({ project, result, steps, exact, given }), [project, result, steps, exact, given]);
   const list = useMemo(() => freedoms(inp), [inp]);
   if (!exact || result.points.length === 0) return null;
-  const free = list.filter(isFree);
+  // Tweeter height and tweeter to top are one DOF (the driver position): counted once.
+  const free = list.filter((f) => isFree(f) && f.key !== 'twTop').map((f) => (f.key === 'twHeight' ? { ...f, name: 'Driver position' } : f));
   const freeDims = DIMS.filter((d) => list.find((f) => f.key === d)?.status.kind === 'free');
   const vent = exact.vent;
 
@@ -49,7 +52,16 @@ export function FreeParameters({ project, result, steps, exact, given, pick, onP
       </p>
       <div className="freedoms">
         {list.map((f) => (
-          <FreedomRow key={f.key} f={f} vent={vent} pick={pick} project={project} onBox={pickBox} onVentPick={onVentPick} />
+          <FreedomRow
+            key={f.key}
+            f={f}
+            vent={vent}
+            pick={pick}
+            project={project}
+            onBox={pickBox}
+            onVentPick={onVentPick}
+            onTweeter={(key, v) => onShift(shiftFor(inp, key, v))}
+          />
         ))}
       </div>
     </>
@@ -63,17 +75,31 @@ interface RowProps {
   project: Project;
   onBox: (dim: DimKey, value: number) => void;
   onVentPick: (pick: VentPick) => void;
+  onTweeter: (key: 'twHeight' | 'twTop', value: number) => void;
 }
 
-function FreedomRow({ f, vent, pick, project, onBox, onVentPick }: RowProps) {
+function FreedomRow({ f, vent, pick, project, onBox, onVentPick, onTweeter }: RowProps) {
   const s = f.status;
   const isDim = f.key === 'w' || f.key === 'h' || f.key === 'd';
-  const value = f.value === undefined ? '' : isDim ? `${r1(f.value)} mm` : f.key === 'ventSize' ? `${r1(f.value)} cm²` : '';
+  const isTweeter = f.key === 'twHeight' || f.key === 'twTop';
+  const value = f.value === undefined ? '' : isDim || isTweeter ? `${r1(f.value)} mm` : f.key === 'ventSize' ? `${r1(f.value)} cm²` : '';
   let control;
   if (s.kind === 'fixed') control = <span className="fixedby">fixed: {s.by}</span>;
   else if (s.kind === 'solved') control = <span className="fixedby">{s.by}</span>;
   else if (s.kind === 'free') {
     if (isDim) control = <StopSlider stops={s.stops!} value={f.value} title={`${f.name}: designs that fit`} onChange={(v) => onBox(f.key as DimKey, v)} />;
+    else if (isTweeter)
+      control = (
+        <input
+          type="range"
+          min={s.lo}
+          max={s.hi}
+          step={s.step}
+          value={Math.min(s.hi, Math.max(s.lo, f.value ?? s.lo))}
+          title="Driver position auto: move all drivers up or down between the margins"
+          onChange={(e) => onTweeter(f.key as 'twHeight' | 'twTop', Number(e.target.value))}
+        />
+      );
     else if (vent) control = <SizeSlider f={f} vent={vent} project={project} onVentPick={onVentPick} />;
   } else if (s.kind === 'choice' && vent) {
     const set = (x: string) => x !== s.current && onVentPick(withPart(pickOf(vent), s.part, x));

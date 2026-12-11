@@ -1,5 +1,6 @@
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
-import type { ConstraintStep } from './constraints';
+import { activeConstraints, constraintLabel, spareHeight, tweeterOf, type ConstraintStep } from './constraints';
+import { baffleRequirements, withShift } from './layout';
 import { pickPartFits, type ExactResult, type FeasibleResult, type PickPart } from './solver';
 import { ASPECT_LADDER, ventArrangements } from './vent';
 import { ventSizing } from './ventTuning';
@@ -10,7 +11,7 @@ import { ventSizing } from './ventTuning';
  * from the volume, or still free (a slider over the designs that fit, or a choice between vent options).
  */
 
-export type FreedomKey = DimKey | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventShape' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
+export type FreedomKey = DimKey | 'drivers' | 'twHeight' | 'twTop' | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventShape' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
 /** The vent parts a chooser sets. */
 export type ChoicePart = Exclude<PickPart, 'size'>;
 
@@ -96,6 +97,7 @@ const kept = (inp: FreedomInput): number[] =>
 /** Every DOF of the selected design, box first, then the vent (bass reflex). */
 export function freedoms(inp: FreedomInput): Freedom[] {
   const out = DIMS.map((d) => boxFreedom(inp, d));
+  out.push(...driverFreedoms(inp));
   if (inp.project.enclosure === 'bassReflex' && inp.exact?.vent) out.push(...ventFreedoms(inp, inp.exact.vent));
   return out;
 }
@@ -134,8 +136,47 @@ const SHAPE_LABEL: Record<string, string> = { round: 'round', rect: 'rectangular
 const ARR_LABEL: Record<string, string> = { side: 'side by side', stacked: 'stacked', apart: 'apart' };
 const SETTING_ARR: Record<string, string> = { side: 'side by side', stacked: 'stacked' };
 
-function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
+const ALIGN_NAME: Record<string, string> = { top: 'top', center: 'centre' };
+
+/**
+ * Where the drivers sit. Top / centre: fixed by the setting. Auto: the tweeter height and its distance to the top,
+ * two sliders over one DOF (moving one moves the other), unless a tweeter constraint sets it.
+ */
+function driverFreedoms(inp: FreedomInput): Freedom[] {
   const p = inp.project;
+  const tw = tweeterOf(p.drivers);
+  if (!tw) return [];
+  if (p.layout.align !== 'auto') {
+    return [{ key: 'drivers', name: 'Driver position', status: { kind: 'fixed', by: `Driver position: ${ALIGN_NAME[p.layout.align]}` } }];
+  }
+  const box = inp.exact?.box;
+  if (!box) return [];
+  const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
+  const a = req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)];
+  const H = box.ext.h;
+  const spare = spareHeight(p, H);
+  const s = Math.min(spare, Math.max(0, inp.exact?.shift ?? 0));
+  const lock = activeConstraints(p.constraints).find((c) => c.quantity === 'twHeight' || c.quantity === 'twTop');
+  const status = (lo: number, hi: number): FreedomStatus =>
+    lock ? { kind: 'fixed', by: constraintLabel(lock) } : spare < 0.5 ? { kind: 'fixed', by: 'no spare height' } : { kind: 'free', lo, hi, step: 1 };
+  return [
+    { key: 'twHeight', name: 'Tweeter height', value: H - a - s, status: status(H - a - spare, H - a) },
+    { key: 'twTop', name: 'Tweeter to top', value: a + s, status: status(a, a + spare) },
+  ];
+}
+
+/** The shift that puts the tweeter at `value` on the row `key` (Tweeter height or Tweeter to top). */
+export function shiftFor(inp: FreedomInput, key: 'twHeight' | 'twTop', value: number): number {
+  const p = inp.project;
+  const tw = tweeterOf(p.drivers)!;
+  const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
+  const a = req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)];
+  const H = inp.exact!.box.ext.h;
+  return Math.min(spareHeight(p, H), Math.max(0, key === 'twHeight' ? H - a - value : value - a));
+}
+
+function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
+  const p = withShift(inp.project, inp.exact?.shift);
   const spec = p.vent;
   const out: Freedom[] = [];
   const current = pickOf(v);
@@ -227,4 +268,19 @@ export function nearestDesign(inp: FreedomInput, dim: DimKey, value: number, cur
   }
   const dist = (pt: FeasiblePoint) => others.reduce((s, d) => s + ((pt.ext[d] - current.ext[d]) / span[d]) ** 2, 0);
   return near.reduce((a, b) => (dist(pts[b]) < dist(pts[a]) - 1e-12 || (Math.abs(dist(pts[b]) - dist(pts[a])) <= 1e-12 && (pts[b].rank ?? 0) < (pts[a].rank ?? 0)) ? b : a));
+}
+
+/**
+ * Whether `box` is one of the designs the constraints keep (its grid dimensions; the solved one follows the vent),
+ * else the kept design nearest it (null when nothing is kept).
+ */
+export function keptOrNearest(inp: Pick<FreedomInput, 'result' | 'steps'>, box: Box | undefined): { kept: boolean; i: number | null } {
+  const { points, solvedDim } = inp.result;
+  const keep = inp.steps.length ? inp.steps[inp.steps.length - 1].keep : points.map((_, i) => i);
+  if (keep.length === 0) return { kept: false, i: null };
+  if (!box) return { kept: false, i: keep[0] };
+  const grid = DIMS.filter((d) => d !== solvedDim);
+  const dist = (i: number) => grid.reduce((s, d) => s + (points[i].ext[d] - box.ext[d]) ** 2, 0);
+  const i = keep.reduce((a, b) => (dist(b) < dist(a) - 1e-9 ? b : a));
+  return { kept: dist(i) < 0.06 ** 2, i };
 }

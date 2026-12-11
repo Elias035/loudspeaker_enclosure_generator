@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleProject } from './sample';
 import { exactSolve, feasibleSet } from './solver';
-import { constraintSteps } from './constraints';
+import { constraintSteps, constraintValue, shiftOptions } from './constraints';
 import { freedoms, isFree, nearestDesign, pickOf, withPart, type Freedom, type FreedomInput } from './freedoms';
 import { effectiveLength, lengthOnCurve, tuningK, ventSizing } from './ventTuning';
 import { ventConfigs } from './vent';
@@ -207,5 +207,52 @@ describe('free parameters', () => {
     const target = w.stops![Math.floor(w.stops!.length / 2)];
     const i = nearestDesign(inp, 'w', target, inp.exact!.box, ['w', 'h'])!;
     expect(inp.result.points[i].ext.w).toBeCloseTo(target, 6);
+  });
+});
+
+describe('driver position auto', () => {
+  const auto = (extra: Partial<Project> = {}) => {
+    const p = base({}, extra);
+    return { ...p, layout: { ...p.layout, align: 'auto' as const }, ...extra };
+  };
+  const tw = (c: Constraint) => (pt: Parameters<typeof constraintValue>[1], p: Project) => constraintValue(c, pt, p);
+
+  it('top / centre: the setting fixes it', () => {
+    expect(dof(base()).get('drivers')!.status).toEqual({ kind: 'fixed', by: 'Driver position: top' });
+  });
+
+  it('auto: tweeter height and tweeter to top are sliders over the spare height; moving the drivers moves both', () => {
+    // Height 1100: 232 mm above the stack's minimum (868).
+    const p = auto({ limits: { w: { ref: 'ext' }, h: { ref: 'ext', min: 1100, max: 1100 }, d: { ref: 'ext' } } });
+    const { get, inp } = dof(p);
+    const h = get('twHeight')!;
+    const top = get('twTop')!;
+    expect(h.status.kind).toBe('free');
+    expect(top.status.kind).toBe('free');
+    if (h.status.kind !== 'free' || top.status.kind !== 'free') return;
+    // One DOF: both ranges are the spare height.
+    expect(h.status.hi - h.status.lo).toBeCloseTo(top.status.hi - top.status.lo, 6);
+    const r = exactSolve(p, inp.given, pickOf(inp.exact!.vent!), 40)!;
+    expect(r.shift).toBe(40);
+    const moved = freedoms({ ...inp, exact: r });
+    expect(moved.find((f) => f.key === 'twTop')!.value).toBeCloseTo(top.status.lo + 40, 6);
+  });
+
+  it("'= tweeter height' sets where the drivers sit, not the box height", () => {
+    const c = con('twHeight', 'value', 950);
+    const p = auto({ constraints: [c], limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } } });
+    const { get, inp } = dof(p);
+    expect(get('h')!.status.kind).not.toEqual('fixed');
+    expect(get('twHeight')!.status).toEqual({ kind: 'fixed', by: 'Tweeter height = 950 mm' });
+    for (const i of inp.steps[inp.steps.length - 1].keep) expect(tw(c)(inp.result.points[i], p)).toBeCloseTo(950, 6);
+    // The drivers can go no lower than the stack allows.
+    expect(feasibleSet(auto({ constraints: [con('twHeight', 'value', 600)] })).diagnosis).toEqual(['Tweeter height: at least 786 (layout).']);
+  });
+
+  it('smallest tweeter height puts the drivers at the bottom; largest at the top', () => {
+    const p = auto({ constraints: [con('twHeight', 'smallest')] });
+    const all = shiftOptions(auto(), 1000);
+    expect(shiftOptions(p, 1000)).toEqual([all[all.length - 1]]);
+    expect(shiftOptions(auto({ constraints: [con('twHeight', 'largest')] }), 1000)).toEqual([0]);
   });
 });

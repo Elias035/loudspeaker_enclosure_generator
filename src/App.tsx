@@ -4,7 +4,9 @@ import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
 import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
-import { pickOf } from './core/freedoms';
+import { keptOrNearest } from './core/freedoms';
+import { withShift } from './core/layout';
+import { constraintSteps } from './core/constraints';
 import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
 import { RulesCard } from './ui/RulesCard';
@@ -32,6 +34,8 @@ export function App() {
   const [solveFor, setSolveFor] = useState<DimKey>(initial.solveFor);
   // The vent picked for the selected design (results list, Free parameters): a preference the solver keeps when it fits.
   const [ventPick, setVentPick] = useState<VentPick | undefined>(undefined);
+  // Driver position auto: where the user put the drivers (shift below the top position), if anywhere.
+  const [shift, setShift] = useState<number | undefined>(undefined);
 
   useEffect(() => saveState(state), [state]);
 
@@ -48,18 +52,26 @@ export function App() {
     delete g[solveFor];
     return g;
   }, [fixed, solveFor]);
-  const exact = useMemo(() => exactSolve(project, given, ventPick), [project, given, ventPick]);
+  const exact = useMemo(() => exactSolve(project, given, ventPick, shift), [project, given, ventPick, shift]);
+  /** The project as the selected design has it: the drivers where the solver or the user put them. */
+  const shown = useMemo(() => withShift(project, exact?.shift), [project, exact]);
 
-  /** Select a design's box (the third dimension solved from the volume as in the search). */
+  const steps = useMemo(() => constraintSteps(result.points, project), [result, project]);
+
+  /** Select a design's box (the third dimension solved from the volume as in the search); the vent pick stays. */
   const selectBox = (pt: FeasiblePoint) => {
     setFixed({ w: pt.ext.w, h: pt.ext.h, d: r1(pt.ext.d) });
     setSolveFor(result.solvedDim);
   };
-  /** Select a design from the results: its box and its vent. */
-  const select = (pt: FeasiblePoint) => {
-    selectBox(pt);
-    setVentPick(pt.vent && pickOf(pt.vent));
-  };
+
+  // When the designs that fit change, a selection that is no longer one of them moves to the nearest one that is.
+  useEffect(() => {
+    if (locked) return;
+    const { kept, i } = keptOrNearest({ result, steps }, exact?.box);
+    if (!kept && i !== null) selectBox(result.points[i]);
+    // Only when the kept designs change, not on every selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [steps]);
 
   const save = (name: string) => {
     if (!exact) return;
@@ -68,7 +80,7 @@ export function App() {
       name,
       savedAt: new Date().toISOString(),
       // Standalone: the file's values are already in the project; only where they came from is kept.
-      project: { ...project, basis: project.basis && { ...project.basis, linked: false } },
+      project: { ...shown, basis: shown.basis && { ...shown.basis, linked: false } },
       box: exact.box,
       ...(exact.vent ? { vent: exact.vent } : {}),
     };
@@ -80,6 +92,7 @@ export function App() {
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
     setVentPick(undefined);
+    setShift(d.project.layout.shift);
   };
 
   const exportJson = () => {
@@ -96,6 +109,7 @@ export function App() {
       setState({ ...parseState(await file.text()), viewing: null });
       setFixed({});
       setVentPick(undefined);
+      setShift(undefined);
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`);
     }
@@ -144,6 +158,7 @@ export function App() {
               setState((s) => ({ ...s, project: sampleProject(), viewing: null }));
               setFixed({});
               setVentPick(undefined);
+              setShift(undefined);
             }
           }}
         >
@@ -157,6 +172,7 @@ export function App() {
               setState((s) => ({ ...s, project: initProject(), viewing: null }));
               setFixed({});
               setVentPick(undefined);
+              setShift(undefined);
             }
           }}
         >
@@ -174,14 +190,13 @@ export function App() {
             project={project}
             onProjectChange={setProject}
             result={result}
-            selected={exact?.box ?? null}
-            selectedVent={exact?.ventKey}
-            onSelect={select}
+            steps={steps}
             exact={exact}
             given={given}
             ventPick={ventPick}
             onPickBox={selectBox}
             onVentPick={setVentPick}
+            onShift={setShift}
           />
         </fieldset>
         <div className="col">
@@ -198,7 +213,7 @@ export function App() {
           )}
           <DesignDetail
             locked={locked}
-            project={project}
+            project={shown}
             fixed={fixed}
             solveFor={solveFor}
             result={exact}

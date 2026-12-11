@@ -11,7 +11,6 @@ const INIT_PROJECT: Project = {
     shape: 'auto',
     areaCm2: 0,
     length: 0,
-    wall: 0,
     flangeGap: 0,
     count: 1, // auto and 2 work but make the search slow
     location: 'auto',

@@ -8,6 +8,7 @@ import type { VxeBasisControl } from './vxeSource';
 import { VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
 import { PIPES } from '../core/pipes';
+import { DEFAULT_ROUND_VENT_WALL } from '../core/bounds';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -153,7 +154,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
       </div>
 
       <details className="collapsible">
-        <summary>Panels</summary>
+        <summary>Material</summary>
         <div className="form3">
           <Row label="Panel thickness" unit="mm" dim="material.panel" hot={hot}>
             {num(p.material.panel, (v) => set('material', { ...p.material, panel: v }))}
@@ -168,6 +169,31 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
               onChange={(v) => set('material', { ...p.material, baffle: v })}
             />
           </Row>
+          {bassReflex && (
+            <Row label="Vent wall (round)" unit="mm" dim="material.ventWallRound" hot={hot}>
+              <NumField
+                optional
+                min={0}
+                step={0.1}
+                value={p.material.ventWallRound}
+                placeholder={String(DEFAULT_ROUND_VENT_WALL)}
+                title={`Wall of a round vent tube. Empty: ${DEFAULT_ROUND_VENT_WALL} mm, a typical PVC pipe wall (Ø110 drain pipe). Standard pipes (Snap Ø) use their own wall.`}
+                onChange={(v) => set('material', { ...p.material, ventWallRound: v })}
+              />
+            </Row>
+          )}
+          {bassReflex && (
+            <Row label="Vent wall (rectangular)" unit="mm" dim="material.ventWallRect" hot={hot}>
+              <NumField
+                optional
+                min={0}
+                value={p.material.ventWallRect}
+                placeholder={String(p.material.panel)}
+                title="Wall of a rectangular vent tube. Empty: same as the panels (a slot built from board)."
+                onChange={(v) => set('material', { ...p.material, ventWallRect: v })}
+              />
+            </Row>
+          )}
         </div>
         <Diagram>
           <PanelsDiagram {...hot} />
@@ -292,9 +318,6 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
                 />
               </Row>
             )}
-            <Row label="Wall thickness" unit="mm" dim="vent.wall" hot={hot}>
-              {num(V.wall, (v) => setVent({ wall: v }))}
-            </Row>
           </div>
           <Diagram>
             <VentFront vent={V} {...hot} />
@@ -349,11 +372,12 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
           <Row label="Driver position" dim="layout.align" hot={hot}>
             <select
               value={L.align}
-              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height."
+              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height. Auto: the drivers may sit anywhere between the margins, per design (Free parameters: Tweeter height / Tweeter to top)."
               onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
             >
               <option value="top">top</option>
               <option value="center">centre</option>
+              <option value="auto">auto</option>
             </select>
           </Row>
         </div>

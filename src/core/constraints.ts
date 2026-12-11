@@ -72,7 +72,8 @@ export function constraintValue(c: Pick<Constraint, 'quantity' | 'preset'>, pt: 
     case 'twTop':
     case 'twSide': {
       const tw = tweeterOf(p.drivers);
-      const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, e.w, e.h).find((d) => d.driver === tw);
+      const layout = p.layout.align === 'auto' ? { ...p.layout, shift: pt.shift ?? 0 } : p.layout;
+      const pos = driverPositions(p.drivers, layout, p.material, p.clearances, e.w, e.h).find((d) => d.driver === tw);
       if (!pos) return 0;
       if (c.quantity === 'twHeight') return e.h - pos.y;
       if (c.quantity === 'twTop') return pos.y;
@@ -88,14 +89,23 @@ export const activeConstraints = (cs: Constraint[]): Constraint[] =>
 /** Quantities whose '= value' fixes one external dimension. */
 const FIXES: Partial<Record<ConstraintQuantity, DimKey>> = { twHeight: 'h', twTop: 'h', twSide: 'w' };
 
-/** Whether the constraint fixes a dimension (rather than filtering the designs that fit). */
-export const fixesDim = (c: Constraint): boolean => c.mode === 'value' && FIXES[c.quantity] !== undefined;
+/** Quantities the driver position moves (Driver position auto). */
+const MOVES = (q: ConstraintQuantity) => q === 'twHeight' || q === 'twTop';
+
+/**
+ * Whether the constraint fixes a dimension (rather than filtering the designs that fit). With Driver position auto the
+ * tweeter height and distance to top set where the drivers sit instead (see `shiftOptions`).
+ */
+export const fixesDim = (c: Constraint, p: Pick<Project, 'layout'>): boolean =>
+  c.mode === 'value' && FIXES[c.quantity] !== undefined && !(p.layout.align === 'auto' && MOVES(c.quantity));
 
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
 export interface FixedDims {
   /** External size per fixed dimension, with the constraint that fixes it. */
   dims: Partial<Record<DimKey, { ext: number; reason: string }>>;
+  /** Driver position auto: the least external size a constraint needs, per dimension, with the constraint. */
+  mins: Partial<Record<DimKey, { ext: number; reason: string }>>;
   /** Why a constraint can't be met by any box (empty when all can). */
   issues: string[];
 }
@@ -106,8 +116,9 @@ export interface FixedDims {
  * below); tweeter to side gives the width (the column sits at the centre plus the horizontal offset).
  */
 export function fixedDims(p: Project): FixedDims {
-  const out: FixedDims = { dims: {}, issues: [] };
-  for (const c of activeConstraints(p.constraints).filter(fixesDim)) {
+  const out: FixedDims = { dims: {}, mins: {}, issues: [] };
+  if (p.layout.align === 'auto') autoMins(p, out);
+  for (const c of activeConstraints(p.constraints).filter((c) => fixesDim(c, p))) {
     const name = CONSTRAINT_NAMES[c.quantity];
     const v = c.value!;
     const dim = FIXES[c.quantity]!;
@@ -145,6 +156,65 @@ export function fixedDims(p: Project): FixedDims {
     out.dims[dim] = { ext, reason: `${name} = ${fmt(v)}` };
   }
   return out;
+}
+
+/** Where the tweeter centre is below the top edge with the drivers at the top, and how far they can move down at least. */
+function tweeterTop(p: Project): { a: number; minExtH: number } | null {
+  const tw = tweeterOf(p.drivers);
+  if (!tw) return null;
+  const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
+  return { a: req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)], minExtH: req.minExtH };
+}
+
+/**
+ * Driver position auto: '= value' on the tweeter height or distance to top sets where the drivers sit, so it only
+ * bounds the height from below (drivers at the top, or at the bottom). Too small a value can't be met by any box.
+ */
+function autoMins(p: Project, out: FixedDims): void {
+  const t = tweeterTop(p);
+  for (const c of activeConstraints(p.constraints).filter((c) => c.mode === 'value' && MOVES(c.quantity))) {
+    const name = CONSTRAINT_NAMES[c.quantity];
+    const v = c.value!;
+    if (!t) {
+      out.issues.push(`${name}: no drivers.`);
+      continue;
+    }
+    // Height: shift = H − v − a ≥ 0, and v ≥ minH − a (the drivers can go no lower). To top: shift = v − a ≥ 0.
+    const [least, ext] = c.quantity === 'twHeight' ? [t.minExtH - t.a, v + t.a] : [t.a, t.minExtH + v - t.a];
+    if (v < least - 0.05) {
+      out.issues.push(`${name}: at least ${fmt(least)} (layout).`);
+      continue;
+    }
+    const cur = out.mins.h;
+    if (!cur || ext > cur.ext) out.mins.h = { ext, reason: `${name} = ${fmt(v)}` };
+  }
+}
+
+/** Spare baffle height: how far the drivers can move down from the top (Driver position auto), mm. */
+export function spareHeight(p: Project, extH: number): number {
+  const t = tweeterTop(p);
+  return t ? Math.max(0, extH - t.minExtH) : 0;
+}
+
+/** Driver position auto: whether a tweeter-height or tweeter-to-top constraint sets where the drivers sit. */
+export const shiftLocked = (p: Project): boolean => activeConstraints(p.constraints).some((c) => MOVES(c.quantity));
+
+/**
+ * Driver position auto: the shifts to try for a box of external height `extH`, best first. A '= value' tweeter
+ * constraint gives its own (none when the box can't meet it); smallest / largest put the drivers at the bottom or the
+ * top; else top, centre, bottom.
+ */
+export function shiftOptions(p: Project, extH: number): number[] {
+  const t = tweeterTop(p);
+  if (!t) return [0];
+  const spare = Math.max(0, extH - t.minExtH);
+  const c = activeConstraints(p.constraints).find((c) => MOVES(c.quantity));
+  if (c?.mode === 'value') {
+    const s = c.quantity === 'twHeight' ? extH - c.value! - t.a : c.value! - t.a;
+    return s >= -0.05 && s <= spare + 0.05 ? [Math.min(spare, Math.max(0, s))] : [];
+  }
+  if (c) return [(c.mode === 'smallest') === (c.quantity === 'twHeight') ? spare : 0];
+  return spare < 0.5 ? [0] : [0, spare / 2, spare];
 }
 
 const median = (xs: number[]): number => {
@@ -193,7 +263,7 @@ export function constraintSteps(points: FeasiblePoint[], p: Project): Constraint
   let keep = points.map((_, i) => i);
   const steps: ConstraintStep[] = [];
   const minimized = DIMS.filter((d) => p.limits[d].minimize);
-  const filters = activeConstraints(p.constraints).filter((c) => !fixesDim(c));
+  const filters = activeConstraints(p.constraints).filter((c) => !fixesDim(c, p));
   if (points.length === 0) return steps;
   /** Keeps the points within half a tolerance of the lowest cost. */
   const best = (label: string, costOf: (i: number) => number, tol: number) => {

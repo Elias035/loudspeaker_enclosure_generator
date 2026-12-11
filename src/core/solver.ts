@@ -5,7 +5,8 @@ import { chooseVent, ventCandidates, ventConfigs, ventCounts, ventIssues, ventKe
 import { sizeFailure, ventSizeAt, ventSizing, type VentSize } from './ventTuning';
 import { pipeArea, pipeByOd } from './pipes';
 import { candidateScorer } from './goals';
-import { fixedDims } from './constraints';
+import { fixedDims, shiftLocked, shiftOptions, spareHeight } from './constraints';
+import { withShift } from './layout';
 
 export const MAX_POINTS = 40000;
 /** Relative tolerance on enclosed volume when all three dimensions are fixed. */
@@ -44,13 +45,17 @@ function slackOf(r: DimRange, v: number): { slack: number; reason: string } {
   return toMin <= toMax ? { slack: toMin, reason: r.min.reason } : { slack: toMax, reason: r.max!.reason };
 }
 
-function makePoint(p: Project, ranges: Ranges, int: Dims, ch?: VentChoice): FeasiblePoint {
+/** Driver shifts to try in a box of external height `extH`: Driver position auto only (else one, unshifted). */
+const shiftsFor = (p: Project, extH: number): (number | undefined)[] => (p.layout.align === 'auto' ? shiftOptions(p, extH) : [undefined]);
+
+function makePoint(p: Project, ranges: Ranges, int: Dims, ch?: VentChoice, shift?: number): FeasiblePoint {
   const box = boxFromInt(p, int);
   const s = { w: slackOf(ranges.w, int.w), h: slackOf(ranges.h, int.h), d: slackOf(ranges.d, int.d) };
   const tightest = DIMS.reduce((a, b) => (s[b].slack < s[a].slack ? b : a));
   return {
     ...box,
     ...(ch ? { vent: ch.placement, rank: ch.cfg.rank, ventKey: ventKey(ch.cfg) } : {}),
+    ...(shift !== undefined ? { shift } : {}),
     slack: { w: s.w.slack, h: s.h.slack, d: s.d.slack },
     tightest,
     tightestReason: s[tightest].reason,
@@ -123,15 +128,18 @@ export function feasibleSet(p: Project): FeasibleResult {
     const int = { w: ranges.w.min.value, h: ranges.h.min.value, d: ranges.d.min.value };
     const got = internalLitres(int);
     const volOk = (L: number) => Math.abs(got - L) / L <= VOLUME_TOLERANCE;
+    const shifts = shiftsFor(p, toExt('h', int.h, p.material));
     if (bassReflex) {
-      const ch = chooseVent(configs, p, (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
-      if (ch) return { ...base, points: [makePoint(p, ranges, int, ch)], solvedDim, diagnosis: [] };
+      for (const s of shifts) {
+        const ch = chooseVent(configs, withShift(p, s), (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
+        if (ch) return { ...base, points: [makePoint(p, ranges, int, ch, s)], solvedDim, diagnosis: [] };
+      }
       const issues = ventIssues(configs, p, () => int);
       if (issues.length && configs.some((c) => volOk(grossL + c.displacementL))) {
         return { ...base, points: [], solvedDim, diagnosis: [`Vent doesn't fit: ${issues.join('; ')}.`] };
       }
-    } else if (volOk(grossL)) {
-      return { ...base, points: [makePoint(p, ranges, int)], solvedDim, diagnosis: [] };
+    } else if (volOk(grossL) && shifts.length) {
+      return { ...base, points: [makePoint(p, ranges, int, undefined, shifts[0])], solvedDim, diagnosis: [] };
     }
     return {
       ...base,
@@ -166,10 +174,13 @@ export function feasibleSet(p: Project): FeasibleResult {
         break outer;
       }
       const make = (vs: number) => ({ [a]: va, [b]: vb, [solvedDim]: vs }) as unknown as Dims;
+      // Inner height (with the height solved: before the vent, close enough to choose where the drivers sit).
+      const hInt = make(V / (va * vb)).h;
+      const shifts = shiftsFor(p, toExt('h', hInt, p.material));
       if (!bassReflex) {
         const vs = V / (va * vb);
-        if (inRange(vs)) {
-          points.push(makePoint(p, ranges, make(vs)));
+        if (inRange(vs) && shifts.length) {
+          points.push(makePoint(p, ranges, make(vs), undefined, shifts[0]));
           cells++;
         }
         continue;
@@ -178,8 +189,12 @@ export function feasibleSet(p: Project): FeasibleResult {
         const vs = ((grossL + cfg.displacementL) * MM3_PER_L) / (va * vb);
         return inRange(vs) ? make(vs) : null;
       };
-      const cands = ventCandidates(configs, p, intFor, scorer);
-      for (const ch of cands) points.push(makePoint(p, ranges, ch.int, ch));
+      let cands: VentChoice[] = [];
+      for (const s of shifts) {
+        cands = ventCandidates(configs, withShift(p, s), intFor, scorer);
+        for (const ch of cands) points.push(makePoint(p, ranges, ch.int, ch, s));
+        if (cands.length) break;
+      }
       if (cands.length) cells++;
       else if (!issues && configs.some((c) => intFor(c))) issues = ventIssues(configs, p, intFor);
     }
@@ -216,8 +231,10 @@ export interface ExactResult {
   vent?: VentPlacement;
   /** Bass reflex: `ventKey` of the chosen configuration. */
   ventKey?: string;
-  /** Bass reflex: why no vent fits (empty when one does). */
+  /** Bass reflex: why no vent fits (empty when one does). Also why a tweeter constraint can't be met here. */
   ventIssues: string[];
+  /** Driver position auto: the drivers' shift below the top position (see `Layout.shift`). */
+  shift?: number;
 }
 
 /** What a vent pick can hold, most important first. The solver drops them from the end until a vent fits. */
@@ -328,24 +345,43 @@ function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfi
 /**
  * Fix exactly two external dimensions; compute the third from the gross volume and check all bounds.
  * Returns null unless exactly two of w, h, d are given and positive.
- * `pick`: the vent the user picked (see `choosePicked`).
+ * `pick`: the vent the user picked (see `choosePicked`). `shift`: Driver position auto, where the user put the drivers
+ * (tried first; a tweeter constraint overrides it).
  */
-export function exactSolve(p: Project, fixedExt: Partial<Dims>, pick?: VentPick): ExactResult | null {
+export function exactSolve(p: Project, fixedExt: Partial<Dims>, pick?: VentPick, shift?: number): ExactResult | null {
   const st = setup(p, fixedExt);
   if (!st) return null;
   const { solvedDim, grossL, ranges, solve, configs, intFor } = st;
+  const extH = toExt('h', solve(grossL).h, p.material);
+  let shifts = shiftsFor(p, extH);
+  if (p.layout.align === 'auto' && shift !== undefined && !shiftLocked(p)) {
+    const own = Math.min(spareHeight(p, extH), Math.max(0, shift));
+    shifts = [own, ...shifts.filter((s) => Math.abs(s! - own) > 1e-6)];
+  }
+  const noShift = shifts.length === 0 ? ['A tweeter constraint can’t be met in this box (driver position).'] : [];
+  const s0 = shifts[0];
   if (p.enclosure !== 'bassReflex') {
     const box = solve(grossL);
-    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [] };
+    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: noShift, ...(s0 !== undefined ? { shift: s0 } : {}) };
   }
   if (configs.length === 0) {
     const box = solve(grossL);
     const why = ventSpecIssue(p) ?? 'No vent configuration to try.';
-    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why] };
+    return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why, ...noShift] };
   }
-  const ch = choosePicked(configs, p, intFor, pick);
-  if (ch) {
-    return { box: boxFromInt(p, ch.int), solvedDim, violations: [], vent: ch.placement, ventKey: ventKey(ch.cfg), ventIssues: [] };
+  for (const s of shifts) {
+    const ch = choosePicked(configs, withShift(p, s), intFor, pick);
+    if (ch) {
+      return {
+        box: boxFromInt(p, ch.int),
+        solvedDim,
+        violations: [],
+        vent: ch.placement,
+        ventKey: ventKey(ch.cfg),
+        ventIssues: [],
+        ...(s !== undefined ? { shift: s } : {}),
+      };
+    }
   }
   // Nothing fits: show the squarest front configuration's box and say why.
   const fallback = solve(grossL + configs[0].displacementL);
@@ -353,7 +389,8 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>, pick?: VentPick)
     box: boxFromInt(p, fallback),
     solvedDim,
     violations: checkRanges(ranges, fallback),
-    ventIssues: ventIssues(configs, p, (cfg) => solve(grossL + cfg.displacementL)),
+    ventIssues: [...ventIssues(configs, withShift(p, s0), (cfg) => solve(grossL + cfg.displacementL)), ...noShift],
+    ...(s0 !== undefined ? { shift: s0 } : {}),
   };
 }
 

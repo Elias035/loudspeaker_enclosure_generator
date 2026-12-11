@@ -79,7 +79,7 @@ export function stackPositions(
 ): StackPositions {
   const req = baffleRequirements(drivers, layout, material, clearances);
   const spare = Math.max(0, extH - req.minExtH);
-  const shift = layout.align === 'center' ? spare / 2 : 0;
+  const shift = layout.align === 'center' ? spare / 2 : layout.align === 'auto' ? Math.min(spare, Math.max(0, layout.shift ?? 0)) : 0;
   const x = extW / 2 + layout.offsetX;
   return {
     x,
@@ -98,3 +98,7 @@ export function driverPositions(
 ): DriverPosition[] {
   return stackPositions(drivers, layout, material, clearances, extW, extH).drivers;
 }
+
+/** The project with the drivers shifted (Driver position auto; other positions ignore it). */
+export const withShift = <P extends { layout: Layout }>(p: P, shift: number | undefined): P =>
+  shift === undefined ? p : { ...p, layout: { ...p.layout, shift } };

@@ -7,6 +7,13 @@ import { fixedDims } from './constraints';
 /** Baffle thickness: the panel thickness unless set separately. */
 export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
 
+/** A typical PVC pipe wall: PVC-U drain pipe Ø110 SN4 (EN 1401-1), 3.2 mm. */
+export const DEFAULT_ROUND_VENT_WALL = 3.2;
+/** Wall of a round vent tube: the user's value, else a typical PVC pipe wall. */
+export const roundVentWall = (m: Material): number => m.ventWallRound ?? DEFAULT_ROUND_VENT_WALL;
+/** Wall of a rectangular vent tube: the user's value, else the panel thickness (a slot built from board). */
+export const rectVentWall = (m: Material): number => m.ventWallRect ?? m.panel;
+
 /** External minus internal size for each dimension (simple joinery: baffle and back cover the full front/rear). */
 export function extOffset(dim: DimKey, m: Material): number {
   return dim === 'd' ? baffleOf(m) + m.panel : 2 * m.panel;
@@ -95,10 +102,14 @@ export function computeRanges(p: Project): Ranges {
     if (c.min !== undefined) mins[dim].push({ value: toInt(dim, c.min, c.ref, m), label: 'your limit', reason: `${label} minimum` });
     if (c.max !== undefined) maxs[dim].push({ value: toInt(dim, c.max, c.ref, m), label: 'your limit', reason: `${label} maximum` });
   }
-  for (const [dim, f] of Object.entries(fixedDims(p).dims) as [DimKey, { ext: number; reason: string }][]) {
+  const fixed = fixedDims(p);
+  for (const [dim, f] of Object.entries(fixed.dims) as [DimKey, { ext: number; reason: string }][]) {
     const v = toInt(dim, f.ext, 'ext', m);
     mins[dim].push({ value: v, label: 'constraint', reason: f.reason });
     maxs[dim].push({ value: v, label: 'constraint', reason: f.reason });
+  }
+  for (const [dim, f] of Object.entries(fixed.mins) as [DimKey, { ext: number; reason: string }][]) {
+    mins[dim].push({ value: toInt(dim, f.ext, 'ext', m), label: 'constraint', reason: f.reason });
   }
 
   const result = {} as Ranges;

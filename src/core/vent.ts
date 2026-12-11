@@ -1,5 +1,6 @@
 import type {
   Dims,
+  Material,
   PanelSide,
   Project,
   VentArrangement,
@@ -10,7 +11,7 @@ import type {
 } from './types';
 import { depthAtRadius } from './driver';
 import { basketDia, stackPositions } from './layout';
-import { baffleOf } from './bounds';
+import { baffleOf, rectVentWall, roundVentWall } from './bounds';
 import { rule } from './rules';
 import { ventSizing, type VentSize } from './ventTuning';
 import { pipeInner } from './pipes';
@@ -39,12 +40,13 @@ export const ventCounts = (spec: VentSpec): (1 | 2)[] => (spec.count === 'auto' 
  * Candidate shapes for one of `count` vents (each gets an equal share of the area), grouped by squareness:
  * index 0 is the squarest group. Shape 'auto': round first (the best section), then square, then flatter rectangles.
  */
-export function ventShapes(spec: VentSpec, count: 1 | 2 = 1): VentShape[][] {
+export function ventShapes(spec: VentSpec, m: Material, count: 1 | 2 = 1): VentShape[][] {
   const A = ventTotalArea(spec) / count;
   if (!(A > 0)) return [];
-  const w2 = 2 * spec.wall;
+  const r2 = 2 * roundVentWall(m);
+  const w2 = 2 * rectVentWall(m);
   const dia = 2 * Math.sqrt(A / Math.PI);
-  const round: VentShape = { section: { kind: 'round', dia }, aspect: 1, outerW: dia + w2, outerH: dia + w2 };
+  const round: VentShape = { section: { kind: 'round', dia }, aspect: 1, outerW: dia + r2, outerH: dia + r2 };
   if (spec.shape === 'round') return [[round]];
   const maxA = Math.max(1, spec.maxAspect);
   const aspects = ASPECT_LADDER.filter((a) => a < maxA - EPS);
@@ -169,7 +171,7 @@ function sizeShapes(p: Project, size: VentSize): VentShape[][] {
     const dia = pipeInner(size.pipe);
     return [[{ section: { kind: 'round', dia }, aspect: 1, outerW: size.pipe.od, outerH: size.pipe.od }]];
   }
-  const groups = ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, size.count);
+  const groups = ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, p.material, size.count);
   return size.shape ? groups.filter((g) => g[0].section.kind === size.shape) : groups;
 }
 
@@ -192,7 +194,7 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
           for (const base of group) {
             const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
             for (const against of variants) {
-              const shape = againstShape(base, against, p.vent.wall);
+              const shape = againstShape(base, against, rectVentWall(p.material));
               any = true;
               out.push({
                 shape,

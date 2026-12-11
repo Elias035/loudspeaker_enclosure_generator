@@ -194,7 +194,8 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
   const m = marginLabels(align);
   const G = 28; // smallest gap drawn
   const spare = 36;
-  const shift = align === 'center' ? spare / 2 : 0;
+  // Centre, and auto (anywhere between the margins), are drawn with the spare height split.
+  const shift = align === 'top' ? 0 : spare / 2;
   const [left, right, wall, cx] = [110, 310, 12, 210];
   const [tR, tr, wR, wr, vR, vr] = [28, 21, 48, 40, 20, 14]; // flange / cutout radii, vent outer / bore half-sizes
   const dimX = right + 12; // dimension lines right of the baffle
@@ -340,7 +341,11 @@ export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
         <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape !== 'rect'} />
       ))}
       <Dim {...h} id="vent.size" label="Inner area (total)" x1={cxl - r} y1={cy} x2={cxl + r} y2={cy} lx={330} ly={70} />
-      <Dim {...h} id="vent.wall" label="Wall thickness" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
+      {vent.shape === 'rect' ? (
+        <Dim {...h} id="material.ventWallRect" label="Vent wall (rectangular)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
+      ) : (
+        <Dim {...h} id="material.ventWallRound" label="Vent wall (round)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
+      )}
     </Svg>
   );
 }

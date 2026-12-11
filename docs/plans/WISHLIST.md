@@ -2,13 +2,7 @@
 
 Ideas we want later. Not planned or scheduled; kept here so they stay out of the way.
 
-## Goals
-- Driver position `auto` (top / centre chosen by the solver). Needs something to decide by (a
-  tweeter-height constraint fixes the height either way).
-
 ## Material and vent tubes
-- Rename the Panels section to **Material** and move the vent wall thickness there. Split it into a round-vent value
-  (default: a typical PVC pipe wall) and a rectangular-vent value (default: the panel thickness).
 - Edit the standard pipe table (Snap Ø, src/core/pipes.ts) in a small folded text box: other pipe series, other
   countries' sizes.
 
@@ -19,8 +13,6 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 - More cylinder (tweeter) displacement data: the fill factor rests on two Scan-Speak tweeters
   (docs/DISPLACEMENT_CALIBRATION.md).
 
-## Volume
-- Net volume as a range (bound) or a target (goal).
 
 ## Vent
 - A Ø input for the vent size (the total area stays the stored value).
