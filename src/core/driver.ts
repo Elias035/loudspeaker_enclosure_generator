@@ -19,11 +19,12 @@ export interface ProfileSeg {
  * Volume" (measured from the flange underside), with the outlines taken from the same datasheets' drawings:
  * - basket + magnet: nine cone drivers, 10 to 32 cm (10F/8424G00 … 32W/4878T00), fit within ±10 %
  *   (the 10 cm one +20 %). An open basket fills about a quarter of its cone-shaped envelope; the motor is nearly solid.
- * - cylinder: two dome tweeters (D2608/913000, R2904/700000) fill 1.05 and 0.65 of their body cylinder. A cylinder
- *   is meant for tweeters and other compact solid bodies; describe a woofer as a cone.
+ * - cylinder: for drivers with a sealed back (dome tweeters, compression drivers, AMTs, closed-back midranges). With no
+ *   open space inside, the body counts as solid: 1.0 of its cylinder. (Two dome tweeters, D2608/913000 and
+ *   R2904/700000, publish 1.05 and 0.65.) An open-back cone driver is a cone: its basket is mostly air.
  * Data and fit: docs/DISPLACEMENT_CALIBRATION.md.
  */
-export const FILL = { cylinder: 0.85, basket: 0.25, magnet: 0.9 } as const;
+export const FILL = { cylinder: 1, basket: 0.25, magnet: 0.9 } as const;
 
 export const shapeOf = (d: Driver): DriverShapeKind => d.shape ?? 'cylinder';
 export const basketDia = (d: Driver): number => d.basketDia ?? d.cutoutDia;

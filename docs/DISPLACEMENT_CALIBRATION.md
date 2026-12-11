@@ -7,7 +7,7 @@ each part's envelope × a fill factor.
 |---|---|---|
 | Basket (cone) | truncated cone from the basket Ø at the flange to the magnet Ø | 0.25 |
 | Magnet (cone) | cylinder, magnet Ø × magnet depth | 0.9 |
-| Body (cylinder) | cylinder, body Ø × mounting depth | 0.85 |
+| Body (cylinder) | cylinder, body Ø × mounting depth | 1.0 |
 
 Missing magnet sizes default to 70 % of the basket Ø and 45 % of the mounting depth (medians of the data
 below: 0.59–0.88 and 0.38–0.49).
@@ -38,8 +38,11 @@ every driver, by 26–69 %.
 | D2608/913000 | 30.3 | 72 | 0.13 | 0.123 | 1.05 |
 | R2904/700000 | 33.6 | 83.9 | 0.12 | 0.186 | 0.65 |
 
-Only two cylinder points: 0.85 is their mean. The tests in `src/core/core.test.ts` hold the estimate to
-these figures.
+Cylinder is for drivers with a **sealed back** (dome tweeters, compression drivers, AMTs, closed-back
+midranges): with no open space inside, the body counts as solid, 1.0. The D2608 agrees (1.05); the R2904 comes
+out 0.07 L too large (0.19 against 0.12 L). Cone is only for drivers with an **open** basket, the case the basket
+factor (0.25) was fitted to; a closed-back driver entered as a cone would be underestimated. The tests in
+`src/core/core.test.ts` hold the estimate to these factors.
 
 ## Pro drivers (not fitted)
 

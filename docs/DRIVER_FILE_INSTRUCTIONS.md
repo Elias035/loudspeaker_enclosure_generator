@@ -85,7 +85,7 @@ front face of the baffle and the rest of the driver goes through a round hole in
 |---|---|---|
 | `manufacturer` | yes | Brand as printed, e.g. `Dayton Audio`, `SB Acoustics`, `Scan-Speak`. |
 | `model` | yes | Full model / part number as printed, e.g. `RS180-8`, `18W/8531G00`. |
-| `shape` | yes | `cone` for woofers, midwoofers, midranges and full-range drivers with an open basket and a motor behind it. `cylinder` for dome tweeters, compression drivers, AMTs and other compact closed bodies. |
+| `shape` | yes | `cone` **only** for cone drivers with an **open basket** (frame with windows) and a motor behind it: woofers, midwoofers, open-back midranges and full-range drivers. `cylinder` for drivers with a **sealed back**: dome tweeters, compression drivers, AMTs, ribbons and closed-back midranges. See section 4.9. |
 | `flangeDia` | yes | Outer diameter of the front flange (frame / faceplate): the area it covers on the baffle. Not the bolt circle. |
 | `cutoutDia` | yes | Diameter of the hole in the baffle for **surface** mounting. Not the recess for flush mounting. |
 | `mountDepth` | yes | Depth from the **rear face of the flange** (the surface that touches the baffle) to the **rearmost point** of the driver (magnet, vent bump, rear cap). Terminals that stick out sideways don't count; terminals pointing straight back do. |
@@ -192,6 +192,18 @@ Flanges with flats or ears: use the largest diameter across, and note it.
   the exact model requested; if they differ only electrically, they share dimensions.
 - If the requested model is not on the sheet, stop and say so instead of writing a file.
 
+### 4.9 Cone or cylinder
+The shape decides how the app estimates the displacement when `displacementL` is not given:
+- `cone`: an open basket, which is mostly air (counted as a quarter filled), plus a nearly solid motor. This is
+  only right for a cone driver with an **open back**: you can see through the basket windows to the back of the
+  cone.
+- `cylinder`: a **sealed back**, with no open space inside, so the whole body behind the flange counts as solid
+  (100 % of the cylinder `basketDia` × `mountDepth`).
+
+So a midrange with a closed back chamber is a `cylinder`, even though it has a cone. When the drawing doesn't
+show whether the back is open, look at the photos; if it is still unclear, use `cylinder` (the larger
+estimate) and say so in `notes`.
+
 ## 5. Manufacturer notes
 
 **Dayton Audio.** Spec table: `Overall Outside Diameter` → `flangeDia`; `Baffle Cutout Diameter` →
@@ -235,6 +247,7 @@ cutout is given: see 4.4.
 - [ ] `flangeDia` is not the bolt circle; `cutoutDia` is not a flush-mount recess.
 - [ ] `mountDepth` starts at the rear face of the flange (section 4.3).
 - [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.
+- [ ] `shape` is `cone` only for an open-back cone driver; a sealed back is `cylinder` (section 4.9).
 - [ ] `magnetDia` / `magnetDepth` only on `cone` drivers.
 - [ ] Every estimate, scaled value, conversion and conflict is in `notes`.
 - [ ] `notes` starts with the converter tag, e.g. `(ChatGPT) ` or `(Claude, Opus 5.5) `.

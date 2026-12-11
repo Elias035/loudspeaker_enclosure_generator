@@ -80,9 +80,9 @@ describe('displacement estimate calibration', () => {
     expect(Math.abs(est / published - 1)).toBeLessThan(0.12);
   });
 
-  it('dome tweeters as cylinders', () => {
+  it('dome tweeters as cylinders: a sealed back counts as solid (the whole body cylinder)', () => {
     const t = (mountDepth: number, dia: number): Driver => ({ id: 't', name: 't', flangeDia: 104, cutoutDia: dia, mountDepth });
-    expect(driverDisplacement(t(30.3, 72), 0).litres).toBeCloseTo(0.105, 2); // published 0.13
-    expect(driverDisplacement(t(33.6, 83.9), 0).litres).toBeCloseTo(0.158, 2); // published 0.12
+    expect(driverDisplacement(t(30.3, 72), 0).litres).toBeCloseTo(0.123, 2); // published 0.13
+    expect(driverDisplacement(t(33.6, 83.9), 0).litres).toBeCloseTo(0.186, 2); // published 0.12
   });
 });

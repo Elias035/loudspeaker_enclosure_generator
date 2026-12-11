@@ -45,7 +45,11 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
     <div className="drivereditor">
       <div className="form3">
         <Row label="Shape">
-          <select value={shapeOf(d)} onChange={(e) => onChange({ ...d, shape: e.target.value as DriverShapeKind })}>
+          <select
+            value={shapeOf(d)}
+            title="Cone: an open basket (mostly air) and a motor: woofers, open-back midranges. Cylinder: a sealed back, counted as solid: tweeters, compression drivers, closed-back midranges. Sets the displacement estimate."
+            onChange={(e) => onChange({ ...d, shape: e.target.value as DriverShapeKind })}
+          >
             {SHAPES.map((s) => (
               <option key={s.kind} value={s.kind}>
                 {s.label}
