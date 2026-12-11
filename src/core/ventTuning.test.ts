@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveLength, lengthOnCurve, pipeResonance, tuningK, velocityState, ventSizing, SOUND_SPEED } from './ventTuning';
+import { effectiveLength, lengthOnCurve, pipeResonance, tuningK, velocityState, velocityUse, ventSizing, SOUND_SPEED } from './ventTuning';
 import { sampleProject } from './sample';
 import { feasibleSet } from './solver';
 import { applyVxe, parseVxe } from './vxeFile';
@@ -11,7 +11,7 @@ const read = (name: string) => Object.entries(files).find(([k]) => k.endsWith(`/
 /** VituixCAD's default vent: 1 × 64 cm², 156 mm, k 0.732, 90 L (as in the sample files). */
 const base = (vent: Partial<VentSpec> = {}): Project => {
   const p = sampleProject();
-  const { maxVelocity: _m, minResonance: _r, velocityRef: _v, inputV: _i, ...plain } = p.vent;
+  const { velocityRef: _v, inputV: _i, ...plain } = p.vent;
   return {
     ...p,
     netVolumeL: 90,
@@ -60,39 +60,32 @@ describe('air velocity', () => {
 });
 
 describe('vent sizing', () => {
-  it('fixed: the vent as set, blocked when it breaks a requirement', () => {
+  it('fixed: the vent as set, whatever its velocity', () => {
     const ok = ventSizing(base(ref(25.1)));
     expect(ok.mode).toBe('fixed');
     expect(ok.sizes).toHaveLength(1);
     expect(ok.sizes[0].velocity).toBeCloseTo(25.1, 9);
-    const slow = ventSizing(base({ ...ref(25.1), maxVelocity: 20 }));
-    expect(slow.sizes).toHaveLength(0);
-    expect(slow.issues[0]).toMatch(/air velocity 25.1 m\/s, max 20 m\/s/);
-    const res = ventSizing(base({ minResonance: 800 }));
-    // The resonance limit bounds the length: L + k·Ø ≤ c / (2 · 800 Hz).
-    expect(res.issues[0]).toMatch(/length 156 mm, max 148 mm for a resonance ≥ 800 Hz \(f₁ 772 Hz\)/);
+    expect(ok.issues).toEqual([]);
   });
 
-  it('auto: every size has the same tuning and meets both requirements, largest first', () => {
-    const p = base({ ...ref(25.1), sizing: 'auto', maxVelocity: 20, minResonance: 550 });
+  it('auto: from the max air velocity to the ideal one (rules), same tuning, largest first', () => {
+    const p = base({ ...ref(25.1), sizing: 'auto' });
     const s = ventSizing(p);
     const K = tuningK(p.vent);
     expect(s.mode).toBe('auto');
-    expect(s.range!.lo).toBeCloseTo((25.1 * 64) / 20, 9);
-    expect(s.range!.hi).toBeCloseTo(SOUND_SPEED / (2 * K * 550) / 100, 9);
+    expect(s.range!.lo).toBeCloseTo((25.1 * 64) / 40, 9);
+    expect(s.range!.hi).toBeCloseTo((25.1 * 64) / 17.2, 9);
     expect(s.sizes.length).toBe(5);
-    for (const z of s.sizes) {
-      expect(effectiveLength(z.length, z.areaCm2 * 100, z.count, 0.732) / (z.areaCm2 * 100)).toBeCloseTo(K, 12);
-      expect(z.velocity!).toBeLessThanOrEqual(20 + 1e-9);
-      expect(z.resonanceHz).toBeGreaterThanOrEqual(550 - 1e-9);
-    }
-    expect(s.sizes[0].areaCm2).toBeGreaterThan(s.sizes[4].areaCm2);
+    for (const z of s.sizes) expect(effectiveLength(z.length, z.areaCm2 * 100, z.count, 0.732) / (z.areaCm2 * 100)).toBeCloseTo(K, 12);
+    expect(s.sizes[0].velocity).toBeCloseTo(17.2, 9);
+    expect(s.sizes[4].velocity).toBeCloseTo(40, 9);
+    const custom = ventSizing({ ...p, rules: { ventVelocityMax: 20 } });
+    expect(custom.range!.lo).toBeCloseTo((25.1 * 64) / 20, 9);
   });
 
-  it("auto: without a resonance limit the search stops at the ideal velocity (rule, VituixCAD's 17.2 m/s)", () => {
-    const s = ventSizing(base({ ...ref(25.1), sizing: 'auto', maxVelocity: 20 }));
-    expect(s.range!.hi).toBeCloseTo((25.1 * 64) / 17.2, 9);
-    expect(s.sizes[0].velocity).toBeCloseTo(17.2, 9);
+  it('velocity hints: what each velocity suits', () => {
+    const p = base();
+    expect([10, 17.2, 19, 25, 35, 45].map((v) => velocityUse(p, v).label)).toEqual(['quiet', 'quiet', 'hi-fi', 'general', 'PA / SPL', 'too fast']);
   });
 
   it('count auto: both counts at the same area share f₁ and velocity; the count as set keeps its length', () => {
@@ -121,22 +114,19 @@ describe('vent sizing', () => {
     expect(b[1].length).toBeCloseTo(378.078, 2);
   });
 
-  it('auto: says why when no size meets both, and falls back without VmaxR', () => {
-    const none = ventSizing(base({ ...ref(25.1), sizing: 'auto', maxVelocity: 20, minResonance: 700 }));
-    expect(none.sizes).toHaveLength(0);
-    expect(none.issues[0]).toMatch(/velocity needs ≥ 80.3 cm², the resonance allows ≤/);
-    const noRef = ventSizing(base({ sizing: 'auto', maxVelocity: 20 }));
+  it('auto falls back to the vent as set without VmaxR', () => {
+    const noRef = ventSizing(base({ sizing: 'auto' }));
     expect(noRef.mode).toBe('fixed');
     expect(noRef.notes[0]).toMatch(/needs VmaxR/);
   });
 
-  it('auto in the solver: every design meets both requirements', () => {
-    const p = base({ ...ref(25.1), sizing: 'auto', maxVelocity: 20, minResonance: 500 });
+  it('auto in the solver: every design is on the velocity range', () => {
+    const p = base({ ...ref(25.1), sizing: 'auto' });
     const res = feasibleSet(p);
     expect(res.points.length).toBeGreaterThan(0);
     for (const pt of res.points) {
-      expect(pt.vent!.velocity!).toBeLessThanOrEqual(20 + 1e-9);
-      expect(pt.vent!.resonanceHz).toBeGreaterThanOrEqual(500 - 1e-9);
+      expect(pt.vent!.velocity!).toBeLessThanOrEqual(40 + 1e-9);
+      expect(pt.vent!.velocity!).toBeGreaterThanOrEqual(17.2 - 1e-9);
     }
   });
 });

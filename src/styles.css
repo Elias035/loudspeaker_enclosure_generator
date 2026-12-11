@@ -82,6 +82,8 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .muted { color: var(--ink-2); }
 .small { font-size: 12px; }
 .ok { color: var(--good); font-weight: 600; }
+.hint-ok { color: var(--good); }
+.hint-warn { color: var(--warn); }
 
 .driverlist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .driver.open { border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; margin-bottom: 4px; }
@@ -124,10 +126,6 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 .summary-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; color: #7a7a7a; }
 
 /* Dimensions card */
-.constraints {
-  display: grid; grid-template-columns: auto auto auto auto 1fr; gap: 4px 8px; align-items: center;
-}
-.constraints label { padding-right: 6px; }
 
 
 /* Design card */
@@ -177,15 +175,6 @@ details.cardfold[open] > summary { margin-bottom: 8px; }
 .steprow {
   display: flex; align-items: center; gap: 14px; margin-top: 12px;
 }
-.constraints {
-  grid-template-columns: auto auto auto auto auto; justify-content: start;
-  margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line-soft);
-  align-items: start; row-gap: 8px;
-}
-.constraints > label, .constraints > .dash { padding-top: 3px; }
-.constraints > label.minimize { display: flex; align-items: center; gap: 4px; padding-left: 10px; font-size: 12px; color: var(--ink-2); }
-.mincell { display: flex; flex-direction: column; gap: 1px; }
-.mincell .small { font-size: 11px; }
 
 td.center { text-align: center; }
 svg.baffle .leader { stroke: var(--ink-2); stroke-dasharray: 2 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -259,13 +248,16 @@ svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
 
 /* Constraint and goal rows (Dimensions card) */
 .goals { display: flex; flex-direction: column; gap: 4px; }
-.goal { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 6px; align-items: center; justify-items: start; }
+/* Constraint rows: W, H, D (always there) and the optional ones share columns: on · what · mode · value · last */
+.goal { display: grid; grid-template-columns: auto 130px 96px minmax(110px, auto) 1fr; gap: 6px; align-items: center; justify-items: start; }
+.goal > select { width: 100%; }
+.dimrow .dimname { font-weight: 600; padding-left: 2px; }
 .goal.off select, .goal.off input:not([type='checkbox']) { opacity: 0.45; }
 .goal button.x { padding: 2px 6px; }
 button.addgoal { margin-top: 6px; }
-.perfgoals .goal { grid-template-columns: auto 130px auto 1fr; }
 .goal.off > span:not(.muted) { opacity: 0.45; }
-.constraintrows { margin-top: 10px; }
+.optrows { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.optrows > button.addgoal:first-child { margin-top: 0; }
 
 /* No spinner arrows in number fields */
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
@@ -279,6 +271,9 @@ input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-i
 .freedoms .fixedby { font-size: 12px; color: var(--ink-2); }
 .freedoms .numcell { text-align: right; font-variant-numeric: tabular-nums; }
 .freedoms .detail { grid-column: 2 / -1; margin-top: -3px; font-size: 12px; color: var(--ink-2); }
+.freedoms .withsnap { display: flex; align-items: center; gap: 8px; }
+.freedoms .withsnap > :first-child { flex: 1; min-width: 0; }
+.freedoms .snap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
 .freedoms input[type='range'] { width: 100%; margin: 0; accent-color: var(--accent); }
 /* Segmented chooser: one button per option, the current one filled */
 .seg { display: inline-flex; }

@@ -11,15 +11,17 @@ import { ventSizing } from './ventTuning';
  * from the volume, or still free (a slider over the designs that fit, or a choice between vent options).
  */
 
-export type FreedomKey = DimKey | 'drivers' | 'twHeight' | 'twTop' | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventShape' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
-/** The vent parts a chooser sets. */
-export type ChoicePart = Exclude<PickPart, 'size'>;
+export type FreedomKey = DimKey | 'drivers' | 'twHeight' | 'twTop' | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
+/** The vent parts a chooser sets ('size': a standard pipe by its outer Ø, Snap Ø). */
+export type ChoicePart = PickPart;
 
 export interface ChoiceOption {
   value: string;
   label: string;
   /** A vent with this option fits the selected box. */
   fits: boolean;
+  /** Tooltip, e.g. a pipe's inner Ø, area and air velocity. */
+  hint?: string;
 }
 
 export type FreedomStatus =
@@ -44,14 +46,13 @@ export const isFree = (f: Freedom): boolean =>
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const DIM_NAME: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' };
 
-/** The pick that describes a placed vent: its size (or pipe), count, location, shape, arrangement and aspect. */
+/** The pick that describes a placed vent: its size (or pipe), count, location, arrangement and aspect. */
 export function pickOf(v: VentPlacement): VentPick {
   const count = v.centres.length as 1 | 2;
   return {
     ...(v.pipe ? { pipeOd: v.pipe.od } : { areaCm2: v.areaCm2 }),
     count,
     location: v.location,
-    shape: v.section.kind,
     ...(count === 2 ? { arrangement: v.arrangement } : {}),
     ...(v.section.kind === 'rect' ? { aspect: v.aspect } : {}),
   };
@@ -60,12 +61,12 @@ export function pickOf(v: VentPlacement): VentPick {
 /** A placed vent's value of one part, as a chooser shows it. */
 export function partValue(v: VentPlacement, part: ChoicePart): string {
   switch (part) {
+    case 'size':
+      return v.pipe ? String(v.pipe.od) : '';
     case 'count':
       return String(v.centres.length);
     case 'location':
       return v.location;
-    case 'shape':
-      return v.section.kind;
     case 'arrangement':
       return v.arrangement;
     case 'aspect':
@@ -75,6 +76,10 @@ export function partValue(v: VentPlacement, part: ChoicePart): string {
 
 /** The pick with one part set from a chooser's value, that part leading. */
 export function withPart(pick: VentPick, part: ChoicePart, value: string): VentPick {
+  if (part === 'size') {
+    const { areaCm2: _a, ...rest } = pick;
+    return { ...rest, pipeOd: Number(value), lead: 'size' };
+  }
   const v: unknown = part === 'count' || part === 'aspect' ? Number(value) : value;
   return { ...pick, [part]: v, lead: part } as VentPick;
 }
@@ -132,7 +137,6 @@ function boxFreedom(inp: FreedomInput, dim: DimKey): Freedom {
 }
 
 const LOCATION_LABEL: Record<string, string> = { front: 'front', rear: 'rear' };
-const SHAPE_LABEL: Record<string, string> = { round: 'round', rect: 'rectangular' };
 const ARR_LABEL: Record<string, string> = { side: 'side by side', stacked: 'stacked', apart: 'apart' };
 const SETTING_ARR: Record<string, string> = { side: 'side by side', stacked: 'stacked' };
 
@@ -181,12 +185,13 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
   const out: Freedom[] = [];
   const current = pickOf(v);
   /** A chooser over `values`, each checked for fit in the selected box (the current one fits). */
-  const choice = (key: FreedomKey, name: string, part: ChoicePart, values: string[], label: (x: string) => string): Freedom => {
+  const choice = (key: FreedomKey, name: string, part: ChoicePart, values: string[], label: (x: string) => string, hint?: (x: string) => string): Freedom => {
     const cur = partValue(v, part);
     const options = values.map((x) => ({
       value: x,
       label: label(x),
       fits: x === cur || pickPartFits(p, inp.given, withPart(current, part, x), part),
+      ...(hint ? { hint: hint(x) } : {}),
     }));
     return { key, name, status: { kind: 'choice', part, current: cur, options } };
   };
@@ -196,14 +201,20 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
   const size: Freedom = { key: 'ventSize', name: 'Vent size', value: v.areaCm2, status: { kind: 'fixed', by: 'Vent size (Fb locked): as set' } };
   if (sz.mode === 'auto' && sz.range) {
     if (v.pipe) {
-      const stops = sz.sizes.filter((s) => s.pipe && s.count === v.centres.length).map((s) => s.areaCm2).sort((a, b) => a - b);
+      // Snap Ø: one button per standard pipe in the velocity range, smallest first; those that don't fit dimmed.
+      const pipes = sz.sizes.filter((s) => s.pipe && s.count === v.centres.length).sort((a, b) => a.areaCm2 - b.areaCm2);
+      const at = new Map(pipes.map((s) => [String(s.pipe!.od), s]));
+      const r1 = (x: number) => String(Math.round(x * 10) / 10);
       size.status =
-        stops.length > 1
-          ? { kind: 'free', lo: stops[0], hi: stops[stops.length - 1], step: 0.1, stops }
-          : { kind: 'fixed', by: 'the only pipe that meets the requirements (Snap Ø)' };
+        pipes.length > 1
+          ? choice('ventSize', 'Vent size', 'size', [...at.keys()], (x) => `Ø${x}`, (x) => {
+              const s = at.get(x)!;
+              return `${r1(s.areaCm2)} cm², ${Math.round(s.length)} mm long${s.velocity !== undefined ? `, ${r1(s.velocity)} m/s` : ''}, f₁ ${Math.round(s.resonanceHz)} Hz`;
+            }).status
+          : { kind: 'fixed', by: 'the only standard pipe in the velocity range (Snap Ø)' };
     } else {
       const { lo, hi } = sz.range;
-      size.status = hi - lo >= 0.1 ? { kind: 'free', lo, hi, step: 0.1 } : { kind: 'fixed', by: 'the only size that meets the requirements' };
+      size.status = hi - lo >= 0.1 ? { kind: 'free', lo, hi, step: 0.1 } : { kind: 'fixed', by: 'the only size in the velocity range' };
     }
   } else if (spec.sizing === 'auto') {
     size.status = { kind: 'fixed', by: `as set (${sz.notes[0]?.replace(/\.$/, '') ?? 'auto size unavailable'})` };
@@ -219,11 +230,6 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
     spec.location !== 'auto'
       ? { key: 'ventLocation', name: 'Location', status: { kind: 'fixed', by: `Location: ${spec.location}` } }
       : choice('ventLocation', 'Location', 'location', ['front', 'rear'], (x) => LOCATION_LABEL[x]),
-  );
-  out.push(
-    spec.shape !== 'auto'
-      ? { key: 'ventShape', name: 'Shape', status: { kind: 'fixed', by: `Shape: ${SHAPE_LABEL[spec.shape]}` } }
-      : choice('ventShape', 'Shape', 'shape', ['round', 'rect'], (x) => SHAPE_LABEL[x]),
   );
   if (v.centres.length === 2) {
     const arrs = ventArrangements(spec, v.location, 2, p.symmetric);

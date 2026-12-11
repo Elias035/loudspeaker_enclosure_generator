@@ -38,7 +38,7 @@ export const ventCounts = (spec: VentSpec): (1 | 2)[] => (spec.count === 'auto' 
 
 /**
  * Candidate shapes for one of `count` vents (each gets an equal share of the area), grouped by squareness:
- * index 0 is the squarest group. Shape 'auto': round first (the best section), then square, then flatter rectangles.
+ * index 0 is the squarest group.
  */
 export function ventShapes(spec: VentSpec, m: Material, count: 1 | 2 = 1): VentShape[][] {
   const A = ventTotalArea(spec) / count;
@@ -59,7 +59,6 @@ export function ventShapes(spec: VentSpec, m: Material, count: 1 | 2 = 1): VentS
     const tall: VentShape = { section: { kind: 'rect', w: short, h: long }, aspect: a, outerW: short + w2, outerH: long + w2 };
     return [wide, tall];
   });
-  if (spec.shape === 'auto') rect.unshift([round]);
   return rect;
 }
 
@@ -162,17 +161,13 @@ export interface VentConfig {
   displacementL: number;
 }
 
-/**
- * Shape groups for one size: a pipe is that pipe (inner Ø, its own wall); a size limited to one shape keeps only
- * that shape's groups.
- */
+/** Shape groups for one size: a pipe is that pipe (inner Ø, its own wall). */
 function sizeShapes(p: Project, size: VentSize): VentShape[][] {
   if (size.pipe) {
     const dia = pipeInner(size.pipe);
     return [[{ section: { kind: 'round', dia }, aspect: 1, outerW: size.pipe.od, outerH: size.pipe.od }]];
   }
-  const groups = ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, p.material, size.count);
-  return size.shape ? groups.filter((g) => g[0].section.kind === size.shape) : groups;
+  return ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, p.material, size.count);
 }
 
 /**
@@ -556,7 +551,6 @@ function* groupBests(
   configs: VentConfig[],
   p: Project,
   intFor: (cfg: VentConfig) => Dims | null,
-  worthTrying: (cfg: VentConfig, int: Dims) => boolean = () => true,
 ): Generator<VentChoice> {
   const t = p.material.panel;
   let i = 0;
@@ -569,7 +563,7 @@ function* groupBests(
       // Location and arrangement come first: once one fits, worse ones can't win.
       if (best && lexLess(best.key.slice(0, 2), head)) continue;
       const int = intFor(cfg);
-      if (!int || !worthTrying(cfg, int)) continue;
+      if (!int) continue;
       const { placement } = placeVent(p, int, cfg);
       if (!placement) continue;
       const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
@@ -589,39 +583,6 @@ function* groupBests(
 export function chooseVent(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null): VentChoice | null {
   for (const b of groupBests(configs, p, intFor)) return b;
   return null;
-}
-
-/** Scores vent choices on the active goals: one number per goal, rounded to its tolerance, smaller is better. */
-export interface CandidateScorer {
-  /** The best a configuration could score in this box, before placing it (its tube end as free as the box allows). */
-  bound(cfg: VentConfig, int: Dims): number[];
-  score(c: VentChoice): number[];
-}
-
-/**
- * Vent candidates for one box, for the goals to rank. No scorer (no goal concerns the vent): the most preferred
- * fitting group only. Else every group's best placement that no earlier candidate matches or beats on every goal;
- * a configuration is placed only when its best possible score isn't already matched.
- */
-export function ventCandidates(
-  configs: VentConfig[],
-  p: Project,
-  intFor: (cfg: VentConfig) => Dims | null,
-  scorer: CandidateScorer | null = null,
-): VentChoice[] {
-  if (!scorer) {
-    const b = chooseVent(configs, p, intFor);
-    return b ? [b] : [];
-  }
-  const kept: { c: VentChoice; v: number[] }[] = [];
-  const covered = (v: number[]) => kept.some((k) => k.v.every((x, j) => x <= v[j]));
-  for (const c of groupBests(configs, p, intFor, (cfg, int) => !covered(scorer.bound(cfg, int)))) {
-    const v = scorer.score(c);
-    if (covered(v)) continue;
-    for (let j = kept.length - 1; j >= 0; j--) if (v.every((x, k) => x <= kept[j].v[k])) kept.splice(j, 1);
-    kept.push({ c, v });
-  }
-  return kept.map((k) => k.c);
 }
 
 function lexLess(a: number[], b: number[]): boolean {

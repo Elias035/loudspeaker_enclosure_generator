@@ -7,7 +7,6 @@ import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
 import { VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
-import { PIPES } from '../core/pipes';
 import { DEFAULT_ROUND_VENT_WALL } from '../core/bounds';
 import {
   ClearancesDiagram,
@@ -262,29 +261,13 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             <Row label="Shape">
               <select
                 value={V.shape}
-                title="Auto: round or square when it fits, else flatter rectangles"
+                title="Round: a tube (Snap Ø in Free parameters limits it to standard pipes). Rectangular: square when it fits, else flatter, up to Max squeeze."
                 onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}
               >
-                <option value="auto">auto</option>
                 <option value="round">round</option>
                 <option value="rect">rectangular</option>
               </select>
             </Row>
-            {V.shape !== 'rect' && (
-              <Row label="Snap Ø (round)">
-                <input
-                  type="checkbox"
-                  checked={!!V.snapRound}
-                  disabled={V.sizing !== 'auto'}
-                  title={
-                    V.sizing !== 'auto'
-                      ? 'Needs Vent size (Fb locked) auto: as set builds VituixCAD’s vent.'
-                      : `Round vents are standard drain pipes only (Ø${PIPES[0].od}…${PIPES[PIPES.length - 1].od}), each with its own wall; length on the tuning curve, so Fb stays the same.`
-                  }
-                  onChange={(e) => setVent({ snapRound: e.target.checked || undefined })}
-                />
-              </Row>
-            )}
             {!linked && (
               <Row label="Inner area (total)" unit="cm²" dim="vent.size" hot={hot}>
                 <NumField

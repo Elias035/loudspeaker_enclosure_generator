@@ -84,17 +84,18 @@ export type BracingAllowance = { mode: 'percent'; value: number } | { mode: 'lit
 export type DimKey = 'w' | 'h' | 'd';
 export type DimRef = 'ext' | 'int';
 
-/** The user's range for one dimension. */
-export interface DimLimit {
-  min?: number;
-  max?: number;
-  /** Whether min/max are external or internal measurements. */
-  ref: DimRef;
-  /** Keep only the smallest designs on this dimension (applied in W, H, D order, before the constraint rows). */
-  minimize?: boolean;
+/**
+ * The constraint on one external dimension: off (free), exactly a value (fixes it in the search), or as small / large
+ * as the designs that fit allow (applied in W, H, D order, before the constraint rows).
+ */
+export interface DimConstraint {
+  on: boolean;
+  mode: ConstraintMode;
+  /** 'value' only, external mm. */
+  value?: number;
 }
 
-export type Limits = Record<DimKey, DimLimit>;
+export type DimConstraints = Record<DimKey, DimConstraint>;
 
 /** Enclosure type, named as in VituixCAD. */
 export type Enclosure = 'closed' | 'bassReflex';
@@ -102,12 +103,11 @@ export type Enclosure = 'closed' | 'bassReflex';
 export const ENCLOSURE_NAMES: Record<Enclosure, string> = { closed: 'Closed', bassReflex: 'Bass reflex' };
 
 /**
- * Straight vent(s). Settings: total area, length, wall, gap. Requirements (count, shape, location, arrangement)
- * may be 'auto': the solver chooses. Clearances to the walls and at the inner end are automatic (see vent.ts).
+ * Straight vent(s). Settings: shape, total area, length, gap. Count, location and arrangement may be 'auto': the
+ * solver chooses. Clearances to the walls and at the inner end are automatic (see vent.ts).
  */
 export interface VentSpec {
-  /** 'auto': round or rectangular. */
-  shape: 'round' | 'rect' | 'auto';
+  shape: 'round' | 'rect';
   /** Total inner cross-section area of all vents, cm². Two vents each get half. */
   areaCm2: number;
   /** Physical tube length, including the panel it is mounted in. */
@@ -140,16 +140,12 @@ export interface VentSpec {
   fileSig?: string;
   /**
    * 'fixed': build the vent as set (area, length). 'auto': any vent size with the same tuning (VituixCAD's model):
-   * the solver picks one that meets the requirements and fits. See docs/VENT_REQUIREMENTS.md.
+   * from the max air velocity to the ideal one (rules), picked by the Vent size slider. See docs/VENT_REQUIREMENTS.md.
    */
   sizing: 'fixed' | 'auto';
-  /** Requirement: highest acceptable peak air velocity at max input, m/s. Empty = not checked. */
-  maxVelocity?: number;
-  /** Requirement: lowest acceptable first pipe resonance of the vent, Hz. Empty = not checked. */
-  minResonance?: number;
   /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for. */
   velocityRef?: VelocityRef;
-  /** Round vents are standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
+  /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
   snapRound?: boolean;
 }
 
@@ -170,12 +166,11 @@ export interface VentPick {
   pipeOd?: number;
   count?: 1 | 2;
   location?: VentLocation;
-  shape?: 'round' | 'rect';
   arrangement?: VentArrangement;
   /** Rectangular: long side / short side. */
   aspect?: number;
   /** The part the user changed last: kept before all others. */
-  lead?: 'size' | 'count' | 'location' | 'shape' | 'arrangement' | 'aspect';
+  lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect';
 }
 
 /**
@@ -209,16 +204,14 @@ export interface Project {
   layout: Layout;
   clearances: Clearances;
   bracing: BracingAllowance;
-  /** The user's min/max per dimension. */
-  limits: Limits;
-  /** Design decisions on the dimensions, applied before the goals (see constraints.ts). */
+  /** The constraint on each of W, H and D (always there; off = free). */
+  dimConstraints: DimConstraints;
+  /** Design decisions on the dimensions (see constraints.ts). */
   constraints: Constraint[];
   /** Grid step for the feasible-set search. */
   step: number;
   /** Every element on the vertical centre line or in a mirrored pair. */
   symmetric: boolean;
-  /** Performance goals switched on or off (missing = on). They rank what the constraints leave (Pareto front). */
-  goals: Partial<Record<PerfGoal, boolean>>;
   /**
    * VituixCAD enclosure file (in dependencies/) the acoustic values come from. Linked: the file sets the enclosure
    * type, net volume and vent area, length and count, which are stored here too, so the project stays complete
@@ -238,7 +231,7 @@ export interface VxeBasis {
 /**
  * What a dimension constraint is on (external): the bottom area W × D or the baffle area W × H (cm²), the inner
  * dimension ratio, or the tweeter's height, distance to the top or to the nearest side. W, H and D themselves have
- * their min–max limits (min = max fixes one).
+ * their own fixed rows (`DimConstraint`).
  */
 export type ConstraintQuantity = 'bottom' | 'baffle' | 'ratio' | 'twHeight' | 'twTop' | 'twSide';
 /** Inner dimension ratio to aim at: 1 : ∛2 : ∛4, or golden. */
@@ -257,9 +250,6 @@ export interface Constraint {
   /** Inner ratio only: the ratio to aim at (default 1 : 1.26 : 1.59). */
   preset?: RatioPreset;
 }
-
-/** Performance goals: how close a design is to ideal. See goals.ts. */
-export type PerfGoal = 'velocity' | 'resonance' | 'section';
 
 export interface Dims {
   w: number;

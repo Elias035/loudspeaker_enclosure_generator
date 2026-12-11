@@ -7,6 +7,7 @@ import { DIM_NAMES, toExt } from '../core/bounds';
 import { NumField } from './NumField';
 import { BafflePreview } from './BafflePreview';
 import { describeVent, vituixcadVent } from './ventText';
+import { F1Hint, VelocityHint } from './VentHints';
 import type { VentPlacement } from '../core/types';
 
 interface Props {
@@ -114,7 +115,7 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
           <span className="muted">vent:</span> {describeVent(result.vent)}
         </p>
       )}
-      {bassReflex && result?.vent && <VentChecks project={project} vent={result.vent} />}
+      {bassReflex && result?.vent && <VentPerf project={project} vent={result.vent} />}
 
       <details className="collapsible">
         <summary>
@@ -172,23 +173,15 @@ export function DesignDetail({ project, fixed, solveFor, result, onFixedChange, 
   );
 }
 
-/** The vent requirements, all met by the chosen vent (the solver only builds vents that pass), and how to set it in VituixCAD. */
-function VentChecks({ project, vent }: { project: Project; vent: VentPlacement }) {
+/** The chosen vent's air velocity (and what it suits) and f₁, and how to set it in VituixCAD. */
+function VentPerf({ project, vent }: { project: Project; vent: VentPlacement }) {
   const V = project.vent;
-  const checks = [
-    vent.velocity !== undefined
-      ? `${vent.velocity.toFixed(1)} m/s${V.maxVelocity ? ` ≤ ${V.maxVelocity}` : ''}`
-      : V.maxVelocity
-        ? 'velocity unknown'
-        : '',
-    `f₁ ${Math.round(vent.resonanceHz)} Hz${V.minResonance ? ` ≥ ${V.minResonance}` : ''}`,
-    'fits',
-  ].filter(Boolean);
   const vx = vituixcadVent(vent, V);
   return (
     <>
       <p className="small">
-        <span className="muted">vent checks:</span> {checks.map((c) => `✓ ${c}`).join(' · ')}
+        <span className="muted">vent performance:</span> <VelocityHint project={project} velocity={vent.velocity} /> ·{' '}
+        <F1Hint hz={vent.resonanceHz} />
       </p>
       {vx && <p className="muted small">set in VituixCAD: {vx} → same Fb</p>}
     </>

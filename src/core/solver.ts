@@ -1,10 +1,9 @@
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
-import { chooseVent, ventCandidates, ventConfigs, ventCounts, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
-import { sizeFailure, ventSizeAt, ventSizing, type VentSize } from './ventTuning';
+import { chooseVent, ventConfigs, ventCounts, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
+import { ventSizeAt, ventSizing, type VentSize } from './ventTuning';
 import { pipeArea, pipeByOd } from './pipes';
-import { candidateScorer } from './goals';
 import { fixedDims, shiftLocked, shiftOptions, spareHeight } from './constraints';
 import { withShift } from './layout';
 
@@ -64,8 +63,7 @@ function makePoint(p: Project, ranges: Ranges, int: Dims, ch?: VentChoice, shift
 
 export interface FeasibleResult {
   /**
-   * Grid order. Bass reflex: one point per (box, vent candidate), see `ventCandidates`; the points of one grid cell are
-   * consecutive, most preferred vent first.
+   * Grid order. Bass reflex: one point per box, with the most preferred vent that fits (see `chooseVent`).
    */
   points: FeasiblePoint[];
   /** Dimension computed from the volume; the other two are stepped on the grid. */
@@ -154,14 +152,13 @@ export function feasibleSet(p: Project): FeasibleResult {
   const rs = ranges[solvedDim];
   const ra = ranges[a];
   const rb = ranges[b];
-  // Without a user maximum, a grid dimension is still bounded: the other two are at their minimums.
+  // Without an = constraint, a grid dimension is still bounded: the other two are at their minimums.
   const upperA = ra.max?.value ?? Vmax / (rb.min.value * rs.min.value);
   const upperB = rb.max?.value ?? Vmax / (ra.min.value * rs.min.value);
   const valsA = gridValues(a, ra, upperA, p.step, p);
   const valsB = gridValues(b, rb, upperB, p.step, p);
 
   const inRange = (vs: number) => vs >= rs.min.value - 1e-9 && !(rs.max && vs > rs.max.value + 1e-9);
-  const scorer = candidateScorer(p);
   const points: FeasiblePoint[] = [];
   let truncated = false;
   let cells = 0;
@@ -189,13 +186,15 @@ export function feasibleSet(p: Project): FeasibleResult {
         const vs = ((grossL + cfg.displacementL) * MM3_PER_L) / (va * vb);
         return inRange(vs) ? make(vs) : null;
       };
-      let cands: VentChoice[] = [];
+      let found = false;
       for (const s of shifts) {
-        cands = ventCandidates(configs, withShift(p, s), intFor, scorer);
-        for (const ch of cands) points.push(makePoint(p, ranges, ch.int, ch, s));
-        if (cands.length) break;
+        const ch = chooseVent(configs, withShift(p, s), intFor);
+        if (!ch) continue;
+        points.push(makePoint(p, ranges, ch.int, ch, s));
+        found = true;
+        break;
       }
-      if (cands.length) cells++;
+      if (found) cells++;
       else if (!issues && configs.some((c) => intFor(c))) issues = ventIssues(configs, p, intFor);
     }
   }
@@ -208,7 +207,7 @@ export function feasibleSet(p: Project): FeasibleResult {
     if (largest < rs.min.value) {
       diagnosis.push(
         `${S} too small: at most ${ext(solvedDim, largest)}, needs ≥ ${ext(solvedDim, rs.min.value)} (${rs.min.label}). ` +
-          `Lower the ${DIM_NAMES[a]}/${DIM_NAMES[b]} minimums or raise the volume.`,
+          `Lower the ${DIM_NAMES[a]}/${DIM_NAMES[b]} (= constraints) or raise the volume.`,
       );
     } else if (rs.max && ra.max && rb.max && V / (ra.max.value * rb.max.value) > rs.max.value) {
       diagnosis.push(
@@ -238,25 +237,24 @@ export interface ExactResult {
 }
 
 /** What a vent pick can hold, most important first. The solver drops them from the end until a vent fits. */
-export const PICK_ORDER = ['size', 'count', 'location', 'shape', 'arrangement', 'aspect'] as const;
+export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect'] as const;
 export type PickPart = (typeof PICK_ORDER)[number];
 
 /**
  * The sizes a pick asks for (auto vent size only; null when it names none): the pipe for every allowed count, or the
- * area on the tuning curve for every allowed count. With Snap Ø, an area is rectangular, and the pipe nearest to it
- * is tried too. Sizes that break a requirement are left out.
+ * area on the tuning curve for every allowed count (with Snap Ø: the pipe nearest to it).
  */
 function pickedSizes(p: Project, pick: VentPick): VentSize[] | null {
   const sz = ventSizing(p);
   if (sz.mode !== 'auto') return null;
   const counts = ventCounts(p.vent);
-  const ok = (s: VentSize) => s.length > 0 && !sizeFailure(p, s);
+  const ok = (s: VentSize) => s.length > 0;
   const pipe = pick.pipeOd !== undefined ? pipeByOd(pick.pipeOd) : undefined;
   if (pipe) return counts.map((c) => ventSizeAt(p, (c * pipeArea(pipe)) / 100, c, pipe)).filter(ok);
   const area = pick.areaCm2;
   if (area === undefined || !(area > 0)) return null;
-  const snap = !!p.vent.snapRound && p.vent.shape !== 'rect';
-  const out: VentSize[] = counts.map((c) => ventSizeAt(p, area, c)).map((s) => (snap ? { ...s, shape: 'rect' as const } : s));
+  const snap = !!p.vent.snapRound && p.vent.shape === 'round';
+  const out: VentSize[] = snap ? [] : counts.map((c) => ventSizeAt(p, area, c));
   if (snap) {
     for (const c of counts) {
       const pipes = sz.sizes.filter((s) => s.pipe && s.count === c);
@@ -277,8 +275,6 @@ function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 's
       return pick.count === undefined || cfg.count === pick.count;
     case 'location':
       return pick.location === undefined || cfg.location === pick.location;
-    case 'shape':
-      return pick.shape === undefined || cfg.shape.section.kind === pick.shape;
     case 'arrangement':
       return pick.arrangement === undefined || cfg.count === 1 || cfg.arrangement === pick.arrangement;
     case 'aspect':
@@ -313,14 +309,13 @@ function nearestSizesFirst(configs: VentConfig[], areaCm2: number): VentConfig[]
 const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
   count: 'count',
   location: 'location',
-  shape: 'shape',
   arrangement: 'arrangement',
   aspect: 'aspect',
 };
 
 /**
  * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
- * (aspect, arrangement, shape, location, count, size), and so on. No pick: the most preferred vent that fits.
+ * (aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits.
  */
 function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, pick?: VentPick): VentChoice | null {
   if (!pick) return chooseVent(configs, p, intFor);
@@ -332,14 +327,43 @@ function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfi
   if (target) configs = nearestSizesFirst(configs, target);
   const order = pick.lead ? [pick.lead, ...PICK_ORDER.filter((a) => a !== pick.lead)] : PICK_ORDER;
   const parts = order.filter((a) => (a === 'size' ? !!sizedConfigs : pick[PICK_FIELD[a]] !== undefined));
+  const keeps = (base: VentConfig[], use: PickPart[]) => base.filter((c) => use.every((a) => a === 'size' || matchesPick(c, pick, a)));
   for (let n = parts.length; n >= 0; n--) {
     const use = parts.slice(0, n);
-    const base = use.includes('size') ? sizedConfigs! : configs;
-    const cs = base.filter((c) => use.every((a) => a === 'size' || matchesPick(c, pick, a)));
-    const ch = chooseVent(cs, p, intFor);
+    const ch = chooseVent(keeps(use.includes('size') ? sizedConfigs! : configs, use), p, intFor);
     if (ch) return ch;
+    // A continuous size that doesn't fit: the largest smaller size on the curve that does (fit gets harder with size).
+    if (use.includes('size') && pick.pipeOd === undefined && pick.areaCm2 !== undefined) {
+      const near = largestFitting(p, pick.areaCm2, (a) => chooseVent(keeps(ventConfigs(p, sizesAt(p, a)), use), p, intFor));
+      if (near) return near;
+    }
   }
   return null;
+}
+
+/** The vent sizes of total area `areaCm2` on the tuning curve, one per allowed count. */
+const sizesAt = (p: Project, areaCm2: number): VentSize[] => ventCounts(p.vent).map((c) => ventSizeAt(p, areaCm2, c)).filter((s) => s.length > 0);
+
+/**
+ * The largest area from the bottom of the auto range up to `areaCm2` at which `choose` finds a vent, to 0.05 cm²
+ * (bisection: assumes that a vent that fits also fits smaller). Null when none fits even at the bottom.
+ */
+function largestFitting(p: Project, areaCm2: number, choose: (a: number) => VentChoice | null): VentChoice | null {
+  const lo0 = ventSizing(p).range?.lo;
+  if (lo0 === undefined || lo0 >= areaCm2) return null;
+  let best = choose(lo0);
+  if (!best) return null;
+  let lo = lo0;
+  let hi = areaCm2;
+  while (hi - lo > 0.05) {
+    const mid = (lo + hi) / 2;
+    const ch = choose(mid);
+    if (ch) {
+      best = ch;
+      lo = mid;
+    } else hi = mid;
+  }
+  return best;
 }
 
 /**
@@ -418,10 +442,12 @@ function setup(p: Project, fixedExt: Partial<Dims>) {
  * Whether a vent with this part set to `pick[part]` fits the box of `fixedExt` (the third dimension solved), the
  * picked size kept when it can be: what choosing that option in Free parameters would give.
  */
-export function pickPartFits(p: Project, fixedExt: Partial<Dims>, pick: VentPick, part: Exclude<PickPart, 'size'>): boolean {
+export function pickPartFits(p: Project, fixedExt: Partial<Dims>, pick: VentPick, part: PickPart): boolean {
   const st = setup(p, fixedExt);
   if (!st || st.configs.length === 0) return false;
   const sized = pickedSizes(p, pick);
+  // A size (a pipe): that size with the picked count, anywhere it fits.
+  if (part === 'size') return !!sized && !!chooseVent(ventConfigs(p, sized).filter((c) => matchesPick(c, pick, 'count')), p, st.intFor);
   for (const base of sized ? [ventConfigs(p, sized), st.configs] : [st.configs]) {
     if (chooseVent(base.filter((c) => matchesPick(c, pick, part)), p, st.intFor)) return true;
   }

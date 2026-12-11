@@ -56,7 +56,7 @@ function maxBy<T>(items: T[], f: (x: T) => number): T {
   return items.reduce((a, b) => (f(b) > f(a) ? b : a));
 }
 
-/** Allowed internal range of each dimension: driver-derived minimums, the user's limits and the fixing constraints. */
+/** Allowed internal range of each dimension: driver-derived minimums and the fixing constraints ('=' on W, H, D or the tweeter). */
 export function computeRanges(p: Project): Ranges {
   const m = p.material;
   const mins: Record<DimKey, Limit[]> = {
@@ -97,10 +97,12 @@ export function computeRanges(p: Project): Ranges {
   }
 
   for (const dim of ['w', 'h', 'd'] as DimKey[]) {
-    const c = p.limits[dim];
-    const label = `your ${c.ref === 'ext' ? 'external' : 'internal'} ${DIM_NAMES[dim]}`;
-    if (c.min !== undefined) mins[dim].push({ value: toInt(dim, c.min, c.ref, m), label: 'your limit', reason: `${label} minimum` });
-    if (c.max !== undefined) maxs[dim].push({ value: toInt(dim, c.max, c.ref, m), label: 'your limit', reason: `${label} maximum` });
+    const c = p.dimConstraints[dim];
+    if (!c.on || c.mode !== 'value' || c.value === undefined) continue;
+    const v = toInt(dim, c.value, 'ext', m);
+    const reason = `${DIM_NAMES[dim][0].toUpperCase()}${DIM_NAMES[dim].slice(1)} = ${c.value}`;
+    mins[dim].push({ value: v, label: 'constraint', reason });
+    maxs[dim].push({ value: v, label: 'constraint', reason });
   }
   const fixed = fixedDims(p);
   for (const [dim, f] of Object.entries(fixed.dims) as [DimKey, { ext: number; reason: string }][]) {
@@ -120,4 +122,11 @@ export function computeRanges(p: Project): Ranges {
     };
   }
   return result;
+}
+
+/** The automatic minimum of each dimension (drivers, vent), before any constraint, internal mm. */
+export function autoMins(p: Project): Record<DimKey, Limit> {
+  const off = { on: false, mode: 'smallest' as const };
+  const r = computeRanges({ ...p, constraints: [], dimConstraints: { w: off, h: off, d: off } });
+  return { w: r.w.min, h: r.h.min, d: r.d.min };
 }

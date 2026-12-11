@@ -8,7 +8,7 @@ const INIT_PROJECT: Project = {
   name: '',
   enclosure: 'closed',
   vent: {
-    shape: 'auto',
+    shape: 'round',
     areaCm2: 0,
     length: 0,
     flangeGap: 0,
@@ -18,7 +18,7 @@ const INIT_PROJECT: Project = {
     maxAspect: 1, // Max squeeze (long : short)
     endCorrection: 0.732, // VituixCAD's default
     sizing: 'fixed', // vent size: as set
-    // no requirements: maxVelocity, minResonance and VmaxR (velocityRef) empty
+    // VmaxR (velocityRef) empty: auto vent size needs it
   },
   netVolumeL: 0,
   drivers: [],
@@ -26,11 +26,10 @@ const INIT_PROJECT: Project = {
   layout: { gap: 0, marginTop: 0, marginBottom: 0, marginSide: 0, offsetX: 0, align: 'top' },
   clearances: { basket: 0 },
   bracing: { mode: 'percent', value: 0 },
-  limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+  dimConstraints: { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } },
   constraints: [],
   step: 5, // Search step
   symmetric: false,
-  goals: {}, // every performance goal on
   basis: null,
   rules: {}, // all rule defaults (Driver back (min) 20 mm, …), see rules.ts
 };

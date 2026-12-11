@@ -6,18 +6,19 @@ import { freedoms, isFree, nearestDesign, pickOf, withPart, type Freedom, type F
 import { effectiveLength, lengthOnCurve, tuningK, ventSizing } from './ventTuning';
 import { ventConfigs } from './vent';
 import { PIPES, pipeArea, pipeByOd, pipeInner } from './pipes';
-import type { Constraint, DimKey, Dims, Project, VentPick, VentSpec } from './types';
+import type { Constraint, DimConstraints, DimKey, Dims, Project, VentPick, VentSpec } from './types';
+
+const FREE: DimConstraints = { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } };
 
 /** The example (bass reflex 3-way, 90 L) with VituixCAD's default vent: 1 × 64 cm², 156 mm, VmaxR 25.1 m/s. */
 const base = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => {
   const p = sampleProject();
-  const { maxVelocity: _m, minResonance: _r, velocityRef: _v, inputV: _i, ...plain } = p.vent;
+  const { velocityRef: _v, inputV: _i, ...plain } = p.vent;
   return {
     ...p,
     netVolumeL: 90,
     constraints: [],
-    goals: {},
-    limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+    dimConstraints: FREE,
     vent: {
       ...plain,
       areaCm2: 64,
@@ -29,7 +30,6 @@ const base = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Proje
       location: 'auto',
       sizing: 'auto',
       velocityRef: { vmax: 25.1, areaCm2: 64, length: 156, count: 1, netVolumeL: 90 },
-      maxVelocity: 40,
       ...vent,
     },
     ...extra,
@@ -58,7 +58,7 @@ describe('standard pipes (Snap Ø)', () => {
   });
 
   it('round sizes are the pipes in the range, plus the next one above it; lengths on the tuning curve', () => {
-    // 40 m/s max: ≥ 40.2 cm²; ideal 17.2 m/s: 93.4 cm². Ø90 (57.5) and Ø110 (85.9) are in, Ø125 (110.8) is the next.
+    // 40 m/s max (rule): ≥ 40.2 cm²; ideal 17.2 m/s: 93.4 cm². Ø90 (57.5) and Ø110 (85.9) are in, Ø125 (110.8) is the next.
     const s = ventSizing(base({ snapRound: true }));
     expect(s.sizes.map((z) => z.pipe?.od)).toEqual([125, 110, 90]);
     for (const z of s.sizes) {
@@ -67,24 +67,29 @@ describe('standard pipes (Snap Ø)', () => {
     }
   });
 
-  it('the next pipe up is left out when it breaks the resonance limit', () => {
-    const s = ventSizing(base({ snapRound: true, minResonance: 500 }));
-    expect(s.sizes.map((z) => z.pipe?.od)).toEqual([110, 90]);
+  it('a lower max air velocity (rule) leaves out the smaller pipes', () => {
+    // 20 m/s: ≥ 80.3 cm², so Ø90 (57.5) is out.
+    const s = ventSizing(base({ snapRound: true }, { rules: { ventVelocityMax: 20 } }));
+    expect(s.sizes.map((z) => z.pipe?.od)).toEqual([125, 110]);
   });
 
-  it('shape auto: the other sizes are rectangular only', () => {
-    const s = ventSizing(base({ snapRound: true, shape: 'auto' }));
-    expect(s.sizes.filter((z) => !z.pipe).every((z) => z.shape === 'rect')).toBe(true);
-    const cfgs = ventConfigs(base({ snapRound: true, shape: 'auto' }));
+  it('every size is a pipe, with its own wall', () => {
+    const cfgs = ventConfigs(base({ snapRound: true }));
+    expect(cfgs.every((c) => c.size.pipe)).toBe(true);
     const pipe = cfgs.find((c) => c.size.pipe?.od === 110)!;
-    // The pipe's own wall, not the vent's (18 mm in the example).
     expect(pipe.shape.outerW).toBe(110);
     expect(pipe.shape.section).toEqual({ kind: 'round', dia: expect.closeTo(104.6, 9) });
-    expect(cfgs.filter((c) => !c.size.pipe).every((c) => c.shape.section.kind === 'rect')).toBe(true);
   });
 
-  it('round only and no pipe in range: says why', () => {
-    const s = ventSizing(base({ snapRound: true, maxVelocity: 20, minResonance: 600 }));
+  it('rectangular vents ignore Snap Ø', () => {
+    const s = ventSizing(base({ snapRound: true, shape: 'rect' }));
+    expect(s.sizes.length).toBeGreaterThan(0);
+    expect(s.sizes.every((z) => !z.pipe)).toBe(true);
+  });
+
+  it('no pipe in range: says why', () => {
+    // 1 m/s needs ≥ 1606 cm²: larger than every pipe.
+    const s = ventSizing(base({ snapRound: true }, { rules: { ventVelocityMax: 1, ventVelocityIdeal: 1 } }));
     expect(s.sizes).toHaveLength(0);
     expect(s.issues[0]).toMatch(/No standard pipe between/);
   });
@@ -97,7 +102,7 @@ describe('standard pipes (Snap Ø)', () => {
 });
 
 describe('vent pick', () => {
-  const p = base({ shape: 'auto', location: 'auto' });
+  const p = base({ shape: 'rect', location: 'auto' });
   const res = feasibleSet(p);
   const pt = res.points[0];
   const given = { w: pt.ext.w, h: pt.ext.h };
@@ -109,20 +114,20 @@ describe('vent pick', () => {
   });
 
   it('a pipe pick builds that pipe', () => {
-    const q = base({ shape: 'auto', snapRound: true });
-    const r = exactSolve(q, given, { pipeOd: 90, shape: 'round' })!;
+    const q = base({ snapRound: true });
+    const r = exactSolve(q, given, { pipeOd: 90 })!;
     expect(r.vent!.pipe?.od).toBe(90);
   });
 
   it('keeps what fits, dropping the least important part first', () => {
     // No vent has aspect 99: the aspect goes, the location stays.
-    const r = exactSolve(p, given, { location: 'rear', shape: 'rect', aspect: 99 })!;
+    const r = exactSolve(p, given, { location: 'rear', aspect: 99 })!;
     expect(r.vent!.location).toBe('rear');
     expect(r.vent!.section.kind).toBe('rect');
   });
 
-  it('a size that does not fit gives way to the nearest one that does', () => {
-    const q = base({ shape: 'round', location: 'rear', maxVelocity: 20, minResonance: 500 });
+  it('a size that does not fit stops at the largest smaller one that does (no jump back)', () => {
+    const q = base({ shape: 'round', location: 'rear' });
     const sizes = ventSizing(q).sizes; // largest first
     const keeps = (box: Dims, a: number) => exactSolve(q, box, { areaCm2: a, lead: 'size' })!.vent?.areaCm2 === a;
     // A box too shallow for the largest (longest) vent, not for every one.
@@ -132,12 +137,17 @@ describe('vent pick', () => {
       if (!keeps(b, sizes[0].areaCm2) && sizes.some((s) => keeps(b, s.areaCm2))) box = b;
     }
     expect(box).not.toBeNull();
-    const largestFit = sizes.find((s) => keeps(box!, s.areaCm2))!;
-    expect(exactSolve(q, box!, { areaCm2: sizes[0].areaCm2, lead: 'size' })!.vent!.areaCm2).toBe(largestFit.areaCm2);
+    const largestSearched = sizes.find((s) => keeps(box!, s.areaCm2))!;
+    const got = exactSolve(q, box!, { areaCm2: sizes[0].areaCm2, lead: 'size' })!.vent!.areaCm2;
+    // At least as large as the search's own sizes allow, and just short of one that doesn't fit.
+    expect(got).toBeGreaterThanOrEqual(largestSearched.areaCm2);
+    expect(got).toBeLessThan(sizes[0].areaCm2);
+    expect(keeps(box!, got)).toBe(true);
+    expect(keeps(box!, got + 0.1)).toBe(false);
   });
 
   it('the part changed last leads', () => {
-    const pick: VentPick = withPart({ location: 'front', shape: 'round' }, 'location', 'rear');
+    const pick: VentPick = withPart({ location: 'front' }, 'location', 'rear');
     expect(pick.lead).toBe('location');
     expect(exactSolve(p, given, pick)!.vent!.location).toBe('rear');
   });
@@ -159,19 +169,19 @@ describe('free parameters', () => {
     expect(get('d')!.status).toEqual({ kind: 'solved', by: 'from the volume' });
   });
 
-  it('min = max fixes a dimension; an = constraint says which', () => {
-    const w = dof(base({}, { limits: { w: { ref: 'ext', min: 400, max: 400 }, h: { ref: 'ext' }, d: { ref: 'ext' } } })).get('w')!;
-    expect(w.status).toEqual({ kind: 'fixed', by: 'min = max' });
+  it('an = constraint fixes a dimension and says which', () => {
+    const w = dof(base({}, { dimConstraints: { ...FREE, w: { on: true, mode: 'value', value: 400 } } })).get('w')!;
+    expect(w.status).toEqual({ kind: 'fixed', by: 'Width = 400' });
     const h = dof(base({}, { constraints: [con('twHeight', 'value', 950)] })).get('h')!;
     expect(h.status).toEqual({ kind: 'fixed', by: 'Tweeter height = 950' });
   });
 
   it('a filter that leaves one value fixes it, named after the step', () => {
-    const minW = { w: { ref: 'ext' as const, minimize: true }, h: { ref: 'ext' as const }, d: { ref: 'ext' as const } };
-    const a = dof(base({}, { limits: minW }));
+    const minW: DimConstraints = { ...FREE, w: { on: true, mode: 'smallest' } };
+    const a = dof(base({}, { dimConstraints: minW }));
     expect(a.get('w')!.status).toEqual({ kind: 'fixed', by: 'Width: minimize' });
-    const b = dof(base({}, { limits: minW, constraints: [con('baffle', 'smallest')] }));
-    expect(b.get('h')!.status).toEqual({ kind: 'fixed', by: 'Baffle area smallest' });
+    const b = dof(base({}, { dimConstraints: minW, constraints: [con('baffle', 'smallest')] }));
+    expect(b.get('h')!.status).toEqual({ kind: 'fixed', by: 'Baffle area: minimize' });
     expect(b.list.filter(isFree).map((f) => f.key)).not.toContain('h');
   });
 
@@ -188,7 +198,7 @@ describe('free parameters', () => {
     }
   });
 
-  it('vent size: a slider over the auto range, or over the pipes; fixed when as set', () => {
+  it('vent size: a slider over the auto range, or a button per pipe; fixed when as set', () => {
     const cont = dof(base()).get('ventSize')!.status;
     expect(cont.kind).toBe('free');
     if (cont.kind === 'free') {
@@ -196,8 +206,12 @@ describe('free parameters', () => {
       expect(cont.stops).toBeUndefined();
     }
     const snap = dof(base({ snapRound: true })).get('ventSize')!.status;
-    expect(snap.kind === 'free' && snap.stops?.length).toBe(3);
-    expect(dof(base({ sizing: 'fixed', maxVelocity: undefined })).get('ventSize')!.status.kind).toBe('fixed');
+    expect(snap.kind).toBe('choice');
+    if (snap.kind === 'choice') {
+      expect(snap.options.map((o) => o.label)).toEqual(['Ø90', 'Ø110', 'Ø125']);
+      expect(snap.options.find((o) => o.value === snap.current)!.fits).toBe(true);
+    }
+    expect(dof(base({ sizing: 'fixed' })).get('ventSize')!.status.kind).toBe('fixed');
   });
 
   it('a box slider picks the kept design at that value nearest the selection', () => {
@@ -223,7 +237,7 @@ describe('driver position auto', () => {
 
   it('auto: tweeter height and tweeter to top are sliders over the spare height; moving the drivers moves both', () => {
     // Height 1100: 232 mm above the stack's minimum (868).
-    const p = auto({ limits: { w: { ref: 'ext' }, h: { ref: 'ext', min: 1100, max: 1100 }, d: { ref: 'ext' } } });
+    const p = auto({ dimConstraints: { ...FREE, h: { on: true, mode: 'value', value: 1100 } } });
     const { get, inp } = dof(p);
     const h = get('twHeight')!;
     const top = get('twTop')!;
@@ -240,7 +254,7 @@ describe('driver position auto', () => {
 
   it("'= tweeter height' sets where the drivers sit, not the box height", () => {
     const c = con('twHeight', 'value', 950);
-    const p = auto({ constraints: [c], limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } } });
+    const p = auto({ constraints: [c], dimConstraints: FREE });
     const { get, inp } = dof(p);
     expect(get('h')!.status.kind).not.toEqual('fixed');
     expect(get('twHeight')!.status).toEqual({ kind: 'fixed', by: 'Tweeter height = 950 mm' });

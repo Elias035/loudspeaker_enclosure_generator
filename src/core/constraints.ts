@@ -2,10 +2,10 @@ import type { Constraint, ConstraintMode, ConstraintQuantity, DimKey, Driver, Fe
 import { baffleRequirements, driverPositions } from './layout';
 
 /**
- * Dimension constraints: design decisions on the box's size and look (e.g. "smallest width", "tweeter height 950"),
- * applied before the performance goals rank what is left. W, H and D themselves are set by their min–max limits.
+ * Dimension constraints: design decisions on the box's size and look (e.g. "minimize width", "tweeter height 950"),
+ * applied to the designs that fit; Free parameters pick among what is left. W, H and D have their own rows (`DimConstraint`).
  * - '= value' on the tweeter height or a tweeter distance fixes one dimension exactly in the search.
- * - smallest / largest (and '= value' on an area, and the inner ratio) keep the designs that fit nearest the best, one
+ * - minimize / maximize (and '= value' on an area, and the inner ratio) keep the designs that fit nearest the best, one
  *   constraint after the other, in list order.
  */
 
@@ -37,7 +37,7 @@ export const CONSTRAINT_UNITS: Record<ConstraintQuantity, string> = {
   twSide: 'mm',
 };
 
-export const MODE_NAMES: Record<ConstraintMode, string> = { value: '=', smallest: 'smallest', largest: 'largest' };
+export const MODE_NAMES: Record<ConstraintMode, string> = { value: '=', smallest: 'minimize', largest: 'maximize' };
 
 /** Inner dimension ratios, smallest first. */
 export const RATIOS: Record<RatioPreset, { label: string; r: [number, number, number] }> = {
@@ -201,7 +201,7 @@ export const shiftLocked = (p: Project): boolean => activeConstraints(p.constrai
 
 /**
  * Driver position auto: the shifts to try for a box of external height `extH`, best first. A '= value' tweeter
- * constraint gives its own (none when the box can't meet it); smallest / largest put the drivers at the bottom or the
+ * constraint gives its own (none when the box can't meet it); minimize / maximize put the drivers at the bottom or the
  * top; else top, centre, bottom.
  */
 export function shiftOptions(p: Project, extH: number): number[] {
@@ -255,14 +255,14 @@ export interface ConstraintStep {
 }
 
 /**
- * The filtering steps, in order: first each dimension set to "minimize" (W, H, D), then each constraint row in list
+ * The filtering steps, in order: first each dimension set to smallest / largest (W, H, D), then each constraint row in list
  * order, each keeping the points within half a tolerance of the best of those left (on the grid: the best value
  * only). The '= value' constraints that fix a dimension are already met by every point, so they are no step.
  */
 export function constraintSteps(points: FeasiblePoint[], p: Project): ConstraintStep[] {
   let keep = points.map((_, i) => i);
   const steps: ConstraintStep[] = [];
-  const minimized = DIMS.filter((d) => p.limits[d].minimize);
+  const dimFilters = DIMS.filter((d) => p.dimConstraints[d].on && p.dimConstraints[d].mode !== 'value');
   const filters = activeConstraints(p.constraints).filter((c) => !fixesDim(c, p));
   if (points.length === 0) return steps;
   /** Keeps the points within half a tolerance of the lowest cost. */
@@ -272,7 +272,10 @@ export function constraintSteps(points: FeasiblePoint[], p: Project): Constraint
     keep = keep.filter((i) => costs.get(i)! <= lo + tol / 2 + 1e-9);
     steps.push({ label, keep });
   };
-  for (const d of minimized) best(`${DIM_LABEL[d]}: minimize`, (i) => points[i].ext[d], p.step);
+  for (const d of dimFilters) {
+    const sign = p.dimConstraints[d].mode === 'largest' ? -1 : 1;
+    best(`${DIM_LABEL[d]}: ${MODE_NAMES[p.dimConstraints[d].mode]}`, (i) => sign * points[i].ext[d], p.step);
+  }
   if (filters.length === 0) return steps;
   const tol = tolerances(points, p.step);
   for (const c of filters) best(constraintLabel(c), (i) => cost(c, constraintValue(c, points[i], p)), tol[c.quantity]);
@@ -287,12 +290,12 @@ export function applyConstraints(points: FeasiblePoint[], p: Project): number[] 
 
 const DIM_LABEL: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' };
 
-/** A constraint row in words, e.g. `Bottom area smallest`, `Inner ratio closest to 1 : 1.26 : 1.59`. */
+/** A constraint row in words, e.g. `Bottom area: minimize`, `Inner ratio closest to 1 : 1.26 : 1.59`. */
 export function constraintLabel(c: Constraint): string {
   const name = CONSTRAINT_NAMES[c.quantity];
   if (c.quantity === 'ratio') return `${name} closest to ${RATIOS[c.preset ?? 'cuberoot2'].label}`;
   if (c.mode === 'value') return `${name} = ${fmt(c.value ?? 0)}${CONSTRAINT_UNITS[c.quantity] ? ` ${CONSTRAINT_UNITS[c.quantity]}` : ''}`;
-  return `${name} ${MODE_NAMES[c.mode]}`;
+  return `${name}: ${MODE_NAMES[c.mode]}`;
 }
 
 const DIMS: DimKey[] = ['w', 'h', 'd'];

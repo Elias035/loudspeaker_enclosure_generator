@@ -1,8 +1,8 @@
 # Loudspeaker Enclosure Generator
 
 Finds box dimensions that fit your drivers, vents and net volume. Set the dimensions you have decided
-on (e.g. a width range, tweeter height 950 mm), let the performance goals rank what is left, then
-save and compare designs.
+on (e.g. minimize width, tweeter height 950 mm), pick among what is left with sliders, then save and
+compare designs.
 
 **Open the app:** https://elias035.github.io/loudspeaker_enclosure_generator/
 
@@ -32,14 +32,13 @@ Nothing to install: it runs in your browser.
 4. Turn **link .vxe** off to edit those values by hand (standalone). Turn it on again to go
    back to the file.
 5. Optional, for the vent: set VituixCAD's input to the intended maximum and save. Copy **VmaxR**
-   from VituixCAD's info panel into **Vent requirements**, and set a max air velocity and a min vent
-   resonance. **Vent size: auto** then picks a vent with the same Fb that meets both and fits; the
-   Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
-6. In the Dimensions card, set **Constraints** for what you have decided: W, H and D ranges (min = max fixes one;
-   tick **minimize** to keep only the smallest),
-   plus e.g. Tweeter height = 950 or Baffle area: smallest. The vent **Goals** (air velocity, vent resonance, vent
-   section) then rank what is left. **Free parameters** shows what each dimension and vent choice is fixed by,
-   and a slider or chooser for whatever is still free: move it to pick a design.
+   from VituixCAD's info panel into **Vent sizing** and set **Vent size: auto**. Any vent with the same Fb
+   from 40 m/s down to 17.2 m/s (Rules) can then be picked with the Vent size slider, which shows the air
+   velocity and vent resonance as hints; the Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
+6. In the Dimensions card, set **Constraints** for what you have decided: Width, Height and Depth each `=` a value,
+   minimize or maximize (off = free), plus optional ones such as Tweeter height = 950 or Baffle area: minimize. **Free parameters** shows what each dimension and
+   vent choice is fixed by, and a slider or chooser for whatever is still free: move it to pick a design.
+   For a round vent, **Snap Ø** next to the Vent size slider swaps it for one button per standard drain pipe.
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

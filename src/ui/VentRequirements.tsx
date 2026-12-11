@@ -1,5 +1,5 @@
 import type { Project, VentSpec } from '../core/types';
-import { maxLengthFor, refCount, SOUND_SPEED, ventSizing, type VentSize } from '../core/ventTuning';
+import { refCount, velocityUse, ventSizing, type VentSize } from '../core/ventTuning';
 import { NumField } from './NumField';
 import { Row } from './FormRow';
 import { pipeLabel } from '../core/pipes';
@@ -13,23 +13,17 @@ interface Props {
 
 const f1 = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
-/** `25.1 m/s, f₁ 772 Hz`, with ✗ on what breaks a requirement. */
-function perf(s: VentSize, spec: VentSpec): string {
+/** `25.1 m/s (general), f₁ 772 Hz`. */
+function perf(s: VentSize, p: Project): string {
   const parts: string[] = [];
-  if (s.velocity !== undefined) {
-    const bad = spec.maxVelocity !== undefined && s.velocity > spec.maxVelocity + 1e-9;
-    parts.push(`${f1(s.velocity)} m/s${bad ? ' ✗' : ''}`);
-  }
-  if (Number.isFinite(s.resonanceHz)) {
-    const bad = spec.minResonance !== undefined && s.resonanceHz < spec.minResonance - 1e-9;
-    parts.push(`f₁ ${f1(s.resonanceHz, 0)} Hz${bad ? ' ✗' : ''}`);
-  }
+  if (s.velocity !== undefined) parts.push(`${f1(s.velocity)} m/s (${velocityUse(p, s.velocity).label})`);
+  if (Number.isFinite(s.resonanceHz)) parts.push(`f₁ ${f1(s.resonanceHz, 0)} Hz`);
   return parts.join(', ');
 }
 
 /**
- * Vent requirements: air velocity at max input (from VituixCAD's VmaxR) and first pipe resonance, plus whether the
- * solver keeps the vent as set or picks any size with the same tuning. See docs/VENT_REQUIREMENTS.md.
+ * Vent sizing: the air velocity at max input (from VituixCAD's VmaxR), and whether the solver keeps the vent as set or
+ * offers any size with the same tuning (the Vent size slider in Free parameters). See docs/VENT_REQUIREMENTS.md.
  */
 export function VentRequirements({ project: p, setVent, linked }: Props) {
   const V = p.vent;
@@ -55,7 +49,7 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
 
   return (
     <>
-      <h3 className="section">Vent requirements</h3>
+      <h3 className="section">Vent sizing</h3>
       <div className="form3">
         <Row label="VmaxR (VituixCAD)" unit="m/s">
           <NumField
@@ -71,32 +65,10 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
             onChange={setVmax}
           />
         </Row>
-        <Row label="Max air velocity" unit="m/s">
-          <NumField
-            optional
-            min={0}
-            step={1}
-            value={V.maxVelocity}
-            placeholder="none"
-            title="Highest acceptable peak air velocity at max input. About 15 (quality first: little vent noise and compression) to 40 (SPL first). Empty: not checked."
-            onChange={(v) => setVent({ maxVelocity: v })}
-          />
-        </Row>
-        <Row label="Min vent resonance" unit="Hz">
-          <NumField
-            optional
-            min={0}
-            step={10}
-            value={V.minResonance}
-            placeholder="none"
-            title="Lowest acceptable first pipe resonance of the vent, f₁ = c / (2 · (length + end correction × Ø)). Keep it well above the woofer's low-pass. Empty: not checked."
-            onChange={(v) => setVent({ minResonance: v })}
-          />
-        </Row>
         <Row label="Vent size (Fb locked)">
           <select
             value={V.sizing}
-            title="Fb stays as set either way. As set: build the vent with its area and length. Auto: any vent with the same tuning (VituixCAD's Fb locked) that meets the requirements; the goals rank them. Needs VmaxR and a max air velocity."
+            title="Fb stays as set either way. As set: build the vent with its area and length. Auto: any vent with the same tuning (VituixCAD's Fb locked), from the max air velocity down to the ideal one (Rules); pick it with the Vent size slider in Free parameters. Needs VmaxR."
             onChange={(e) => setVent({ sizing: e.target.value as VentSpec['sizing'] })}
           >
             <option value="fixed">as set</option>
@@ -108,17 +80,10 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
         <li>
           {linked ? 'From the file' : 'As set'}: {refCount(V) === 2 ? '2 × ' : ''}
           {f1(V.areaCm2 / refCount(V))} cm², {f1(V.length)} mm{V.inputV ? ` at ${f1(V.inputV, 2)} V` : ''}
-          {perf(sz.asSet, V) && <> → {perf(sz.asSet, V)}</>}
+          {perf(sz.asSet, p) && <> → {perf(sz.asSet, p)}</>}
           {vel.kind === 'none' && ' (velocity unknown: enter VmaxR)'}
         </li>
         {vel.kind === 'stale' && <li>VmaxR is ignored: it was {vel.why}. Read it again in VituixCAD.</li>}
-        {V.minResonance ? (
-          <li>
-            Resonance ≥ {f1(V.minResonance, 0)} Hz: length + end correction ≤ {f1(SOUND_SPEED / (2 * V.minResonance), 0)} mm, so
-            length ≤ {f1(maxLengthFor(V.minResonance, V.areaCm2 * 100, refCount(V), V.endCorrection), 0)} mm for the vent as
-            set.
-          </li>
-        ) : null}
         {sz.mode === 'auto' && range && sz.sizes.length > 0 && (
           <li>
             Auto: same Fb at {f1(range.lo)}–{f1(range.hi)} cm²
@@ -126,10 +91,10 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
             {sz.velocity.kind === 'ok' &&
               `: ${f1(sz.sizes[0].velocity!)}–${f1(sz.sizes[sz.sizes.length - 1].velocity!)} m/s`}
             , f₁ {f1(sz.sizes[0].resonanceHz, 0)}–{f1(sz.sizes[sz.sizes.length - 1].resonanceHz, 0)} Hz. The largest that
-            fits is preferred.
+            fits is preferred; the Vent size slider (Free parameters) picks another.
           </li>
         )}
-        {sz.mode === 'auto' && V.snapRound && V.shape !== 'rect' && (
+        {sz.mode === 'auto' && V.snapRound && V.shape === 'round' && (
           <li>
             Snap Ø:{' '}
             {sz.sizes.some((s) => s.pipe)

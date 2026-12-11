@@ -2,7 +2,7 @@ import type { Project, VentSpec } from './types';
 import example from './example.json';
 
 export const defaultVent = (): VentSpec => ({
-  shape: 'auto',
+  shape: 'round',
   areaCm2: 20,
   length: 150,
   flangeGap: 10,

@@ -1,10 +1,10 @@
 {
-  "version": 12,
+  "version": 14,
   "project": {
     "name": "Example",
     "enclosure": "bassReflex",
     "vent": {
-      "shape": "auto",
+      "shape": "round",
       "areaCm2": 64,
       "length": 156,
       "flangeGap": 10,
@@ -15,8 +15,6 @@
       "endCorrection": 0.732,
       "inputV": 27.928,
       "sizing": "auto",
-      "maxVelocity": 20,
-      "minResonance": 500,
       "velocityRef": {
         "vmax": 25.1,
         "areaCm2": 64,
@@ -89,25 +87,26 @@
       "mode": "percent",
       "value": 5
     },
-    "limits": {
-      "w": {
-        "ref": "ext"
-      },
-      "h": {
-        "ref": "ext",
-        "min": 1000,
-        "max": 1000
-      },
-      "d": {
-        "ref": "ext"
-      }
-    },
     "constraints": [],
     "step": 5,
     "symmetric": true,
-    "goals": {},
     "basis": null,
-    "rules": {}
+    "rules": {},
+    "dimConstraints": {
+      "w": {
+        "on": false,
+        "mode": "smallest"
+      },
+      "h": {
+        "on": true,
+        "mode": "value",
+        "value": 1000
+      },
+      "d": {
+        "on": false,
+        "mode": "smallest"
+      }
+    }
   },
   "saved": [
     {
@@ -118,7 +117,7 @@
         "name": "Example",
         "enclosure": "bassReflex",
         "vent": {
-          "shape": "auto",
+          "shape": "round",
           "areaCm2": 64,
           "length": 156,
           "flangeGap": 10,
@@ -192,25 +191,26 @@
           "mode": "percent",
           "value": 5
         },
-        "limits": {
-          "w": {
-            "ref": "ext"
-          },
-          "h": {
-            "ref": "ext",
-            "min": 1000,
-            "max": 1000
-          },
-          "d": {
-            "ref": "ext"
-          }
-        },
         "constraints": [],
         "step": 5,
         "symmetric": true,
-        "goals": {},
         "basis": null,
-        "rules": {}
+        "rules": {},
+        "dimConstraints": {
+          "w": {
+            "on": false,
+            "mode": "smallest"
+          },
+          "h": {
+            "on": true,
+            "mode": "value",
+            "value": 1000
+          },
+          "d": {
+            "on": false,
+            "mode": "smallest"
+          }
+        }
       },
       "box": {
         "int": {

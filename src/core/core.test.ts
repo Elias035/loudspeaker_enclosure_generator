@@ -8,11 +8,9 @@ import { defaultVent } from './sample';
 import { initProject } from './init';
 import { RULES, changedRules, rule } from './rules';
 import { boreRect, chooseVent, placeVent, sectionRatio, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
-import { activeGoals, goalCost, goalTol, scoreFront } from './goals';
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
-import { sampleProject } from './sample';
 import { pickOf } from './freedoms';
-import type { Constraint, Driver, FeasiblePoint, Project, VentPlacement, VentSpec } from './types';
+import type { Constraint, DimKey, Driver, Project, VentPlacement, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
 const tweeter: Driver = { id: 't', name: 'T', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 };
@@ -32,11 +30,10 @@ const p: Project = {
   layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
   clearances: { basket: 5 },
   bracing: { mode: 'percent', value: 5 },
-  limits: { w: { ref: 'ext' }, h: { ref: 'ext' }, d: { ref: 'ext' } },
+  dimConstraints: { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } },
   constraints: [],
   step: 5,
   symmetric: false,
-  goals: {},
   basis: null,
   rules: { driverBackMin: 10 },
 };
@@ -50,6 +47,15 @@ const con = (quantity: Constraint['quantity'], mode: Constraint['mode'], value?:
 });
 const req = (drivers: Driver[], proj: Project = p) =>
   baffleRequirements(drivers, proj.layout, proj.material, proj.clearances);
+
+
+/** The project with W, H or D set: a number is `=`, else smallest / largest. */
+function withDims(q: Project, set: Partial<Record<DimKey, number | 'smallest' | 'largest'>>): Project {
+  const dc = { ...q.dimConstraints };
+  for (const [k, v] of Object.entries(set) as [DimKey, number | 'smallest' | 'largest'][])
+    dc[k] = typeof v === 'number' ? { on: true, mode: 'value', value: v } : { on: true, mode: v };
+  return { ...q, dimConstraints: dc };
+}
 
 describe('layout', () => {
   it('one driver', () => {
@@ -153,11 +159,11 @@ describe('bounds', () => {
     expect(r.w.max).toBeNull();
   });
 
-  it('user limits convert ext/int', () => {
-    const c = { ...p, limits: { ...p.limits, w: { ref: 'ext' as const, max: 250 }, d: { ref: 'int' as const, min: 200 } } };
-    const r = computeRanges(c);
+  it('= on a dimension fixes its range (external to internal)', () => {
+    const r = computeRanges(withDims(p, { w: 250 }));
     expect(r.w.max!.value).toBe(214);
-    expect(r.d.min.value).toBe(200);
+    expect(r.w.min.value).toBe(214);
+    expect(r.w.min.reason).toBe('Width = 250');
   });
 });
 
@@ -184,19 +190,14 @@ describe('feasible set', () => {
     expect(pt.ext.d).toBeCloseTo(pt.int.d + 36, 6);
   });
 
-  it('respects a fixed width (min = max) and a max height', () => {
-    const c: Project = { ...p, limits: { ...p.limits, w: { ref: 'ext', min: 230, max: 230 }, h: { ref: 'ext', max: 420 } } };
-    const res = feasibleSet(c);
+  it('respects a fixed width (=)', () => {
+    const res = feasibleSet(withDims(p, { w: 230 }));
     expect(res.points.length).toBeGreaterThan(0);
-    for (const pt of res.points) {
-      expect(pt.ext.w).toBe(230);
-      expect(pt.ext.h).toBeLessThanOrEqual(420);
-    }
+    for (const pt of res.points) expect(pt.ext.w).toBe(230);
   });
 
   it('fixed depth solves height instead', () => {
-    const c: Project = { ...p, limits: { ...p.limits, d: { ref: 'ext', min: 250, max: 250 } } };
-    const res = feasibleSet(c);
+    const res = feasibleSet(withDims(p, { d: 250 }));
     expect(res.solvedDim).toBe('h');
     expect(res.points.length).toBeGreaterThan(0);
     for (const pt of res.points) {
@@ -206,28 +207,20 @@ describe('feasible set', () => {
   });
 
   it('too shallow for the woofer gives an empty set blamed on driver depth', () => {
-    const c: Project = {
-      ...p,
-      netVolumeL: 3,
-      limits: { w: { ref: 'ext', min: 260 }, h: { ref: 'ext', min: 450 }, d: { ref: 'ext' } },
-    };
+    const c: Project = withDims({ ...p, netVolumeL: 3 }, { w: 260, h: 450 });
     const res = feasibleSet(c);
     expect(res.points).toHaveLength(0);
     expect(res.diagnosis.join(' ')).toMatch(/driver depth/);
   });
 
-  it('reports conflicting limits', () => {
-    const c: Project = { ...p, limits: { ...p.limits, w: { ref: 'ext', max: 200 } } };
-    const res = feasibleSet(c);
+  it('reports a dimension set below its automatic minimum', () => {
+    const res = feasibleSet(withDims(p, { w: 200 }));
     expect(res.points).toHaveLength(0);
-    expect(res.diagnosis[0]).toBe('Width: needs ≥ 216 (driver flange), but max is 200 (your limit).');
+    expect(res.diagnosis[0]).toBe('Width: needs ≥ 216 (driver flange), but max is 200 (constraint).');
   });
 
   it('all three fixed: volume must match', () => {
-    const c: Project = {
-      ...p,
-      limits: { w: { ref: 'ext', min: 220, max: 220 }, h: { ref: 'ext', min: 340, max: 340 }, d: { ref: 'ext', min: 300, max: 300 } },
-    };
+    const c: Project = withDims(p, { w: 220, h: 340, d: 300 });
     expect(feasibleSet(c).diagnosis[0]).toMatch(/All three dimensions fixed/);
   });
 });
@@ -291,18 +284,18 @@ describe('vent', () => {
     expect(groups[groups.length - 1][0].aspect).toBe(3);
   });
 
-  it('free space at the tube end: rule ventBackMin (1) × hydraulic Ø', () => {
+  it('free space at the tube end: rule ventBackMin (1.5) × hydraulic Ø', () => {
     const none = { rules: {} };
-    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(50, 9);
-    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(48, 9);
-    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(60, 9);
+    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(75, 9);
+    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(72, 9);
+    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(90, 9);
     expect(ventEndGap({ kind: 'round', dia: 50 }, { rules: { ventBackMin: 2 } })).toBeCloseTo(100, 9);
   });
 
   it('depth minimum comes from the vent length + the end gap', () => {
     const r = computeRanges(bassReflex({ length: 300 }));
-    // inside length 300 − 18 (front and rear alike) + 1 × Ø 50
-    expect(r.d.min.value).toBeCloseTo(282 + 50, 9);
+    // inside length 300 − 18 (front and rear alike) + 1.5 × Ø 50
+    expect(r.d.min.value).toBeCloseTo(282 + 75, 9);
     const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
     expect(r2.d.min.value).toBeCloseTo(282 + 100, 9);
     expect(r.d.min.label).toBe('vent length');
@@ -332,9 +325,9 @@ describe('vent', () => {
   });
 
   it('rear vent goes where no driver is in the way when depth is short', () => {
-    const vp = bassReflex();
+    const vp = bassReflex({}, { rules: { ventBackMin: 1 } });
     const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
-    // 220 × 600 external; depth only enough for the bare tube (82 + 50), not with the woofer behind it.
+    // 220 × 600 external; depth only enough for the bare tube (82 + 1 × Ø 50), not with the woofer behind it.
     const fit = placeVent(vp, { w: 184, h: 564, d: 140 }, cfg);
     expect(fit.placement).toBeDefined();
     expect(fit.placement!.endClearance).toBeGreaterThanOrEqual(50 - 1e-9);
@@ -394,8 +387,8 @@ describe('vent', () => {
   });
 
   it('rect vent stays square when it can', () => {
-    // deep enough for the square's end gap (82 + 80)
-    const r = exactSolve(bassReflex({ shape: 'rect', areaCm2: 64 }), { w: 220, h: 470 })!;
+    // deep enough for the square's end gap (82 + 1 × 80)
+    const r = exactSolve(bassReflex({ shape: 'rect', areaCm2: 64 }, { rules: { ventBackMin: 1 } }), { w: 220, h: 470 })!;
     expect(r.vent?.aspect).toBe(1);
   });
 
@@ -430,7 +423,7 @@ describe('vent', () => {
   });
 
   it('a vent too long for the depth limit is blamed on the vent length', () => {
-    const vp = bassReflex({ length: 400 }, { limits: { ...p.limits, d: { ref: 'ext', max: 300 } } });
+    const vp = withDims(bassReflex({ length: 400 }), { d: 300 });
     const res = feasibleSet(vp);
     expect(res.points).toHaveLength(0);
     expect(res.diagnosis.join(' ')).toMatch(/vent length/);
@@ -651,12 +644,12 @@ describe('symmetry', () => {
 });
 
 describe('vent preference', () => {
-  it('auto shape: round first, then square, then flatter', () => {
-    const vp: Project = { ...p, enclosure: 'bassReflex', vent: { ...p.vent, shape: 'auto', count: 1, areaCm2: 50, length: 100, maxAspect: 2 } };
+  it('rectangular: square first, then flatter; round: one round group', () => {
+    const vp: Project = { ...p, enclosure: 'bassReflex', vent: { ...p.vent, shape: 'rect', count: 1, areaCm2: 50, length: 100, maxAspect: 2 } };
     const groups = ventShapes(vp.vent, vp.material);
-    expect(groups[0].map((s) => s.section.kind)).toEqual(['round']);
-    expect(groups[1].every((s) => s.aspect === 1)).toBe(true);
-    expect(groups.slice(2).every((g) => g.every((s) => s.aspect > 1))).toBe(true);
+    expect(groups[0].every((s) => s.section.kind === 'rect' && s.aspect === 1)).toBe(true);
+    expect(groups.slice(1).every((g) => g.every((s) => s.aspect > 1))).toBe(true);
+    expect(ventShapes({ ...vp.vent, shape: 'round' }, vp.material).map((g) => g.map((s) => s.section.kind))).toEqual([['round']]);
   });
 
   it('section ratio: round 1, square 0.89, flatter lower', () => {
@@ -700,7 +693,7 @@ describe('constraints', () => {
   });
 
   it('smallest baffle area, then largest tweeter to side: applied in list order', () => {
-    const c: Project = { ...p, limits: { ...p.limits, d: { ref: 'ext', max: 250 } } };
+    const c: Project = withDims(p, { d: 250 });
     const res = feasibleSet(c);
     const area = (i: number) => (res.points[i].ext.w * res.points[i].ext.h) / 100;
     const all = res.points.map((_, i) => i);
@@ -715,12 +708,8 @@ describe('constraints', () => {
     for (const i of keep) expect(res.points[i].ext.w / 2).toBeGreaterThanOrEqual(most - 2.5);
   });
 
-  it('minimize W, then D: smallest width first, then the shallowest of those, before the rows', () => {
-    const c: Project = {
-      ...p,
-      limits: { ...p.limits, w: { ref: 'ext', minimize: true }, d: { ref: 'ext', minimize: true, max: 250 } },
-      constraints: [con('twSide', 'largest')],
-    };
+  it('smallest W, then D: smallest width first, then the shallowest of those, before the rows', () => {
+    const c: Project = { ...withDims(p, { w: 'smallest', d: 'smallest' }), constraints: [con('twSide', 'largest')] };
     const res = feasibleSet(c);
     const minW = Math.min(...res.points.map((x) => x.ext.w));
     const minD = Math.min(...res.points.filter((x) => x.ext.w === minW).map((x) => x.ext.d));
@@ -755,71 +744,19 @@ describe('constraints', () => {
   });
 });
 
-describe('goals and the front', () => {
-  const allOff = { velocity: false, resonance: false, section: false };
-
-  it('no active goal: no front', () => {
-    const c = { ...p, goals: allOff };
-    expect(scoreFront(feasibleSet(c).points, c).front).toEqual([]);
-  });
-
-  it('closed box: no goal takes part', () => {
-    expect(activeGoals(p)).toEqual([]);
-  });
-
-  it('no vent goal: one vent per box', () => {
-    const vp = { ...bassReflex({ shape: 'auto', count: 'auto', areaCm2: 40 }), goals: allOff };
+describe('one vent per box', () => {
+  it('each box has one point, with the most preferred vent that fits', () => {
+    const vp = bassReflex({ shape: 'rect', count: 'auto', areaCm2: 40 });
     const res = feasibleSet(vp);
     const cells = new Set(res.points.map((x) => `${x.ext.w},${x.ext.h}`));
+    expect(res.points.length).toBeGreaterThan(0);
     expect(cells.size).toBe(res.points.length);
   });
 
-  it('vent goals: no vent in a box is matched or beaten by another one in the same box', () => {
-    // the example: auto sizing with VmaxR, so velocity and f₁ trade off within a box
-    const vp = sampleProject();
+  it('a design keeps its vent in the Design card', () => {
+    const vp = bassReflex({ shape: 'rect', count: 'auto', areaCm2: 40 });
     const res = feasibleSet(vp);
-    const goals = activeGoals(vp);
-    expect(goals).toEqual(['velocity', 'resonance', 'section']);
-    const vec = (pt: FeasiblePoint) => goals.map((g) => Math.round(goalCost(g, pt, vp) / goalTol(g)));
-    let multi = 0;
-    for (let k = 0; k < res.points.length; k++) {
-      for (let j = 0; j < res.points.length; j++) {
-        const a = res.points[k];
-        const b = res.points[j];
-        if (j === k || a.ext.w !== b.ext.w || a.ext.h !== b.ext.h) continue;
-        multi++;
-        expect(vec(b).every((v, i) => v <= vec(a)[i])).toBe(false);
-      }
-    }
-    expect(multi).toBeGreaterThan(0);
-  });
-
-  it('example: air velocity against vent resonance, both picked; the roundest pick is round', () => {
-    const ex = sampleProject();
-    const res = feasibleSet(ex);
-    const keep = applyConstraints(res.points, ex);
-    const { front, picks } = scoreFront(res.points, ex, keep);
-    expect(front.length).toBeGreaterThan(1);
-    const label = (l: string) => picks.find((x) => x.labels.includes(l));
-    const slow = label('lowest air velocity');
-    const high = label('highest f₁');
-    expect(slow && high).toBeTruthy();
-    expect(res.points[slow!.i].vent!.velocity!).toBeLessThan(res.points[high!.i].vent!.velocity!);
-    expect(res.points[high!.i].vent!.resonanceHz).toBeGreaterThan(res.points[slow!.i].vent!.resonanceHz);
-    const round = label('roundest vent');
-    if (round) expect(res.points[round.i].vent!.section.kind).toBe('round');
-    // every pick is on the front; one row per design
-    expect(picks.every((x) => front.includes(x.i))).toBe(true);
-    expect(new Set(picks.map((x) => x.i)).size).toBe(picks.length);
-  });
-
-  it('a design picked from the front keeps its vent in the Design card', () => {
-    const vp = bassReflex({ shape: 'auto', count: 'auto', areaCm2: 40 });
-    const res = feasibleSet(vp);
-    const { picks } = scoreFront(res.points, vp);
-    expect(picks.length).toBeGreaterThan(0);
-    for (const { i } of picks) {
-      const pt = res.points[i];
+    for (const pt of res.points.filter((_, i) => i % 7 === 0)) {
       const r = exactSolve(vp, { w: pt.ext.w, h: pt.ext.h }, pickOf(pt.vent!))!;
       expect(r.ventKey).toBe(pt.ventKey);
       expect(r.box.ext.d).toBeCloseTo(pt.ext.d, 6);

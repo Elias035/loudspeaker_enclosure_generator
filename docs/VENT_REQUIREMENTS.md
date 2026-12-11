@@ -1,7 +1,7 @@
 # Vent requirements: air velocity, resonance and fit
 
-What the app checks for a bass reflex vent, how each quantity is defined, where its value comes from and how the
-limits work. The code is in [src/core/ventTuning.ts](../src/core/ventTuning.ts). Status: proof of concept
+What the app shows and checks for a bass reflex vent, how each quantity is defined, where its value comes from and
+how the vent size range is set. The code is in [src/core/ventTuning.ts](../src/core/ventTuning.ts). Status: proof of concept
 (2026-12-09).
 
 ## 1. The design process this follows
@@ -11,21 +11,19 @@ In VituixCAD's Enclosure tool:
 1. Choose the driver model and the number of drivers.
 2. Propose a volume and a vent tuning (Fb).
 3. Set the input level to the intended maximum.
-4. Choose the highest acceptable vent air velocity for the use case, 15 to 40 m/s:
-   - quality before SPL: a low limit, so vent noise and vent compression stay low;
-   - SPL before quality: a higher limit, accepting more noise and compression.
-5. Choose the lowest acceptable vent resonance, which depends on the woofer's low-pass filter.
+4. Choose a vent size: larger is slower (less noise and compression) but longer, with a lower first pipe
+   resonance, and harder to fit.
 
-The enclosure generator then requires **all three** of these for every design it shows:
+The enclosure generator keeps Fb and offers every vent size on the same tuning curve between two air velocities
+(Rules): **Vent air velocity (max)**, 40 m/s, and **(ideal)**, 17.2 m/s. Fit is the only hard requirement:
 
-| # | Requirement | Pass when |
+| # | Quantity | In the app |
 |---|---|---|
-| 1 | Air velocity | the peak air velocity at max input ≤ **Max air velocity** |
-| 2 | Vent resonance | the first pipe resonance f₁ ≥ **Min vent resonance**, i.e. the vent is no longer than the length this sets |
-| 3 | Fit | the vent fits in the box with the drivers (placement, clearances, depth; see the Rules card) |
+| 1 | Air velocity | a hint next to the Vent size slider: the value and what it suits (quiet, hi-fi, general, PA / SPL) |
+| 2 | Vent resonance | a hint next to the Vent size slider: f₁; keep it well above the woofer's low-pass |
+| 3 | Fit | required: the vent fits in the box with the drivers (placement, clearances, depth; see the Rules card) |
 
-An empty limit is not checked. Designs that fail a requirement are never built. If no vent can pass, the
-Dimensions card says why.
+If no vent can fit, the Dimensions card says why.
 
 ## 2. Vent air velocity
 
@@ -49,18 +47,20 @@ and count entered by hand).
 - Flared or radiused ends tolerate a higher velocity than sharp ends. The app's vents are plain tubes, so it treats
   them the same.
 
-**Limit.** The user's choice per design (**Max air velocity**, m/s). As a guide:
+**Hint.** The Vent size slider and the Design card show the velocity with what it suits, after this guide:
 
-| Use | Max air velocity |
+| Use | Air velocity |
 |---|---|
 | Hi-fi, quality first | 15–20 m/s (≈ 4–6 % of c) |
 | General | 20–30 m/s |
 | PA / SPL first | 30–40 m/s (≈ 9–12 % of c) |
 
-**Ideal velocity.** Below the **Vent air velocity** goal's ideal (Dimensions card, Goals; default 17.2 m/s,
-VituixCAD's turbulence warning threshold, 5 % of c) a vent is practically free of noise and compression, so a larger
-vent gains nothing. It sets the top of the auto size search (section 5). In the ranking, designs above it count as
-worse.
+Up to the ideal it reads *quiet*, above the max *too fast*.
+
+**Range.** Below **Vent air velocity (ideal)** (Rules; default 17.2 m/s, VituixCAD's turbulence warning
+threshold, 5 % of c) a vent is practically free of noise and compression, so a larger vent gains nothing: it sets
+the largest auto size. **Vent air velocity (max)** (Rules; default 40 m/s, the top of the PA range) sets the
+smallest (section 5).
 
 **Scaling laws** (VituixCAD's model is linear):
 - *Input level:* the velocity is proportional to the input voltage. Checked against VituixCAD: 2.83 V gives
@@ -101,16 +101,12 @@ Example: VituixCAD's default vent, Ø 90.3 mm × 156 mm with k 0.732, has L_eff 
 passes it out as a narrow peak, and higher resonances follow at 2 f₁, 3 f₁ and so on. Box modes (standing waves
 between the panels) add to it. The woofer's low-pass filter must already have attenuated its output well before f₁.
 
-**Limit.** You choose the frequency (**Min vent resonance**, Hz), from the low-pass filter. It sets a bound on the
-vent's length:
-
-  **L + k·D₁ ≤ c / (2 · f₁,min)**,  so for the vent as set **L ≤ c / (2 · f₁,min) − k·D₁**
-
-At 500 Hz: L_eff ≤ 343 mm, so VituixCAD's default vent (Ø 90.3) may be up to 277 mm long. The Enclosure card shows
-this bound for the vent as set.
-
-How to choose the frequency is still open: see the wishlist. As a rough start, keep f₁ well above the woofer's
-low-pass, by more the shallower the filter.
+**Hint.** The app doesn't know the woofer's low-pass, so f₁ is shown, not checked: next to the Vent size slider
+and in the Design card, with this advice as the tooltip. On the tuning curve a smaller vent is shorter and
+resonates higher. How far above the low-pass f₁ should sit is still open (see the wishlist); as a rough start, keep
+it well above, by more the shallower the filter. For a given f₁ the length is bounded by
+**L + k·D₁ ≤ c / (2 · f₁)**: at 500 Hz, L_eff ≤ 343 mm, so VituixCAD's default vent (Ø 90.3) may be up to 277 mm
+long.
 
 ## 4. The tuning curve: many vents, one Fb
 
@@ -134,16 +130,16 @@ Along the curve:
 - a larger vent is **longer** and resonates **lower**: L_eff = K·S, so **f₁ = c / (2·K·S)**, whatever the count;
 - a larger vent is **harder to fit**: longer, with more displacement and a larger end gap.
 
-So velocity sets the smallest area and resonance sets the largest:
+So the two velocities (Rules) set the range:
 
-  **S_min = VmaxR · S_ref / v_max**,  **S_max = c / (2 · K · f₁,min)**
+  **S_lo = VmaxR · S_ref / v_max**,  **S_hi = max(VmaxR · S_ref / v_ideal, S_lo)**
 
-A vent with this tuning can meet both requirements only if S_min ≤ S_max. Fit then decides within that range.
+Fit then decides within that range.
 
 ## 5. What the app does
 
-**Inputs** (Enclosure card, bass reflex, section *Vent requirements*): VmaxR (VituixCAD), Max air velocity, Min vent
-resonance, and Vent size. The Vent section above it adds End correction (manual vents; a linked file sets it).
+**Inputs** (Enclosure card, bass reflex, section *Vent sizing*): VmaxR (VituixCAD) and Vent size; the two
+velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it).
 
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
 ones entered by hand. With Number of vents `auto`, hand-entered area and length are for one vent. It fixes the tuning
@@ -157,55 +153,52 @@ So a 1-vent and a 2-vent .vxe design of the same tuning give the same choices in
 with the sample files: 1 × 64 cm² at 156 mm and 2 × 64 cm² at 378.08 mm have the same K. With the same total area,
 both counts have the same velocity and the same f₁ (f₁ = c / (2·K·S)), but two vents are longer.
 
-**Vent size: as set.** The solver builds the vent as set (each count with its length on the curve) and checks it
-against requirements 1 and 2. If it fails, nothing is built and the reason is shown.
+**Vent size: as set.** The solver builds the vent as set (each count with its length on the curve), whatever its
+velocity; the hints say what it suits.
 
-**Vent size (Fb locked): auto.** This needs VmaxR and a max air velocity; without them the app uses the vent as set
-and says why. The solver tries 5 areas, log-spaced:
-- from S_hi = min(max(S at the ideal velocity, S_min), S_max)
-- down to S_lo = S_min,
+**Vent size (Fb locked): auto.** This needs VmaxR; without it the app uses the vent as set and says why. The
+solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on the curve, and keeps the largest
+that fits in each box. With count `auto` it tries 1 and 2 vents.
 
-each with the length on the curve. With count `auto` it tries 1 and 2 vents. Every candidate passes 1 and 2 by
-construction; requirement 3 decides per box.
-
-**Snap Ø (round).** Real round vents are usually drain pipes, so with Vent size auto the round
-sizes can be limited to standard pipes (Enclosure card, Vent: *Snap Ø (round)*). The pipes are
+**Snap Ø.** Real round vents are usually drain pipes, so with Shape round and Vent size auto the
+sizes can be limited to standard pipes (Dimensions card, Free parameters: *Snap Ø* next to the Vent
+size slider). The pipes are
 in [src/core/pipes.ts](../src/core/pipes.ts): PP "HT" soil and waste pipe, EN 1451-1, Ø32 × 1.8 …
 Ø160 × 3.9 (Ostendorf HT datasheet), and PVC-U "KG" sewer pipe, EN 1401-1 SN4, Ø200 × 4.9
 (Pipelife catalogue). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
 footprint and displacement; the Vent wall fields (Material) are for the other vents. The solver tries
-every pipe whose area (× number of vents) lies in [S_lo, S_hi], plus the next pipe up when it
-still meets the resonance limit, each with its length on the tuning curve. The other sizes are
-then rectangular only. With Shape round and no pipe in the range, the app says so.
+every pipe whose area (× number of vents) lies in [S_lo, S_hi], plus the next pipe up, each with
+its length on the tuning curve. With no pipe in the range, the app says so.
 
 **Free parameters** (Dimensions card). Vent size is a slider along the tuning curve: any area
-from S_lo to S_hi (continuous; over the pipes in range with Snap Ø). Moving it re-solves the
-selected box with that vent; if it doesn't fit, the nearest size that does is used and a ⚠ line
+from S_lo to S_hi, with the air velocity (what it suits) and f₁ as hints. With Snap Ø it is one
+button per pipe in the range instead; pipes that don't fit the box are dimmed. Moving it re-solves the
+selected box with that vent; if it doesn't fit, the largest smaller size that does is used (a pipe: the nearest
+pipe that fits) and a ⚠ line
 says so. The 5 sizes above are only what the search tries in each box.
 
-**Requirements are hard limits; goals rank within them.** The goals (Dimensions card) are Vent air velocity (down to its
-ideal), Vent resonance (higher) and Vent section (rounder). Free space behind the vent and the drivers is a hard
-minimum only (Rules); the Design card's side view shows what a design gets. In each box every vent that no other vent
-in that box matches or beats on all active goals is kept; with no goal on, the largest, fewest, roundest vent that
-fits (most free space at its end first).
+**Fit is the only hard limit.** Free space behind the vent and the drivers is a hard minimum only (Rules); the
+Design card's side view shows what a design gets. Each box keeps the largest, fewest, roundest vent that fits (most
+free space at its end first); the Free parameters controls pick another.
 
 **Outputs.**
-- Enclosure card: the vent as set, with its velocity and f₁; the auto range (area, length, velocity, f₁); and why
-  nothing passes, when nothing does.
-- Design card: `vent checks: ✓ 17.2 m/s ≤ 20 · ✓ f₁ 529 Hz ≥ 500 · ✓ fits`. When auto picked a different size or
+- Enclosure card: the vent as set, with its velocity (what it suits) and f₁; the auto range (area, length,
+  velocity, f₁); and why auto fell back.
+- Design card: `vent performance: 17.2 m/s (quiet) · f₁ 529 Hz`. When auto picked a different size or
   count, also `set in VituixCAD: 1 vent, 93.4 cm², 24.4 cm → same Fb`. Enter that in VituixCAD to confirm the response
   and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
-**Worked example** (the built-in example: VituixCAD's default vent and VmaxR 25.1 m/s at 100 W, max 20 m/s, min
-500 Hz):
+**Worked example** (the built-in example: VituixCAD's default vent and VmaxR 25.1 m/s at 100 W, the default
+Rules):
 
 | | Area | Length | Velocity | f₁ |
 |---|---|---|---|---|
-| As set | 64 cm² | 156 mm | 25.1 m/s ✗ | 772 Hz |
-| S_min (velocity) | 80.3 cm² | 205 mm | 20.0 m/s | 615 Hz |
-| Search top (ideal 17.2 m/s) | 93.4 cm² | 244 mm | 17.2 m/s | 529 Hz |
-| S_max (resonance), not reached | 98.8 cm² | 261 mm | 16.3 m/s | 500 Hz |
+| As set | 64 cm² | 156 mm | 25.1 m/s (general) | 772 Hz |
+| S_lo (max 40 m/s) | 40.2 cm² | 87 mm | 40.0 m/s (PA / SPL) | 1231 Hz |
+| S_hi (ideal 17.2 m/s) | 93.4 cm² | 244 mm | 17.2 m/s (quiet) | 529 Hz |
+
+With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), Ø110 and Ø125 (the next one up).
 
 ## 6. Assumptions and limits of this draft
 
