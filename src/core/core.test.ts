@@ -32,7 +32,6 @@ const p: Project = {
   bracing: { mode: 'percent', value: 5 },
   dimConstraints: { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } },
   constraints: [],
-  step: 5,
   symmetric: false,
   basis: null,
   rules: { driverBackMin: 10 },

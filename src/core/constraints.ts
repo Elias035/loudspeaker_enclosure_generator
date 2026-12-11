@@ -1,3 +1,4 @@
+import { rule } from './rules';
 import type { Constraint, ConstraintMode, ConstraintQuantity, DimKey, Driver, FeasiblePoint, Project, RatioPreset } from './types';
 import { baffleRequirements, driverPositions } from './layout';
 
@@ -274,10 +275,10 @@ export function constraintSteps(points: FeasiblePoint[], p: Project): Constraint
   };
   for (const d of dimFilters) {
     const sign = p.dimConstraints[d].mode === 'largest' ? -1 : 1;
-    best(`${DIM_LABEL[d]}: ${MODE_NAMES[p.dimConstraints[d].mode]}`, (i) => sign * points[i].ext[d], p.step);
+    best(`${DIM_LABEL[d]}: ${MODE_NAMES[p.dimConstraints[d].mode]}`, (i) => sign * points[i].ext[d], rule(p, 'searchStep'));
   }
   if (filters.length === 0) return steps;
-  const tol = tolerances(points, p.step);
+  const tol = tolerances(points, rule(p, 'searchStep'));
   for (const c of filters) best(constraintLabel(c), (i) => cost(c, constraintValue(c, points[i], p)), tol[c.quantity]);
   return steps;
 }

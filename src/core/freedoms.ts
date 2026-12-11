@@ -1,3 +1,4 @@
+import { rule } from './rules';
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
 import { activeConstraints, constraintLabel, spareHeight, tweeterOf, type ConstraintStep } from './constraints';
 import { baffleRequirements, withShift } from './layout';
@@ -126,14 +127,14 @@ function boxFreedom(inp: FreedomInput, dim: DimKey): Freedom {
   if (all.length === 0) return { ...base, status: { kind: 'fixed', by: 'nothing fits' } };
   const tight = (idx: number[]) => {
     const s = spread(idx);
-    return s.hi - s.lo < p.step / 2;
+    return s.hi - s.lo < rule(p, 'searchStep') / 2;
   };
   if (tight(all)) return { ...base, status: { kind: 'fixed', by: 'the only size that fits' } };
   const collapsed = steps.find((s) => tight(s.keep));
   if (collapsed) return { ...base, status: { kind: 'fixed', by: collapsed.label } };
   const keep = kept(inp);
   const stops = [...new Set(keep.map((i) => Math.round(result.points[i].ext[dim] * 100) / 100))].sort((a, b) => a - b);
-  return { ...base, status: { kind: 'free', lo: stops[0], hi: stops[stops.length - 1], step: p.step, stops } };
+  return { ...base, status: { kind: 'free', lo: stops[0], hi: stops[stops.length - 1], step: rule(p, 'searchStep'), stops } };
 }
 
 const LOCATION_LABEL: Record<string, string> = { front: 'front', rear: 'rear' };

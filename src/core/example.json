@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "project": {
     "name": "Example",
     "enclosure": "bassReflex",
@@ -88,7 +88,6 @@
       "value": 5
     },
     "constraints": [],
-    "step": 5,
     "symmetric": true,
     "basis": null,
     "rules": {},
@@ -192,7 +191,6 @@
           "value": 5
         },
         "constraints": [],
-        "step": 5,
         "symmetric": true,
         "basis": null,
         "rules": {},

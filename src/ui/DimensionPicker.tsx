@@ -93,16 +93,6 @@ export function DimensionPicker({ project, onProjectChange, result, steps, exact
         onVentPick={onVentPick}
         onShift={onShift}
       />
-
-      <div className="steprow">
-        <label>Search step</label>
-        <NumField
-          value={project.step}
-          min={1}
-          unit="mm"
-          onChange={(v) => v !== undefined && v >= 1 && onProjectChange({ ...project, step: v })}
-        />
-      </div>
     </section>
   );
 }

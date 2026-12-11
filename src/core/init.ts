@@ -28,7 +28,6 @@ const INIT_PROJECT: Project = {
   bracing: { mode: 'percent', value: 0 },
   dimConstraints: { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } },
   constraints: [],
-  step: 5, // Search step
   symmetric: false,
   basis: null,
   rules: {}, // all rule defaults (Driver back (min) 20 mm, …), see rules.ts

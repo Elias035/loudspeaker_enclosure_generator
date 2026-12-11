@@ -1,3 +1,4 @@
+import { rule } from './rules';
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
@@ -155,8 +156,9 @@ export function feasibleSet(p: Project): FeasibleResult {
   // Without an = constraint, a grid dimension is still bounded: the other two are at their minimums.
   const upperA = ra.max?.value ?? Vmax / (rb.min.value * rs.min.value);
   const upperB = rb.max?.value ?? Vmax / (ra.min.value * rs.min.value);
-  const valsA = gridValues(a, ra, upperA, p.step, p);
-  const valsB = gridValues(b, rb, upperB, p.step, p);
+  const step = rule(p, 'searchStep');
+  const valsA = gridValues(a, ra, upperA, step, p);
+  const valsB = gridValues(b, rb, upperB, step, p);
 
   const inRange = (vs: number) => vs >= rs.min.value - 1e-9 && !(rs.max && vs > rs.max.value + 1e-9);
   const points: FeasiblePoint[] = [];

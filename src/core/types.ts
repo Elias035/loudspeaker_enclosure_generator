@@ -208,8 +208,6 @@ export interface Project {
   dimConstraints: DimConstraints;
   /** Design decisions on the dimensions (see constraints.ts). */
   constraints: Constraint[];
-  /** Grid step for the feasible-set search. */
-  step: number;
   /** Every element on the vertical centre line or in a mirrored pair. */
   symmetric: boolean;
   /**

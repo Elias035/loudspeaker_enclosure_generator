@@ -4,7 +4,7 @@ import type { Project } from './types';
  * Rules: arguable limits and preferences the solver works with. Each has a justified default; the user can replace
  * any of them in the Rules card (Project.rules). Edit the defaults and reasons here.
  */
-export type RuleId = 'driverBackMin' | 'ventBackMin' | 'ventVelocityMax' | 'ventVelocityIdeal';
+export type RuleId = 'driverBackMin' | 'ventBackMin' | 'ventVelocityMax' | 'ventVelocityIdeal' | 'searchStep';
 
 export interface RuleDef {
   label: string;
@@ -18,6 +18,14 @@ export interface RuleDef {
 }
 
 export const RULES: Record<RuleId, RuleDef> = {
+  searchStep: {
+    label: 'Search step',
+    unit: 'mm',
+    default: 5,
+    why: 'Grid step for the external dimensions the search tries (and the Width / Height / Depth sliders move by); minimize / maximize keep designs within half a step of the best. 5 mm is finer than panels are usually cut, and keeps the search fast. Smaller is slower.',
+    min: 1,
+    max: 50,
+  },
   driverBackMin: {
     label: 'Driver back (min)',
     unit: 'mm',

@@ -76,9 +76,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - Three columns: **inputs** (Drivers, Enclosure) | **Dimensions** |
   **Design** + **Saved designs**. Collapses to 2, then 1 column on narrow screens.
 - Everything lives in a `.card` (surface, 1 px border, 8 px radius, 12×14 px padding).
-- Leave visible space between unrelated groups inside a card (e.g. between search
-  step and the constraints: divider + extra top margin; W, H, D rows and the optional
-  constraint rows: a divider).
+- Leave visible space between unrelated groups inside a card (e.g. between the W, H, D
+  rows and the optional constraint rows: a divider).
 
 ## 5. Components and patterns
 
@@ -241,11 +240,11 @@ section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
 title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`
-(Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal)): an empty field whose placeholder is the
+(Search step, Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal)): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
 rules` appears when any of them is changed.
 
-**Dimensions** — order: diagnosis → **Constraints** → **Free parameters** → search step. Dimensions are design decisions (constraints); there are no performance goals: the Vent size row shows air velocity and f₁ as hints.
+**Dimensions** — order: diagnosis → **Constraints** → **Free parameters** (the search step is a rule, in the Rules card). Dimensions are design decisions (constraints); there are no performance goals: the Vent size row shows air velocity and f₁ as hints.
 - **Constraints** (`h3.section`): first three fixed rows, Width · Height · Depth (external;
   always there, no ✕), in the same row style and columns as the optional constraints:
   checkbox (on/off; off = free) · bold name · mode (`=` / minimize / maximize) · value `mm`
