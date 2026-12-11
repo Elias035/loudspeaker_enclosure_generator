@@ -141,6 +141,19 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   neighbouring button group.
 - Destructive actions confirm first.
 
+### Sliders and choosers
+- A slider or chooser in Free parameters **picks a design**; it never changes the project.
+  Moving it re-selects at once (dragging applies immediately). Settings and constraints stay
+  in their cards.
+- `input[type=range]` fills its cell, `--accent` thumb; the value sits right-aligned in the
+  next column with its unit. A slider over values that aren't evenly spaced (grid sizes, pipes)
+  steps through those values only.
+- Discrete options: a segmented chooser (`span.seg` of buttons, the current one `.on`);
+  options that don't fit are disabled with `Doesn’t fit this box` as tooltip. More than four
+  options: a select with the misfits disabled and marked `(doesn’t fit)`.
+- When a picked value can't be kept, say so on a `p.softwarn` line under it
+  (`93.3 cm² doesn’t fit this box: nearest that fits`), not in the red diagnosis.
+
 ### Tables
 - Headers right-aligned over numeric columns; columns line up with fixed widths where
   values are compared row to row (`table.exact`).
@@ -191,7 +204,8 @@ fold. All values have units.
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (auto / round /
-  rectangular) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
+  rectangular) · Snap Ø (round) checkbox (not for rectangular; disabled unless Vent size is
+  auto; round vents are then standard pipes only, see src/core/pipes.ts) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
   round) · Wall thickness. Requirements default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
@@ -227,7 +241,7 @@ title shows a dimmed `n changed` when any rule is set. One row per hard-limit ru
 default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
 rules` appears when any of them is changed.
 
-**Dimensions** — order: diagnosis → **Constraints** → **Goals** → results → search step. Dimensions are design decisions (constraints); goals measure performance.
+**Dimensions** — order: diagnosis → **Constraints** → **Goals** → **Free parameters** → results → search step. Dimensions are design decisions (constraints); goals measure performance.
 - **Constraints** (`h3.section`): the W/H/D min–max table (external; the min column shows the
   automatic minimum as placeholder and its source below it; min = max fixes a dimension), and a
   `minimize` tick box after each max (keeps the smallest designs on it; applied in W, H, D
@@ -245,6 +259,19 @@ rules` appears when any of them is changed.
   name (tooltip: what it measures) · `ideal [field] unit` where the goal has an ideal (the
   field is the rule, placeholder = default, tooltip = why) or a dimmed `higher is better` /
   `rounder is better` · a dimmed reason when it can't take part (`needs VmaxR`).
+- **Free parameters** (`h3.section`): every degree of freedom of the selected design, as in a
+  fully constrained CAD sketch. A dimmed line under the title: `n free: width, vent size, …`, or a
+  green `✓ fully constrained`. Then one row per DOF in a `name | control | value` grid
+  (`.freedoms`): Width · Height · Depth, then for a bass reflex Vent size · Number of vents ·
+  Location · Shape · Arrangement (2 vents) · Squeeze (rectangular) · Vent position. A DOF that
+  something else decides has a dimmed name and `fixed: <what>` in the control cell (`min = max`,
+  the `=` constraint, the filter step that left one value such as `Width: minimize` or
+  `Baffle area smallest`, the Enclosure-card setting, or the automatic rule); the dimension
+  solved from the volume says `from the volume`. Free box dimensions get a slider over the
+  sizes the constraints keep (picks the nearest such design); Vent size a slider along the
+  tuning curve over the auto range (continuous; over the standard pipes with Snap Ø), with a
+  dimmed detail line under it (`Ø 109 × 244 mm · 17.2 m/s · f₁ 529 Hz`); auto vent settings
+  a segmented chooser. Vent rows appear only when a vent fits.
 - **Best trade-offs** (`h3.section`; `Designs` without goals): labelled picks from the Pareto
   front of what the constraints keep, one row per design: label (`lowest air velocity`,
   `highest f₁`, `roundest vent`, `balanced`; several
@@ -259,7 +286,7 @@ Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex a
 `+ Vent(s)` row. Vent problems join the red `constraints violated:` list. A fitting vent
 gets one small line under the status, `vent: front, 2 side by side, Ø 50 × 160 mm` (a tube
 using a panel as a wall adds `against bottom panel` /
-`against side panels`). Under it: `vent checks: ✓ 16.3 m/s ≤ 20 · ✓ f₁ 500 Hz ≥ 500 · ✓ fits`
+`against side panels`; a standard pipe reads `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²`). Under it: `vent checks: ✓ 16.3 m/s ≤ 20 · ✓ f₁ 500 Hz ≥ 500 · ✓ fits`
 and, when auto sizing picked a size other than the one set, a dimmed `set in VituixCAD: 1 vent,
 98.8 cm², 26.1 cm → same Fb` (VituixCAD's units: area per vent, cm).
 Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents

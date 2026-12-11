@@ -1,0 +1,230 @@
+import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
+import type { ConstraintStep } from './constraints';
+import { pickPartFits, type ExactResult, type FeasibleResult, type PickPart } from './solver';
+import { ASPECT_LADDER, ventArrangements } from './vent';
+import { ventSizing } from './ventTuning';
+
+/**
+ * Free parameters: every degree of freedom of the selected design, and what fixes it. As in a CAD sketch, a design is
+ * final when nothing is left free: each DOF is fixed by a limit, a constraint, a setting or an automatic rule, solved
+ * from the volume, or still free (a slider over the designs that fit, or a choice between vent options).
+ */
+
+export type FreedomKey = DimKey | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventShape' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
+/** The vent parts a chooser sets. */
+export type ChoicePart = Exclude<PickPart, 'size'>;
+
+export interface ChoiceOption {
+  value: string;
+  label: string;
+  /** A vent with this option fits the selected box. */
+  fits: boolean;
+}
+
+export type FreedomStatus =
+  | { kind: 'fixed'; by: string }
+  | { kind: 'solved'; by: string }
+  /** A slider from lo to hi; `stops`: the only values it can take (sorted). */
+  | { kind: 'free'; lo: number; hi: number; step: number; stops?: number[] }
+  | { kind: 'choice'; part: ChoicePart; current: string; options: ChoiceOption[] };
+
+export interface Freedom {
+  key: FreedomKey;
+  name: string;
+  /** The selected design's value, when it has one (dimensions mm, vent size cm²). */
+  value?: number;
+  status: FreedomStatus;
+}
+
+/** Still free: a slider, or a choice with more than one option that fits. */
+export const isFree = (f: Freedom): boolean =>
+  f.status.kind === 'free' || (f.status.kind === 'choice' && f.status.options.filter((o) => o.fits).length > 1);
+
+const DIMS: DimKey[] = ['w', 'h', 'd'];
+const DIM_NAME: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' };
+
+/** The pick that describes a placed vent: its size (or pipe), count, location, shape, arrangement and aspect. */
+export function pickOf(v: VentPlacement): VentPick {
+  const count = v.centres.length as 1 | 2;
+  return {
+    ...(v.pipe ? { pipeOd: v.pipe.od } : { areaCm2: v.areaCm2 }),
+    count,
+    location: v.location,
+    shape: v.section.kind,
+    ...(count === 2 ? { arrangement: v.arrangement } : {}),
+    ...(v.section.kind === 'rect' ? { aspect: v.aspect } : {}),
+  };
+}
+
+/** A placed vent's value of one part, as a chooser shows it. */
+export function partValue(v: VentPlacement, part: ChoicePart): string {
+  switch (part) {
+    case 'count':
+      return String(v.centres.length);
+    case 'location':
+      return v.location;
+    case 'shape':
+      return v.section.kind;
+    case 'arrangement':
+      return v.arrangement;
+    case 'aspect':
+      return String(v.aspect);
+  }
+}
+
+/** The pick with one part set from a chooser's value, that part leading. */
+export function withPart(pick: VentPick, part: ChoicePart, value: string): VentPick {
+  const v: unknown = part === 'count' || part === 'aspect' ? Number(value) : value;
+  return { ...pick, [part]: v, lead: part } as VentPick;
+}
+
+export interface FreedomInput {
+  project: Project;
+  result: FeasibleResult;
+  /** The constraint filtering steps over `result.points` (see `constraintSteps`). */
+  steps: ConstraintStep[];
+  /** The selected design. */
+  exact: ExactResult | null;
+  /** The two external dimensions the selected design was solved from. */
+  given: Partial<Dims>;
+}
+
+/** Indices of the designs the constraints keep. */
+const kept = (inp: FreedomInput): number[] =>
+  inp.steps.length ? inp.steps[inp.steps.length - 1].keep : inp.result.points.map((_, i) => i);
+
+/** Every DOF of the selected design, box first, then the vent (bass reflex). */
+export function freedoms(inp: FreedomInput): Freedom[] {
+  const out = DIMS.map((d) => boxFreedom(inp, d));
+  if (inp.project.enclosure === 'bassReflex' && inp.exact?.vent) out.push(...ventFreedoms(inp, inp.exact.vent));
+  return out;
+}
+
+function boxFreedom(inp: FreedomInput, dim: DimKey): Freedom {
+  const { project: p, result, steps } = inp;
+  const name = DIM_NAME[dim];
+  const value = inp.exact?.box.ext[dim];
+  const base = { key: dim, name, ...(value !== undefined ? { value } : {}) };
+  const r = result.ranges[dim];
+  if (r.max && Math.abs(r.max.value - r.min.value) < 1e-6) {
+    const by = r.max.label === 'constraint' ? r.max.reason : r.min.label === r.max.label ? 'min = max' : `${r.min.label} = ${r.max.label}`;
+    return { ...base, status: { kind: 'fixed', by } };
+  }
+  if (dim === result.solvedDim) return { ...base, status: { kind: 'solved', by: 'from the volume' } };
+  const spread = (idx: number[]) => {
+    const vs = idx.map((i) => result.points[i].ext[dim]);
+    return { lo: Math.min(...vs), hi: Math.max(...vs) };
+  };
+  const all = result.points.map((_, i) => i);
+  if (all.length === 0) return { ...base, status: { kind: 'fixed', by: 'nothing fits' } };
+  const tight = (idx: number[]) => {
+    const s = spread(idx);
+    return s.hi - s.lo < p.step / 2;
+  };
+  if (tight(all)) return { ...base, status: { kind: 'fixed', by: 'the only size that fits' } };
+  const collapsed = steps.find((s) => tight(s.keep));
+  if (collapsed) return { ...base, status: { kind: 'fixed', by: collapsed.label } };
+  const keep = kept(inp);
+  const stops = [...new Set(keep.map((i) => Math.round(result.points[i].ext[dim] * 100) / 100))].sort((a, b) => a - b);
+  return { ...base, status: { kind: 'free', lo: stops[0], hi: stops[stops.length - 1], step: p.step, stops } };
+}
+
+const LOCATION_LABEL: Record<string, string> = { front: 'front', rear: 'rear' };
+const SHAPE_LABEL: Record<string, string> = { round: 'round', rect: 'rectangular' };
+const ARR_LABEL: Record<string, string> = { side: 'side by side', stacked: 'stacked', apart: 'apart' };
+const SETTING_ARR: Record<string, string> = { side: 'side by side', stacked: 'stacked' };
+
+function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
+  const p = inp.project;
+  const spec = p.vent;
+  const out: Freedom[] = [];
+  const current = pickOf(v);
+  /** A chooser over `values`, each checked for fit in the selected box (the current one fits). */
+  const choice = (key: FreedomKey, name: string, part: ChoicePart, values: string[], label: (x: string) => string): Freedom => {
+    const cur = partValue(v, part);
+    const options = values.map((x) => ({
+      value: x,
+      label: label(x),
+      fits: x === cur || pickPartFits(p, inp.given, withPart(current, part, x), part),
+    }));
+    return { key, name, status: { kind: 'choice', part, current: cur, options } };
+  };
+
+  // Size along the tuning curve.
+  const sz = ventSizing(p);
+  const size: Freedom = { key: 'ventSize', name: 'Vent size', value: v.areaCm2, status: { kind: 'fixed', by: 'Vent size (Fb locked): as set' } };
+  if (sz.mode === 'auto' && sz.range) {
+    if (v.pipe) {
+      const stops = sz.sizes.filter((s) => s.pipe && s.count === v.centres.length).map((s) => s.areaCm2).sort((a, b) => a - b);
+      size.status =
+        stops.length > 1
+          ? { kind: 'free', lo: stops[0], hi: stops[stops.length - 1], step: 0.1, stops }
+          : { kind: 'fixed', by: 'the only pipe that meets the requirements (Snap Ø)' };
+    } else {
+      const { lo, hi } = sz.range;
+      size.status = hi - lo >= 0.1 ? { kind: 'free', lo, hi, step: 0.1 } : { kind: 'fixed', by: 'the only size that meets the requirements' };
+    }
+  } else if (spec.sizing === 'auto') {
+    size.status = { kind: 'fixed', by: `as set (${sz.notes[0]?.replace(/\.$/, '') ?? 'auto size unavailable'})` };
+  }
+  out.push(size);
+
+  out.push(
+    spec.count !== 'auto'
+      ? { key: 'ventCount', name: 'Number of vents', status: { kind: 'fixed', by: `Number of vents: ${spec.count}` } }
+      : choice('ventCount', 'Number of vents', 'count', ['1', '2'], (x) => x),
+  );
+  out.push(
+    spec.location !== 'auto'
+      ? { key: 'ventLocation', name: 'Location', status: { kind: 'fixed', by: `Location: ${spec.location}` } }
+      : choice('ventLocation', 'Location', 'location', ['front', 'rear'], (x) => LOCATION_LABEL[x]),
+  );
+  out.push(
+    spec.shape !== 'auto'
+      ? { key: 'ventShape', name: 'Shape', status: { kind: 'fixed', by: `Shape: ${SHAPE_LABEL[spec.shape]}` } }
+      : choice('ventShape', 'Shape', 'shape', ['round', 'rect'], (x) => SHAPE_LABEL[x]),
+  );
+  if (v.centres.length === 2) {
+    const arrs = ventArrangements(spec, v.location, 2, p.symmetric);
+    out.push(
+      spec.arrangement !== 'auto'
+        ? { key: 'ventArrangement', name: 'Arrangement', status: { kind: 'fixed', by: `Arrangement: ${SETTING_ARR[spec.arrangement]}` } }
+        : arrs.length > 1
+          ? choice('ventArrangement', 'Arrangement', 'arrangement', arrs, (x) => ARR_LABEL[x])
+          : { key: 'ventArrangement', name: 'Arrangement', status: { kind: 'fixed', by: p.symmetric ? 'symmetric' : 'the only one allowed' } },
+    );
+  }
+  if (v.section.kind === 'rect') {
+    const max = Math.max(1, spec.maxAspect);
+    const aspects = [...ASPECT_LADDER.filter((a) => a < max - 1e-6), max].map(String);
+    out.push(
+      aspects.length > 1
+        ? choice('ventAspect', 'Squeeze', 'aspect', aspects, (x) => `${x} : 1`)
+        : { key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'square (Max squeeze 1 : 1)' } },
+    );
+  }
+  out.push({ key: 'ventPosition', name: 'Vent position', status: { kind: 'fixed', by: 'auto: most free space at the tube end, then nearest the centre' } });
+  return out;
+}
+
+/**
+ * The design the constraints keep with `dim` nearest `value` (snapped to a value some design has), and on the other
+ * free dimensions nearest the selected box (each scaled to its range). Index into `result.points`, or null.
+ */
+export function nearestDesign(inp: FreedomInput, dim: DimKey, value: number, current: Box | undefined, free: DimKey[]): number | null {
+  const pts = inp.result.points;
+  const keep = kept(inp);
+  if (keep.length === 0) return null;
+  const at = (i: number) => Math.abs(pts[i].ext[dim] - value);
+  const best = Math.min(...keep.map(at));
+  const near = keep.filter((i) => at(i) <= best + 1e-6);
+  if (!current) return near[0];
+  const others = free.filter((d) => d !== dim);
+  const span: Record<string, number> = {};
+  for (const d of others) {
+    const vs = keep.map((i) => pts[i].ext[d]);
+    span[d] = Math.max(1e-9, Math.max(...vs) - Math.min(...vs));
+  }
+  const dist = (pt: FeasiblePoint) => others.reduce((s, d) => s + ((pt.ext[d] - current.ext[d]) / span[d]) ** 2, 0);
+  return near.reduce((a, b) => (dist(pts[b]) < dist(pts[a]) - 1e-12 || (Math.abs(dist(pts[b]) - dist(pts[a])) <= 1e-12 && (pts[b].rank ?? 0) < (pts[a].rank ?? 0)) ? b : a));
+}

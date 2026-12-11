@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import type { Box, Constraint, ConstraintMode, ConstraintQuantity, DimKey, FeasiblePoint, PerfGoal, Project, RatioPreset } from '../core/types';
-import type { FeasibleResult } from '../core/solver';
+import type { Box, Constraint, ConstraintMode, ConstraintQuantity, DimKey, Dims, FeasiblePoint, PerfGoal, Project, RatioPreset, VentPick } from '../core/types';
+import type { ExactResult, FeasibleResult } from '../core/solver';
 import { DIM_NAMES, toExt } from '../core/bounds';
-import { activeConstraints, applyConstraints, CONSTRAINT_HINTS, CONSTRAINT_NAMES, CONSTRAINT_UNITS, MODE_NAMES, RATIOS } from '../core/constraints';
+import { activeConstraints, constraintSteps, CONSTRAINT_HINTS, CONSTRAINT_NAMES, CONSTRAINT_UNITS, MODE_NAMES, RATIOS } from '../core/constraints';
 import { activeGoals, goalMeasure, goalUnavailable, GOALS, PERF_GOALS, scoreFront, type FrontPick } from '../core/goals';
 import { RULES, type RuleId } from '../core/rules';
 import { NumField } from './NumField';
+import { FreeParameters } from './FreeParameters';
 
 interface Props {
   project: Project;
@@ -15,6 +16,14 @@ interface Props {
   /** `ventKey` of the selected design's vent. */
   selectedVent?: string;
   onSelect: (pt: FeasiblePoint) => void;
+  /** The selected design, and the two external dimensions it was solved from. */
+  exact: ExactResult | null;
+  given: Partial<Dims>;
+  /** The vent picked for it, if any. */
+  ventPick?: VentPick;
+  /** Free parameters: select a design's box (keeping the vent pick), or pick the vent. */
+  onPickBox: (pt: FeasiblePoint) => void;
+  onVentPick: (pick: VentPick) => void;
 }
 
 // Sequential blue ramp for the dark surface: low values recede (dark) → high values bright.
@@ -35,10 +44,11 @@ const DIMS: DimKey[] = ['w', 'h', 'd'];
 /** Most designs listed when no goal ranks them. */
 const MAX_LISTED = 12;
 
-export function DimensionPicker({ project, onProjectChange, result, selected, selectedVent, onSelect }: Props) {
+export function DimensionPicker({ project, onProjectChange, result, selected, selectedVent, onSelect, exact, given, ventPick, onPickBox, onVentPick }: Props) {
   const { ranges, diagnosis } = result;
   const m = project.material;
-  const keep = useMemo(() => applyConstraints(result.points, project), [result, project]);
+  const steps = useMemo(() => constraintSteps(result.points, project), [result, project]);
+  const keep = useMemo(() => (steps.length ? steps[steps.length - 1].keep : result.points.map((_, i) => i)), [steps, result]);
   const { front, picks } = useMemo(() => scoreFront(result.points, project, keep), [result, project, keep]);
   const goals = activeGoals(project);
   const narrowed = keep.length < result.points.length;
@@ -120,6 +130,17 @@ export function DimensionPicker({ project, onProjectChange, result, selected, se
       <ConstraintRows constraints={project.constraints} onChange={(constraints) => onProjectChange({ ...project, constraints })} />
 
       <GoalRows project={project} onChange={onProjectChange} />
+
+      <FreeParameters
+        project={project}
+        result={result}
+        steps={steps}
+        exact={exact}
+        given={given}
+        pick={ventPick}
+        onPickBox={onPickBox}
+        onVentPick={onVentPick}
+      />
 
       <h3 className="section">{goals.length ? 'Best trade-offs' : 'Designs'}</h3>
       {result.points.length === 0 ? (

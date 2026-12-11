@@ -11,6 +11,7 @@ import { boreRect, chooseVent, placeVent, sectionRatio, ventConfigs, ventEndGap,
 import { activeGoals, goalCost, goalTol, scoreFront } from './goals';
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
 import { sampleProject } from './sample';
+import { pickOf } from './freedoms';
 import type { Constraint, Driver, FeasiblePoint, Project, VentPlacement, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
@@ -814,7 +815,7 @@ describe('goals and the front', () => {
     expect(picks.length).toBeGreaterThan(0);
     for (const { i } of picks) {
       const pt = res.points[i];
-      const r = exactSolve(vp, { w: pt.ext.w, h: pt.ext.h }, pt.ventKey)!;
+      const r = exactSolve(vp, { w: pt.ext.w, h: pt.ext.h }, pickOf(pt.vent!))!;
       expect(r.ventKey).toBe(pt.ventKey);
       expect(r.box.ext.d).toBeCloseTo(pt.ext.d, 6);
     }

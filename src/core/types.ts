@@ -139,6 +139,33 @@ export interface VentSpec {
   minResonance?: number;
   /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for. */
   velocityRef?: VelocityRef;
+  /** Round vents are standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
+  snapRound?: boolean;
+}
+
+/** A standard pipe: outer Ø and wall as sold, mm. */
+export interface Pipe {
+  od: number;
+  wall: number;
+}
+
+/**
+ * The vent the user picked for the selected design (Free parameters, or a row of the results). Each part is a
+ * preference: the solver keeps as many as fit, dropping the least important first (see `exactSolve`).
+ */
+export interface VentPick {
+  /** Total inner area, cm² (any size on the tuning curve). */
+  areaCm2?: number;
+  /** A standard pipe by its outer Ø (Snap Ø); takes the place of the area. */
+  pipeOd?: number;
+  count?: 1 | 2;
+  location?: VentLocation;
+  shape?: 'round' | 'rect';
+  arrangement?: VentArrangement;
+  /** Rectangular: long side / short side. */
+  aspect?: number;
+  /** The part the user changed last: kept before all others. */
+  lead?: 'size' | 'count' | 'location' | 'shape' | 'arrangement' | 'aspect';
 }
 
 /**
@@ -285,6 +312,8 @@ export interface VentPlacement {
   resonanceHz: number;
   /** Peak air velocity at max input, m/s, when VmaxR is known. */
   velocity?: number;
+  /** Round vent made of a standard pipe (Snap Ø). */
+  pipe?: Pipe;
 }
 
 export interface FeasiblePoint extends Box {

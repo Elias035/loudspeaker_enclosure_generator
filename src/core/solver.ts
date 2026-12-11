@@ -1,7 +1,9 @@
-import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPlacement, Violation } from './types';
+import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
-import { chooseVent, ventCandidates, ventConfigs, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
+import { chooseVent, ventCandidates, ventConfigs, ventCounts, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
+import { sizeFailure, ventSizeAt, ventSizing, type VentSize } from './ventTuning';
+import { pipeArea, pipeByOd } from './pipes';
 import { candidateScorer } from './goals';
 import { fixedDims } from './constraints';
 
@@ -218,38 +220,130 @@ export interface ExactResult {
   ventIssues: string[];
 }
 
+/** What a vent pick can hold, most important first. The solver drops them from the end until a vent fits. */
+export const PICK_ORDER = ['size', 'count', 'location', 'shape', 'arrangement', 'aspect'] as const;
+export type PickPart = (typeof PICK_ORDER)[number];
+
+/**
+ * The sizes a pick asks for (auto vent size only; null when it names none): the pipe for every allowed count, or the
+ * area on the tuning curve for every allowed count. With Snap Ø, an area is rectangular, and the pipe nearest to it
+ * is tried too. Sizes that break a requirement are left out.
+ */
+function pickedSizes(p: Project, pick: VentPick): VentSize[] | null {
+  const sz = ventSizing(p);
+  if (sz.mode !== 'auto') return null;
+  const counts = ventCounts(p.vent);
+  const ok = (s: VentSize) => s.length > 0 && !sizeFailure(p, s);
+  const pipe = pick.pipeOd !== undefined ? pipeByOd(pick.pipeOd) : undefined;
+  if (pipe) return counts.map((c) => ventSizeAt(p, (c * pipeArea(pipe)) / 100, c, pipe)).filter(ok);
+  const area = pick.areaCm2;
+  if (area === undefined || !(area > 0)) return null;
+  const snap = !!p.vent.snapRound && p.vent.shape !== 'rect';
+  const out: VentSize[] = counts.map((c) => ventSizeAt(p, area, c)).map((s) => (snap ? { ...s, shape: 'rect' as const } : s));
+  if (snap) {
+    for (const c of counts) {
+      const pipes = sz.sizes.filter((s) => s.pipe && s.count === c);
+      const near = pipes.reduce<VentSize | undefined>(
+        (a, s) => (!a || Math.abs(Math.log(s.areaCm2 / area)) < Math.abs(Math.log(a.areaCm2 / area)) ? s : a),
+        undefined,
+      );
+      if (near) out.push(near);
+    }
+  }
+  return out.filter(ok).sort((a, b) => b.areaCm2 - a.areaCm2);
+}
+
+/** Whether a configuration has the picked value of one part (a part the pick leaves empty always matches). */
+function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 'size'>): boolean {
+  switch (part) {
+    case 'count':
+      return pick.count === undefined || cfg.count === pick.count;
+    case 'location':
+      return pick.location === undefined || cfg.location === pick.location;
+    case 'shape':
+      return pick.shape === undefined || cfg.shape.section.kind === pick.shape;
+    case 'arrangement':
+      return pick.arrangement === undefined || cfg.count === 1 || cfg.arrangement === pick.arrangement;
+    case 'aspect':
+      return pick.aspect === undefined || cfg.shape.section.kind === 'round' || Math.abs(cfg.shape.aspect - pick.aspect) < 1e-6;
+  }
+}
+
+/** Total area of one pipe by its outer Ø, cm² (undefined when it isn't in the table). */
+const pipeAreaCm2 = (od: number): number | undefined => {
+  const pipe = pipeByOd(od);
+  return pipe && pipeArea(pipe) / 100;
+};
+
+/**
+ * The configurations with the sizes nearest `areaCm2` first (log distance per vent count's total area), preference
+ * groups renumbered in that order; within one distance the original order stays.
+ */
+function nearestSizesFirst(configs: VentConfig[], areaCm2: number): VentConfig[] {
+  const dist = (c: VentConfig) => Math.abs(Math.log(c.size.areaCm2 / areaCm2));
+  const sorted = [...configs].sort((a, b) => dist(a) - dist(b) || a.rank - b.rank);
+  let rank = -1;
+  let last: number | null = null;
+  return sorted.map((c) => {
+    if (c.rank !== last) {
+      rank++;
+      last = c.rank;
+    }
+    return { ...c, rank };
+  });
+}
+
+const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
+  count: 'count',
+  location: 'location',
+  shape: 'shape',
+  arrangement: 'arrangement',
+  aspect: 'aspect',
+};
+
+/**
+ * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
+ * (aspect, arrangement, shape, location, count, size), and so on. No pick: the most preferred vent that fits.
+ */
+function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, pick?: VentPick): VentChoice | null {
+  if (!pick) return chooseVent(configs, p, intFor);
+  const sized = pickedSizes(p, pick);
+  const sizedConfigs = sized ? ventConfigs(p, sized) : null;
+  // Without the picked size, the sizes nearest it come first.
+  const one = pick.pipeOd !== undefined ? pipeAreaCm2(pick.pipeOd) : undefined;
+  const target = one !== undefined ? one * (pick.count ?? 1) : pick.areaCm2;
+  if (target) configs = nearestSizesFirst(configs, target);
+  const order = pick.lead ? [pick.lead, ...PICK_ORDER.filter((a) => a !== pick.lead)] : PICK_ORDER;
+  const parts = order.filter((a) => (a === 'size' ? !!sizedConfigs : pick[PICK_FIELD[a]] !== undefined));
+  for (let n = parts.length; n >= 0; n--) {
+    const use = parts.slice(0, n);
+    const base = use.includes('size') ? sizedConfigs! : configs;
+    const cs = base.filter((c) => use.every((a) => a === 'size' || matchesPick(c, pick, a)));
+    const ch = chooseVent(cs, p, intFor);
+    if (ch) return ch;
+  }
+  return null;
+}
+
 /**
  * Fix exactly two external dimensions; compute the third from the gross volume and check all bounds.
  * Returns null unless exactly two of w, h, d are given and positive.
- * `preferVent`: a `ventKey` to use when that configuration fits (the vent of a design picked from the front).
+ * `pick`: the vent the user picked (see `choosePicked`).
  */
-export function exactSolve(p: Project, fixedExt: Partial<Dims>, preferVent?: string): ExactResult | null {
-  const given = DIMS.filter((d) => fixedExt[d] !== undefined && fixedExt[d]! > 0);
-  if (given.length !== 2) return null;
-  const solvedDim = DIMS.find((d) => !given.includes(d))!;
-  const m = p.material;
-  const int = {} as Dims;
-  for (const d of given) int[d] = toInt(d, fixedExt[d]!, 'ext', m);
-  if (given.some((d) => int[d] <= 0)) return null;
-  const grossL = volumeBreakdown(p).gross;
-  const ranges = computeRanges(p);
-  const solve = (L: number): Dims => ({ ...int, [solvedDim]: (L * MM3_PER_L) / (int[given[0]] * int[given[1]]) });
+export function exactSolve(p: Project, fixedExt: Partial<Dims>, pick?: VentPick): ExactResult | null {
+  const st = setup(p, fixedExt);
+  if (!st) return null;
+  const { solvedDim, grossL, ranges, solve, configs, intFor } = st;
   if (p.enclosure !== 'bassReflex') {
     const box = solve(grossL);
     return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [] };
   }
-  const configs = ventConfigs(p);
   if (configs.length === 0) {
     const box = solve(grossL);
     const why = ventSpecIssue(p) ?? 'No vent configuration to try.';
     return { box: boxFromInt(p, box), solvedDim, violations: checkRanges(ranges, box), ventIssues: [why] };
   }
-  const intFor = (cfg: VentConfig) => {
-    const b = solve(grossL + cfg.displacementL);
-    return checkRanges(ranges, b).length ? null : b;
-  };
-  const preferred = preferVent ? configs.filter((c) => ventKey(c) === preferVent) : [];
-  const ch = (preferred.length ? chooseVent(preferred, p, intFor) : null) ?? chooseVent(configs, p, intFor);
+  const ch = choosePicked(configs, p, intFor, pick);
   if (ch) {
     return { box: boxFromInt(p, ch.int), solvedDim, violations: [], vent: ch.placement, ventKey: ventKey(ch.cfg), ventIssues: [] };
   }
@@ -261,4 +355,38 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>, preferVent?: str
     violations: checkRanges(ranges, fallback),
     ventIssues: ventIssues(configs, p, (cfg) => solve(grossL + cfg.displacementL)),
   };
+}
+
+/** What `exactSolve` works from: two given external dimensions, the third solved from a volume. */
+function setup(p: Project, fixedExt: Partial<Dims>) {
+  const given = DIMS.filter((d) => fixedExt[d] !== undefined && fixedExt[d]! > 0);
+  if (given.length !== 2) return null;
+  const solvedDim = DIMS.find((d) => !given.includes(d))!;
+  const m = p.material;
+  const int = {} as Dims;
+  for (const d of given) int[d] = toInt(d, fixedExt[d]!, 'ext', m);
+  if (given.some((d) => int[d] <= 0)) return null;
+  const grossL = volumeBreakdown(p).gross;
+  const ranges = computeRanges(p);
+  const solve = (L: number): Dims => ({ ...int, [solvedDim]: (L * MM3_PER_L) / (int[given[0]] * int[given[1]]) });
+  const configs = p.enclosure === 'bassReflex' ? ventConfigs(p) : [];
+  const intFor = (cfg: VentConfig) => {
+    const b = solve(grossL + cfg.displacementL);
+    return checkRanges(ranges, b).length ? null : b;
+  };
+  return { solvedDim, grossL, ranges, solve, configs, intFor };
+}
+
+/**
+ * Whether a vent with this part set to `pick[part]` fits the box of `fixedExt` (the third dimension solved), the
+ * picked size kept when it can be: what choosing that option in Free parameters would give.
+ */
+export function pickPartFits(p: Project, fixedExt: Partial<Dims>, pick: VentPick, part: Exclude<PickPart, 'size'>): boolean {
+  const st = setup(p, fixedExt);
+  if (!st || st.configs.length === 0) return false;
+  const sized = pickedSizes(p, pick);
+  for (const base of sized ? [ventConfigs(p, sized), st.configs] : [st.configs]) {
+    if (chooseVent(base.filter((c) => matchesPick(c, pick, part)), p, st.intFor)) return true;
+  }
+  return false;
 }

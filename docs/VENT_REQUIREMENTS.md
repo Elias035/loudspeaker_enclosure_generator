@@ -168,6 +168,21 @@ and says why. The solver tries 5 areas, log-spaced:
 each with the length on the curve. With count `auto` it tries 1 and 2 vents. Every candidate passes 1 and 2 by
 construction; requirement 3 decides per box.
 
+**Snap Ø (round).** Real round vents are usually drain pipes, so with Vent size auto the round
+sizes can be limited to standard pipes (Enclosure card, Vent: *Snap Ø (round)*). The pipes are
+in [src/core/pipes.ts](../src/core/pipes.ts): PP "HT" soil and waste pipe, EN 1451-1, Ø32 × 1.8 …
+Ø160 × 3.9 (Ostendorf HT datasheet), and PVC-U "KG" sewer pipe, EN 1401-1 SN4, Ø200 × 4.9
+(Pipelife catalogue). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
+footprint and displacement; the Wall thickness field is for the other vents. The solver tries
+every pipe whose area (× number of vents) lies in [S_lo, S_hi], plus the next pipe up when it
+still meets the resonance limit, each with its length on the tuning curve. The other sizes are
+then rectangular only. With Shape round and no pipe in the range, the app says so.
+
+**Free parameters** (Dimensions card). Vent size is a slider along the tuning curve: any area
+from S_lo to S_hi (continuous; over the pipes in range with Snap Ø). Moving it re-solves the
+selected box with that vent; if it doesn't fit, the nearest size that does is used and a ⚠ line
+says so. The 5 search sizes above only matter for the results list.
+
 **Requirements are hard limits; goals rank within them.** The goals (Dimensions card) are Vent air velocity (down to its
 ideal), Vent resonance (higher) and Vent section (rounder). Free space behind the vent and the drivers is a hard
 minimum only (Rules); the Design card's side view shows what a design gets. In each box every vent that no other vent

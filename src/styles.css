@@ -278,3 +278,19 @@ table.front th.right, table.front td.numcell { width: 52px; }
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 table.front { width: auto; }
+
+/* Free parameters (Dimensions card): name | control | value; a detail line under the vent size */
+.freesummary { margin: 0 0 6px; }
+.freedoms { display: grid; grid-template-columns: 130px 1fr 72px; gap: 4px 8px; align-items: center; }
+.freedoms .fname.muted { color: var(--ink-2); }
+.freedoms .fctl { min-width: 0; }
+.freedoms .fixedby { font-size: 12px; color: var(--ink-2); }
+.freedoms .numcell { text-align: right; font-variant-numeric: tabular-nums; }
+.freedoms .detail { grid-column: 2 / -1; margin-top: -3px; font-size: 12px; color: var(--ink-2); }
+.freedoms input[type='range'] { width: 100%; margin: 0; accent-color: var(--accent); }
+/* Segmented chooser: one button per option, the current one filled */
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; padding: 1px 8px; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seg button.on { background: #13243a; border-color: var(--accent); color: var(--ink); position: relative; }

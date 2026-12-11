@@ -2,6 +2,7 @@ import type { Project, VentSpec } from '../core/types';
 import { maxLengthFor, refCount, SOUND_SPEED, ventSizing, type VentSize } from '../core/ventTuning';
 import { NumField } from './NumField';
 import { Row } from './FormRow';
+import { pipeLabel } from '../core/pipes';
 
 interface Props {
   project: Project;
@@ -126,6 +127,15 @@ export function VentRequirements({ project: p, setVent, linked }: Props) {
               `: ${f1(sz.sizes[0].velocity!)}–${f1(sz.sizes[sz.sizes.length - 1].velocity!)} m/s`}
             , f₁ {f1(sz.sizes[0].resonanceHz, 0)}–{f1(sz.sizes[sz.sizes.length - 1].resonanceHz, 0)} Hz. The largest that
             fits is preferred.
+          </li>
+        )}
+        {sz.mode === 'auto' && V.snapRound && V.shape !== 'rect' && (
+          <li>
+            Snap Ø:{' '}
+            {sz.sizes.some((s) => s.pipe)
+              ? [...new Set(sz.sizes.filter((s) => s.pipe).map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)}`))].join(', ')
+              : 'no standard pipe in this range'}
+            .
           </li>
         )}
         {sz.notes.map((n) => (

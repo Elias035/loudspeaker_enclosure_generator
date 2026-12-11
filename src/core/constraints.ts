@@ -178,27 +178,51 @@ function cost(c: Constraint, v: number): number {
   return Math.abs(v - (c.value ?? 0));
 }
 
+/** One filtering step: what it is, and the points left after it (grid order). */
+export interface ConstraintStep {
+  label: string;
+  keep: number[];
+}
+
 /**
- * Indices of the points the filtering constraints keep, in grid order. First each dimension set to "minimize" (W, H,
- * D), then each constraint row in list order, keeps the points within half a tolerance of the best of those left (on
- * the grid: the best value only). The '= value' constraints that fix a dimension are already met by every point.
+ * The filtering steps, in order: first each dimension set to "minimize" (W, H, D), then each constraint row in list
+ * order, each keeping the points within half a tolerance of the best of those left (on the grid: the best value
+ * only). The '= value' constraints that fix a dimension are already met by every point, so they are no step.
  */
-export function applyConstraints(points: FeasiblePoint[], p: Project): number[] {
+export function constraintSteps(points: FeasiblePoint[], p: Project): ConstraintStep[] {
   let keep = points.map((_, i) => i);
+  const steps: ConstraintStep[] = [];
   const minimized = DIMS.filter((d) => p.limits[d].minimize);
   const filters = activeConstraints(p.constraints).filter((c) => !fixesDim(c));
-  if ((minimized.length === 0 && filters.length === 0) || points.length === 0) return keep;
+  if (points.length === 0) return steps;
   /** Keeps the points within half a tolerance of the lowest cost. */
-  const best = (costOf: (i: number) => number, tol: number) => {
+  const best = (label: string, costOf: (i: number) => number, tol: number) => {
     const costs = new Map(keep.map((i) => [i, costOf(i)]));
     const lo = Math.min(...costs.values());
     keep = keep.filter((i) => costs.get(i)! <= lo + tol / 2 + 1e-9);
+    steps.push({ label, keep });
   };
-  // The dimension limits' "minimize" first, in W, H, D order.
-  for (const d of minimized) best((i) => points[i].ext[d], p.step);
+  for (const d of minimized) best(`${DIM_LABEL[d]}: minimize`, (i) => points[i].ext[d], p.step);
+  if (filters.length === 0) return steps;
   const tol = tolerances(points, p.step);
-  for (const c of filters) best((i) => cost(c, constraintValue(c, points[i], p)), tol[c.quantity]);
-  return keep;
+  for (const c of filters) best(constraintLabel(c), (i) => cost(c, constraintValue(c, points[i], p)), tol[c.quantity]);
+  return steps;
+}
+
+/** Indices of the points the filtering constraints keep, in grid order (see `constraintSteps`). */
+export function applyConstraints(points: FeasiblePoint[], p: Project): number[] {
+  const steps = constraintSteps(points, p);
+  return steps.length ? steps[steps.length - 1].keep : points.map((_, i) => i);
+}
+
+const DIM_LABEL: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' };
+
+/** A constraint row in words, e.g. `Bottom area smallest`, `Inner ratio closest to 1 : 1.26 : 1.59`. */
+export function constraintLabel(c: Constraint): string {
+  const name = CONSTRAINT_NAMES[c.quantity];
+  if (c.quantity === 'ratio') return `${name} closest to ${RATIOS[c.preset ?? 'cuberoot2'].label}`;
+  if (c.mode === 'value') return `${name} = ${fmt(c.value ?? 0)}${CONSTRAINT_UNITS[c.quantity] ? ` ${CONSTRAINT_UNITS[c.quantity]}` : ''}`;
+  return `${name} ${MODE_NAMES[c.mode]}`;
 }
 
 const DIMS: DimKey[] = ['w', 'h', 'd'];

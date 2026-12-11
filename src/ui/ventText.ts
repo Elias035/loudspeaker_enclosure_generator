@@ -1,11 +1,16 @@
 import type { VentPlacement, VentSpec } from '../core/types';
 import { refCount } from '../core/ventTuning';
+import { pipeInner, pipeLabel } from '../core/pipes';
 
 const r0 = (v: number) => Math.round(v).toString();
 
 /** Inner size of one vent: `Ø 50` or `64 × 100`. */
 export const ventSize = (pl: VentPlacement): string =>
   pl.section.kind === 'round' ? `Ø ${r0(pl.section.dia)}` : `${r0(pl.section.w)} × ${r0(pl.section.h)}`;
+
+/** A standard pipe's inner Ø and area, e.g. `inner Ø 104.6, 85.9 cm²`; else ''. */
+export const pipeText = (pl: VentPlacement): string =>
+  pl.pipe ? `inner Ø ${(Math.round(pipeInner(pl.pipe) * 10) / 10).toString()}, ${(pl.areaCm2 / pl.centres.length).toFixed(1)} cm²` : '';
 
 const ARR: Record<VentPlacement['arrangement'], string> = {
   single: '',
@@ -21,9 +26,14 @@ function againstText(pl: VentPlacement): string {
   return sides.length === 2 ? 'against side panels' : `against ${sides[0]} panel`;
 }
 
-/** Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm` or `rear, 64 × 100 × 156 mm, against bottom panel`. */
+/**
+ * Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm`, `rear, 64 × 100 × 156 mm, against bottom panel` or
+ * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²`.
+ */
 export const describeVent = (pl: VentPlacement): string =>
-  [pl.location, ARR[pl.arrangement], `${ventSize(pl)} × ${r0(pl.length)} mm`, againstText(pl)].filter(Boolean).join(', ');
+  [pl.location, ARR[pl.arrangement], `${pl.pipe ? pipeLabel(pl.pipe) : ventSize(pl)} × ${r0(pl.length)} mm`, pipeText(pl), againstText(pl)]
+    .filter(Boolean)
+    .join(', ');
 
 /** Air velocity and resonance, e.g. `18.0 m/s, f₁ 555 Hz` (velocity only when VmaxR is known). */
 export const ventPerformance = (pl: VentPlacement): string =>

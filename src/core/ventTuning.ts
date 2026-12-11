@@ -1,5 +1,6 @@
-import type { Project, VentSpec } from './types';
+import type { Pipe, Project, VentSpec } from './types';
 import { rule } from './rules';
+import { PIPES, pipeArea } from './pipes';
 
 /**
  * Vent requirements: air velocity at max input, first pipe resonance, and (in the solver) fit. Definitions and
@@ -81,6 +82,10 @@ export interface VentSize {
   resonanceHz: number;
   /** Peak air velocity at max input, m/s (when VmaxR is known). */
   velocity?: number;
+  /** Only this shape (Snap Ø: pipes are round, the other sizes rectangular). Empty: any. */
+  shape?: 'round' | 'rect';
+  /** A standard pipe (round, its own wall). */
+  pipe?: Pipe;
 }
 
 export interface VentSizing {
@@ -102,7 +107,7 @@ export interface VentSizing {
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
 /** Which requirement a size breaks, or null. The resonance limit is a bound on the length. */
-function failure(p: Project, s: VentSize): string | null {
+export function sizeFailure(p: Project, s: VentSize): string | null {
   const { maxVelocity, minResonance, endCorrection } = p.vent;
   if (maxVelocity && s.velocity !== undefined && s.velocity > maxVelocity + EPS)
     return `air velocity ${fmt(s.velocity)} m/s, max ${fmt(maxVelocity)} m/s`;
@@ -143,9 +148,9 @@ export function ventSizing(p: Project): VentSizing {
     const sizes = counts
       .map((count) => ({ ...asSet, count, length: lengthFor(Sref, count) }))
       .filter((s) => s.length > 0);
-    const passing = sizes.filter((s) => !failure(p, s));
+    const passing = sizes.filter((s) => !sizeFailure(p, s));
     if (passing.length === 0) {
-      out.issues.push(`Vent as set: ${failure(p, sizes[0])}.${spec.sizing === 'fixed' ? ' Vent size auto may find one that passes.' : ''}`);
+      out.issues.push(`Vent as set: ${sizeFailure(p, sizes[0])}.${spec.sizing === 'fixed' ? ' Vent size auto may find one that passes.' : ''}`);
     }
     return { ...out, mode: 'fixed', sizes: passing };
   };
@@ -178,16 +183,57 @@ export function ventSizing(p: Project): VentSizing {
     );
     return out;
   }
-  const n = hi / sLo < 1.01 ? 1 : AUTO_SIZES;
-  const areas = Array.from({ length: n }, (_, i) => (n === 1 ? hi : hi * Math.pow(sLo / hi, i / (n - 1))));
+  // Snap Ø: round vents are standard pipes only; the log-spaced sizes are then rectangular only.
+  const snap = !!spec.snapRound && spec.shape !== 'rect';
   const sizes: VentSize[] = [];
-  for (const S of areas) {
-    for (const count of counts) {
-      const length = lengthFor(S, count);
-      if (!(length > 0)) continue;
-      sizes.push({ areaCm2: S / 100, count, length, resonanceHz: pipeResonance(K * S), velocity: vAt(S) });
+  if (!snap || spec.shape !== 'round') {
+    const n = hi / sLo < 1.01 ? 1 : AUTO_SIZES;
+    const areas = Array.from({ length: n }, (_, i) => (n === 1 ? hi : hi * Math.pow(sLo / hi, i / (n - 1))));
+    for (const S of areas) {
+      for (const count of counts) {
+        const s = ventSizeAt(p, S / 100, count);
+        if (s.length > 0) sizes.push(snap ? { ...s, shape: 'rect' } : s);
+      }
     }
   }
-  if (sizes.length === 0) out.issues.push('No vent with this tuning has a positive length.');
+  if (snap) {
+    for (const count of counts) {
+      // Every pipe in the range, and the next one above it (slower than the ideal) when the resonance allows it.
+      const areas = PIPES.map((pipe) => ({ pipe, S: count * pipeArea(pipe) }));
+      const above = areas.find((a) => a.S > hi * (1 + 1e-9) && a.S <= sRes * (1 + 1e-9));
+      for (const { pipe, S } of areas) {
+        if (S < sLo * (1 - 1e-9) || (S > hi * (1 + 1e-9) && pipe !== above?.pipe)) continue;
+        const s = ventSizeAt(p, S / 100, count, pipe);
+        if (s.length > 0) sizes.push(s);
+      }
+    }
+    sizes.sort((a, b) => b.areaCm2 - a.areaCm2);
+    if (spec.shape === 'round' && sizes.length === 0) {
+      out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm² (Snap Ø). Turn Snap Ø off, or allow rectangular vents.`);
+    }
+  }
+  if (sizes.length === 0 && out.issues.length === 0) out.issues.push('No vent with this tuning has a positive length.');
   return { ...out, mode: 'auto', range: { lo: sLo / 100, hi: hi / 100 }, sizes };
+}
+
+/**
+ * The vent of `count` tubes with total area `areaCm2` on the tuning curve (same Fb as the vent as set): its length,
+ * f₁ and air velocity. The count as set at the area as set keeps its own length exactly.
+ */
+export function ventSizeAt(p: Project, areaCm2: number, count: 1 | 2, pipe?: Pipe): VentSize {
+  const spec = p.vent;
+  const k = spec.endCorrection;
+  const K = tuningK(spec);
+  const Sref = spec.areaCm2 * 100;
+  const S = areaCm2 * 100;
+  const vel = velocityState(p);
+  const length = count === refCount(spec) && same(S, Sref) ? spec.length : lengthOnCurve(K, S, count, k);
+  return {
+    areaCm2,
+    count,
+    length,
+    resonanceHz: K > 0 ? pipeResonance(K * S) : Infinity,
+    velocity: vel.kind === 'ok' ? (vel.vmax * Sref) / S : undefined,
+    ...(pipe ? { shape: 'round' as const, pipe } : {}),
+  };
 }

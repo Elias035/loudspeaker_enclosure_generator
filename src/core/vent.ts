@@ -13,6 +13,7 @@ import { basketDia, stackPositions } from './layout';
 import { baffleOf } from './bounds';
 import { rule } from './rules';
 import { ventSizing, type VentSize } from './ventTuning';
+import { pipeInner } from './pipes';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -159,13 +160,29 @@ export interface VentConfig {
   displacementL: number;
 }
 
-/** Every size × count × shape × location × arrangement the requirements allow, in preference order. */
-export function ventConfigs(p: Project): VentConfig[] {
+/**
+ * Shape groups for one size: a pipe is that pipe (inner Ø, its own wall); a size limited to one shape keeps only
+ * that shape's groups.
+ */
+function sizeShapes(p: Project, size: VentSize): VentShape[][] {
+  if (size.pipe) {
+    const dia = pipeInner(size.pipe);
+    return [[{ section: { kind: 'round', dia }, aspect: 1, outerW: size.pipe.od, outerH: size.pipe.od }]];
+  }
+  const groups = ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, size.count);
+  return size.shape ? groups.filter((g) => g[0].section.kind === size.shape) : groups;
+}
+
+/**
+ * Every size × count × shape × location × arrangement the requirements allow, in preference order. `sizes`: the
+ * sizes to build (default: what `ventSizing` allows).
+ */
+export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes): VentConfig[] {
   const out: VentConfig[] = [];
   let rank = 0;
-  for (const size of ventSizing(p).sizes) {
+  for (const size of sizes) {
     const { count, length } = size;
-    for (const group of ventShapes({ ...p.vent, areaCm2: size.areaCm2 }, count)) {
+    for (const group of sizeShapes(p, size)) {
       let any = false;
       for (const location of ventLocations(p.vent)) {
         // A tube can't be shorter than the panel it goes through.
@@ -408,6 +425,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       areaCm2: cfg.size.areaCm2,
       resonanceHz: cfg.size.resonanceHz,
       ...(cfg.size.velocity !== undefined ? { velocity: cfg.size.velocity } : {}),
+      ...(cfg.size.pipe ? { pipe: cfg.size.pipe } : {}),
     };
   };
 
@@ -518,7 +536,7 @@ const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked
 /** Identifies a configuration: size, count, location, arrangement, panel wall and cross-section. */
 export function ventKey(cfg: VentConfig): string {
   const s = cfg.shape.section;
-  const sec = s.kind === 'round' ? 'round' : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
+  const sec = s.kind === 'round' ? (cfg.size.pipe ? `pipe ${cfg.size.pipe.od}` : 'round') : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
   return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
 }
 

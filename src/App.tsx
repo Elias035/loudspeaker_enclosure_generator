@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DimKey, Dims, FeasiblePoint, Project } from './core/types';
+import type { DimKey, Dims, FeasiblePoint, Project, VentPick } from './core/types';
 import { exactSolve, feasibleSet } from './core/solver';
 import { sampleProject } from './core/sample';
 import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
+import { pickOf } from './core/freedoms';
 import { loadState, newId, parseState, saveState, type AppState, type SavedDesign } from './ui/storage';
 import { ProjectForm } from './ui/ProjectForm';
 import { RulesCard } from './ui/RulesCard';
@@ -29,8 +30,8 @@ export function App() {
   });
   const [fixed, setFixed] = useState<Partial<Dims>>(initial.fixed);
   const [solveFor, setSolveFor] = useState<DimKey>(initial.solveFor);
-  // Vent of the design picked in the results list (kept until the dimensions are edited by hand).
-  const [preferVent, setPreferVent] = useState<string | undefined>(undefined);
+  // The vent picked for the selected design (results list, Free parameters): a preference the solver keeps when it fits.
+  const [ventPick, setVentPick] = useState<VentPick | undefined>(undefined);
 
   useEffect(() => saveState(state), [state]);
 
@@ -42,16 +43,22 @@ export function App() {
   const locked = !!viewed;
 
   const result = useMemo(() => feasibleSet(project), [project]);
-  const exact = useMemo(() => {
-    const given = { ...fixed };
-    delete given[solveFor];
-    return exactSolve(project, given, preferVent);
-  }, [project, fixed, solveFor, preferVent]);
+  const given = useMemo(() => {
+    const g = { ...fixed };
+    delete g[solveFor];
+    return g;
+  }, [fixed, solveFor]);
+  const exact = useMemo(() => exactSolve(project, given, ventPick), [project, given, ventPick]);
 
-  const select = (pt: FeasiblePoint) => {
+  /** Select a design's box (the third dimension solved from the volume as in the search). */
+  const selectBox = (pt: FeasiblePoint) => {
     setFixed({ w: pt.ext.w, h: pt.ext.h, d: r1(pt.ext.d) });
     setSolveFor(result.solvedDim);
-    setPreferVent(pt.ventKey);
+  };
+  /** Select a design from the results: its box and its vent. */
+  const select = (pt: FeasiblePoint) => {
+    selectBox(pt);
+    setVentPick(pt.vent && pickOf(pt.vent));
   };
 
   const save = (name: string) => {
@@ -72,7 +79,7 @@ export function App() {
     setState((s) => ({ ...s, project: d.project, viewing: d.id }));
     setFixed({ w: d.box.ext.w, h: d.box.ext.h, d: d.box.ext.d });
     setSolveFor('d');
-    setPreferVent(undefined);
+    setVentPick(undefined);
   };
 
   const exportJson = () => {
@@ -88,6 +95,7 @@ export function App() {
     try {
       setState({ ...parseState(await file.text()), viewing: null });
       setFixed({});
+      setVentPick(undefined);
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`);
     }
@@ -135,6 +143,7 @@ export function App() {
             if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
               setState((s) => ({ ...s, project: sampleProject(), viewing: null }));
               setFixed({});
+              setVentPick(undefined);
             }
           }}
         >
@@ -147,6 +156,7 @@ export function App() {
             if (confirm('Clear the current inputs (drivers, constraints and all values)? Saved designs are kept.')) {
               setState((s) => ({ ...s, project: initProject(), viewing: null }));
               setFixed({});
+              setVentPick(undefined);
             }
           }}
         >
@@ -167,6 +177,11 @@ export function App() {
             selected={exact?.box ?? null}
             selectedVent={exact?.ventKey}
             onSelect={select}
+            exact={exact}
+            given={given}
+            ventPick={ventPick}
+            onPickBox={selectBox}
+            onVentPick={setVentPick}
           />
         </fieldset>
         <div className="col">
@@ -190,7 +205,6 @@ export function App() {
             onFixedChange={(f, s) => {
               setFixed(f);
               setSolveFor(s);
-              setPreferVent(undefined);
             }}
             onSave={save}
           />

@@ -5,15 +5,12 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 ## Goals
 - Driver position `auto` (top / centre chosen by the solver). Needs something to decide by (a
   tweeter-height constraint fixes the height either way).
-- A view of the designs that fit, now the depth map is gone (removed 2026-12-11), once the
-  dimensions are mostly constrained: e.g. vent behaviour (air velocity, f₁, length) as a
-  function of vent size.
 
 ## Material and vent tubes
 - Rename the Panels section to **Material** and move the vent wall thickness there. Split it into a round-vent value
   (default: a typical PVC pipe wall) and a rectangular-vent value (default: the panel thickness).
-- Round vent Ø from a set of sizes: typical plumbing (and other) tube sizes by default, editable in a small folded
-  text box.
+- Edit the standard pipe table (Snap Ø, src/core/pipes.ts) in a small folded text box: other pipe series, other
+  countries' sizes.
 
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
