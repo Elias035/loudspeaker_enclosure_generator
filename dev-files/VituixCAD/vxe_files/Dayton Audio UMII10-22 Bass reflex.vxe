@@ -9,8 +9,8 @@
   <chkIsobaric>False</chkIsobaric>
   <chkIsobaricSeries>False</chkIsobaricSeries>
   <txtMme>0</txtMme>
-  <txtEg>97.98</txtEg>
-  <txtPg>1200</txtPg>
+  <txtEg>69.34</txtEg>
+  <txtPg>601</txtPg>
   <optEg>False</optEg>
   <optPg>True</optPg>
   <optDriverSeries>True</optDriverSeries>
