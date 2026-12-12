@@ -195,8 +195,7 @@ fields whose placeholder shows the estimate.
   `✓ added …` plus each file's `notes` as dimmed lines.
 
 **Enclosure** — the enclosure type (Closed / Bass reflex) is a bare dropdown under the title,
-left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
-element on the centre line or in a mirrored pair). At the right of that line: `Choose .vxe…`
+left-aligned, followed on the same line (at the far left when linked: the dropdown is hidden) by `Choose .vxe…`
 (once chosen, a `button.quiet.filebtn` showing `<file> ▾`, to choose another; a long name ends in `…` and
 the full name leads the tooltip, so the line never pushes `link .vxe` away) · `link .vxe` checkbox
 (disabled before a file is chosen). Choosing a file turns it on. While it is on, the file sets
@@ -209,11 +208,12 @@ with a button: `Reconnect` (browser restarted; the browser wants a click before 
 file again), `Choose .vxe…` (no handle to the file here; also after `the example's file, built into the app (it
 follows no file on disk).` when the example's linked file is read from the app's own copy), `Re-open` (browsers
 that only read a file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
-values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
+values stay):`). Off: standalone, the same values become editable. Then Net volume (not linked), then sections, each with a diagram
 fold. All values have units.
 - **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (round)
   (bass reflex; empty = 3.2, a typical PVC pipe wall; standard pipes use their own) · Vent wall (rectangular)
-  (bass reflex; empty = panel thickness). The vent walls are drawn in the Vent diagram.
+  (bass reflex; empty = panel thickness) · Bracing allowance (`% of net` / `L`). The vent walls are drawn in the
+  Vent diagram.
 - **Vent** (bass reflex only; `details.collapsible`, closed by default): one section for everything that sets the vent's dimensions, the vent itself first, then its sizing.
   Number of vents (auto / 1 / 2; also
   when linked: the count to build, each on the tuning curve; follows the file when it is first
@@ -243,7 +243,8 @@ fold. All values have units.
   nothing can be tried goes in a red `div.diagnosis`. There are no velocity or resonance limits
   here: the auto range comes from the Rules, and both values are hints next to the Vent size
   slider. Definitions: docs/VENT_REQUIREMENTS.md.
-- **Baffle layout** (collapsible): Driver position (first: it decides which margin is in force) · Top margin · one `Driver flange gap (A – B)` per
+- **Baffle layout** (collapsible): Symmetric (first; a checkbox in the value column: whole design, every element
+  on the centre line or in a mirrored pair) · Driver position (it decides which margin is in force) · Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
   touch) · Bottom margin (min only) · Side margin (min); then, below a divider (`.formsep`: they are

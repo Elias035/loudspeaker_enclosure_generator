@@ -206,7 +206,7 @@ svg.baffle .vent.hidden .bore { fill: none; }
 /* Enclosure card */
 .enclosure-head { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
 .enclosure-head label { display: inline-flex; align-items: center; gap: 4px; }
-.enclosure-head .right { margin-left: auto; min-width: 0; }
+.enclosure-head .vxe-pick { min-width: 0; }
 /* A chosen file's button: long names end in … (the full name is the tooltip) */
 button.filebtn { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; }
 button.filebtn .fname { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

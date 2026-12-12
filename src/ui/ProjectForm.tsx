@@ -82,10 +82,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
             <option value="bassReflex">{ENCLOSURE_NAMES.bassReflex}</option>
           </select>
         )}
-        <label title="Every element on the vertical centre line, or in a mirrored left/right pair">
-          <input type="checkbox" checked={p.symmetric} onChange={(e) => set('symmetric', e.target.checked)} /> symmetric
-        </label>
-        <span className="right row tight">
+        <span className="vxe-pick row tight">
           {(() => {
             const title = `Choose a VituixCAD enclosure file (.vxe) to base this enclosure on: type, net volume and vent area, length and number come from the file${
               vxe.canFollow ? ' and follow it whenever VituixCAD saves it again' : ' (this browser reads it once; Chrome or Edge follow later saves)'
@@ -157,27 +154,13 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
         </Fold>
       )}
 
-      <div className="form3">
-        {!linked && (
+      {!linked && (
+        <div className="form3">
           <Row label="Net volume" unit="L">
             {num(p.netVolumeL, (v) => set('netVolumeL', v), 0.1)}
           </Row>
-        )}
-        <Row
-          label="Bracing allowance"
-          unit={
-            <select
-              value={p.bracing.mode}
-              onChange={(e) => set('bracing', { mode: e.target.value as 'percent' | 'litres', value: p.bracing.value })}
-            >
-              <option value="percent">% of net</option>
-              <option value="litres">L</option>
-            </select>
-          }
-        >
-          {num(p.bracing.value, (v) => set('bracing', { ...p.bracing, value: v }), 0.1)}
-        </Row>
-      </div>
+        </div>
+      )}
 
       <details className="collapsible">
         <summary>Material</summary>
@@ -220,6 +203,20 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
               />
             </Row>
           )}
+          <Row
+            label="Bracing allowance"
+            unit={
+              <select
+                value={p.bracing.mode}
+                onChange={(e) => set('bracing', { mode: e.target.value as 'percent' | 'litres', value: p.bracing.value })}
+              >
+                <option value="percent">% of net</option>
+                <option value="litres">L</option>
+              </select>
+            }
+          >
+            {num(p.bracing.value, (v) => set('bracing', { ...p.bracing, value: v }), 0.1)}
+          </Row>
         </div>
         <Diagram>
           <PanelsDiagram {...hot} />
@@ -353,6 +350,14 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
       <details className="collapsible">
         <summary>Baffle layout</summary>
         <div className="form3">
+          <Row label="Symmetric">
+            <input
+              type="checkbox"
+              checked={p.symmetric}
+              title="Every element on the vertical centre line, or in a mirrored left/right pair"
+              onChange={(e) => set('symmetric', e.target.checked)}
+            />
+          </Row>
           <Row label="Driver position" dim="layout.align" hot={hot}>
             <select
               value={L.align}
