@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from '../core/types';
 import { pickFor, type ExactResult, type FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
@@ -15,7 +15,7 @@ interface Props {
   exact: ExactResult | null;
   /** The two external dimensions it was solved from. */
   given: Partial<Dims>;
-  /** The vent picked for it: a picked size that doesn't fit is said so. */
+  /** The vent picked for it: a picked size that doesn't fit stays marked (the slider's handle, the pipe's button). */
   pick?: VentPick;
   /** Snap Ø (next to the Vent size control) is a project setting. */
   onProjectChange: (p: Project) => void;
@@ -101,19 +101,20 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
     if (isDim) control = <StopSlider stops={s.stops!} value={f.value} title={`${f.name}: designs that fit`} onChange={(v) => onBox(f.key as DimKey, v)} />;
     else if (isTweeter)
       control = (
-        <input
-          type="range"
+        <Slider
           min={s.lo}
           max={s.hi}
           step={s.step}
-          value={Math.min(s.hi, Math.max(s.lo, f.value ?? s.lo))}
+          value={f.value ?? s.lo}
           title="Driver position auto: move all drivers up or down between the margins"
-          onChange={(e) => onTweeter(f.key as 'twHeight' | 'twTop', Number(e.target.value))}
+          onChange={(v) => onTweeter(f.key as 'twHeight' | 'twTop', v)}
         />
       );
-    else if (vent) control = <SizeSlider f={f} vent={vent} onVentPick={onVentPick} />;
+    else if (vent) control = <SizeSlider f={f} vent={vent} pick={pick} onVentPick={onVentPick} />;
   } else if (s.kind === 'choice' && vent) {
     const set = (x: string) => x !== s.current && onVentPick(withPart(pickOf(vent), s.part, x));
+    // Snap Ø: the pipe picked last, when it doesn't fit this box (the nearest that fits is on).
+    const picked = s.part === 'size' && pick?.lead === 'size' && pick.pipeOd !== undefined ? String(pick.pipeOd) : undefined;
     control =
       s.options.length > 4 && s.part !== 'size' ? (
         <select value={s.current} onChange={(e) => set(e.target.value)}>
@@ -129,7 +130,7 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
           {s.options.map((o) => (
             <button
               key={o.value}
-              className={o.value === s.current ? 'on' : ''}
+              className={o.value === s.current ? 'on' : o.value === picked ? 'picked' : ''}
               disabled={!o.fits}
               title={[o.hint, o.fits ? '' : 'doesn’t fit this box'].filter(Boolean).join(' · ') || undefined}
               onClick={() => set(o.value)}
@@ -153,18 +154,8 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
       <span className="fctl">{control}</span>
       <span className="numcell">{value}</span>
       {f.key === 'ventSize' && vent && <SizeDetail vent={vent} project={project} />}
-      {f.key === 'ventSize' && vent && missed(pick, vent) && <p className="softwarn detail">{missed(pick, vent)} doesn’t fit this box: {pick?.pipeOd !== undefined ? 'nearest' : 'largest'} that fits</p>}
     </>
   );
-}
-
-/** The size picked last (slider), when the selected vent isn't it (it didn't fit), e.g. `93.4 cm²` or `Ø125 pipe`; else ''. */
-function missed(pick: VentPick | undefined, v: VentPlacement): string {
-  if (pick?.lead !== 'size') return '';
-  if (pick?.pipeOd !== undefined) return v.pipe?.od === pick.pipeOd ? '' : `Ø${pick.pipeOd} pipe`;
-  // An area picked before Snap Ø was turned on goes to the nearest pipe: not a miss.
-  if (pick?.areaCm2 !== undefined && !v.pipe && Math.abs(v.areaCm2 - pick.areaCm2) > 0.05) return `${r1(pick.areaCm2)} cm²`;
-  return '';
 }
 
 /**
@@ -197,36 +188,69 @@ function SnapToggle({ project: p, onProjectChange }: { project: Project; onProje
   );
 }
 
-/** A slider that only takes the given values (evenly spaced on the track). */
-function StopSlider({ stops, value, title, onChange }: { stops: number[]; value?: number; title: string; onChange: (v: number) => void }) {
-  const at = value === undefined ? 0 : stops.reduce((b, x, i) => (Math.abs(x - value) < Math.abs(stops[b] - value) ? i : b), 0);
+/**
+ * A range slider with two positions: where it was set (the grey handle and fill) and where the design reached (blue
+ * fill ending in a blue dot, drawn over the handle), e.g. a vent size or a box size that doesn't fit stops short of the handle. `set`: where it was set, when
+ * the caller keeps it (a picked vent size); else the slider remembers its own last move until the value changes by
+ * something else, and then follows the value.
+ */
+function Slider({ min, max, step, value, set, title, onChange }: { min: number; max: number; step: number; value: number; set?: number; title: string; onChange: (v: number) => void }) {
+  const [moved, setMoved] = useState<number | undefined>(undefined);
+  const ours = useRef(false);
+  // A value change in the same render as our own move is the design reaching for it; any other is from elsewhere.
+  useEffect(() => {
+    if (!ours.current) setMoved(undefined);
+  }, [value]);
+  useEffect(() => {
+    ours.current = false;
+  });
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const frac = (v: number) => (max > min ? (clamp(v) - min) / (max - min) : 0);
+  const at = clamp(set ?? moved ?? value);
   return (
-    <input
-      type="range"
-      min={0}
-      max={stops.length - 1}
-      step={1}
-      value={at}
-      title={title}
-      onChange={(e) => onChange(stops[Number(e.target.value)])}
-    />
+    <span className="twostate" style={{ '--set': frac(at), '--reached': frac(value) } as CSSProperties}>
+      <span className="track" />
+      <span className="setfill" />
+      <span className="reached" />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={at}
+        title={title}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          ours.current = true;
+          setMoved(v);
+          onChange(v);
+        }}
+      />
+      <span className="reachdot" />
+    </span>
   );
 }
 
-/** Vent size on the tuning curve, continuous (Snap Ø: a chooser, see `freedoms`). */
-function SizeSlider({ f, vent, onVentPick }: { f: Freedom; vent: VentPlacement; onVentPick: (pick: VentPick) => void }) {
+/** A slider that only takes the given values (evenly spaced on the track). */
+function StopSlider({ stops, value, title, onChange }: { stops: number[]; value?: number; title: string; onChange: (v: number) => void }) {
+  const at = value === undefined ? 0 : stops.reduce((b, x, i) => (Math.abs(x - value) < Math.abs(stops[b] - value) ? i : b), 0);
+  return <Slider min={0} max={stops.length - 1} step={1} value={at} title={title} onChange={(i) => onChange(stops[i])} />;
+}
+
+/** Vent size on the tuning curve, continuous (Snap Ø: a chooser, see `freedoms`). Set: the size picked, if any. */
+function SizeSlider({ f, vent, pick, onVentPick }: { f: Freedom; vent: VentPlacement; pick?: VentPick; onVentPick: (pick: VentPick) => void }) {
   const s = f.status;
   if (s.kind !== 'free') return null;
   const { pipeOd: _p, areaCm2: _a, ...rest } = pickOf(vent);
   return (
-    <input
-      type="range"
+    <Slider
       min={s.lo}
       max={s.hi}
       step={s.step}
-      value={Math.min(s.hi, Math.max(s.lo, vent.areaCm2))}
+      value={vent.areaCm2}
+      set={pick?.lead === 'size' ? pick.areaCm2 : undefined}
       title="Any size on the tuning curve (same Fb), from the max air velocity to the ideal one (Rules): larger is slower, longer and resonates lower"
-      onChange={(e) => onVentPick({ ...rest, areaCm2: Number(e.target.value), lead: 'size' })}
+      onChange={(v) => onVentPick({ ...rest, areaCm2: v, lead: 'size' })}
     />
   );
 }

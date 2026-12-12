@@ -148,14 +148,20 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - A slider or chooser in Free parameters **picks a design**; it never changes the project.
   Moving it re-selects at once (dragging applies immediately). Settings and constraints stay
   in their cards.
-- `input[type=range]` fills its cell, `--accent` thumb; the value sits right-aligned in the
-  next column with its unit. A slider over values that aren't evenly spaced (grid sizes, pipes)
-  steps through those values only.
+- A slider fills its cell; the value sits right-aligned in the next column with its unit.
+  Free-parameter sliders (`span.twostate`) show two positions on a card-coloured track: a dark
+  grey handle and fill where it was **set**, and a blue fill ending in a blue dot (drawn over the
+  handle) where the design **reached**. The dot stops short of the handle when the set value
+  doesn't fit. The set position is the picked vent size, else the slider's own last move, until
+  something else changes the value.
+  A slider over values that aren't evenly spaced (grid sizes, pipes) steps through those values only.
 - Discrete options: a segmented chooser (`span.seg` of buttons, the current one `.on`);
   options that don't fit are disabled with `Doesn’t fit this box` as tooltip. More than four
   options: a select with the misfits disabled and marked `(doesn’t fit)`.
-- When a picked value can't be kept, say so on a `p.softwarn` line under it
-  (`93.4 cm² doesn’t fit this box: largest that fits`; a pipe: `nearest that fits`), not in the red diagnosis.
+- When a picked value can't be kept, the control shows it, with no warning line: a slider's
+  handle stays where it was set, short of the blue dot (largest that fits); a picked pipe that
+  doesn't fit keeps an accent outline on its dimmed button (`.seg button.picked`), the nearest
+  that fits being `.on`. Not in the red diagnosis.
 
 ### Tables
 - Headers right-aligned over numeric columns; columns line up with fixed widths where

@@ -286,9 +286,26 @@ input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-i
 .freedoms .withsnap > :first-child { flex: 1; min-width: 0; }
 .freedoms .snap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
 .freedoms input[type='range'] { width: 100%; margin: 0; accent-color: var(--accent); }
+/* Two-state slider: card-coloured track; dark grey fill and handle where it was set, blue fill ending in a blue dot
+   (over the handle) where the design reached. The input on top only draws the handle; positions are at the handle
+   centre, 7px in from each end. */
+.twostate { --set-fill: #555; position: relative; display: block; height: 14px; }
+.twostate > span { position: absolute; top: 4px; left: 0; height: 6px; border-radius: 3px; pointer-events: none; }
+.twostate > .track { right: 0; border: 1px solid var(--field-line); background: var(--surface); }
+.twostate > .setfill { width: calc(7px + (100% - 14px) * var(--set)); background: var(--set-fill); }
+.twostate > .reached { width: calc(7px + (100% - 14px) * var(--reached)); background: var(--accent); }
+.twostate > .reachdot { top: 3px; left: calc(3px + (100% - 14px) * var(--reached)); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.freedoms .twostate input[type='range'] { position: relative; display: block; -webkit-appearance: none; appearance: none; height: 14px; background: none; }
+.twostate input::-webkit-slider-runnable-track { height: 14px; background: none; }
+.twostate input::-moz-range-track { height: 14px; background: none; }
+.twostate input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--set-fill); }
+.twostate input::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--set-fill); }
+.twostate input::-moz-range-progress { background: none; }
 /* Segmented chooser: one button per option, the current one filled */
 .seg { display: inline-flex; }
 .seg button { border-radius: 0; padding: 1px 8px; margin-left: -1px; }
+/* Picked but doesn't fit this box (disabled): outlined in the accent, so the jump to the one that fits is visible */
+.seg button.picked { border-color: var(--accent); opacity: 0.65; position: relative; }
 .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
 .seg button:last-child { border-radius: 0 4px 4px 0; }
 .seg button.on { background: #13243a; border-color: var(--accent); color: var(--ink); position: relative; }
