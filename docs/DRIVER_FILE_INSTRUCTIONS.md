@@ -2,7 +2,8 @@
 
 This document tells an AI (or a person) how to read a loudspeaker driver's datasheet and write a
 **driver file**, a small JSON file that Enclosure Generator imports in **Drivers → Import from datasheet**.
-It is complete on its own: give it to the AI together with the datasheet (PDF or image).
+Section 8 adds a matching **VituixCAD driver file** (.vxd) with the T/S parameters, for VituixCAD's Enclosure
+tool. It is complete on its own: give it to the AI together with the datasheet (PDF or image).
 
 **For the user:** press *Copy AI instructions* in the app, paste them into a chat with an AI that can read
 PDFs or images, attach the datasheet(s), and ask for a driver file. Open the file it writes (*Open driver
@@ -28,6 +29,7 @@ enclosure has to make room for, following sections 2–5 **exactly**, and write 
 7. Write the file (section 2). If you can create files, offer it as
    `<manufacturer>-<model>.driver.json`; otherwise reply with the JSON in one code block.
    After the file, list in plain words every assumption you made (also put them in `notes`).
+8. Also write the VituixCAD driver file with the T/S parameters (section 8).
 
 Do not add fields that are not listed in section 3: the app rejects unknown fields.
 
@@ -273,3 +275,88 @@ with `4,50` flange → 30.3. Cutout 72 → 73. `Cabinet Displacement Volume 0.13
 **Dayton Audio AMT3-4** (AMT tweeter). Faceplate `95 mm x 130 mm`, cutout `113 mm x 68 mm`, `Overall
 Depth` 26.5 with a 5 mm faceplate → 21.5. Entered as round with the longer sides (4.7); displacement from the
 body box 68 × 113 × 21.5 → 0.17 L.
+
+## 8. VituixCAD driver file (.vxd)
+
+Also write the driver's Thiele/Small parameters as a **VituixCAD driver file**, so the same driver can be added to
+VituixCAD's Enclosure tool (its acoustic simulation) under the same name. One file may hold several drivers.
+If you can create files, offer it as `<manufacturer>-<model>.vxd`; otherwise reply with the XML in a second code block.
+
+**For the user:** in VituixCAD's Enclosure tool (local database only), any of these works:
+- *Add new driver* → *Paste T/S parameters* with the XML copied as text (no file needed), check the values, OK.
+- *Add new driver* → *Import* (or drag the .vxd onto the window), check the values, OK.
+- Right-click the driver list → *Update database* → the .vxd as a local file, with *Add new drivers* checked
+  (*Update existing drivers* to replace a driver that is already there).
+
+The *Add new driver* window may not keep `Type` and `Size` (a test gave `W` and `9.2` for a 10" subwoofer): check
+them before OK. *Update database* keeps every value. Adding a driver that is already there makes a duplicate row: use
+*Update database* with *Update existing drivers* for those.
+
+### 8.1 Format
+
+This is how VituixCAD itself writes a driver (*Copy as xml* in the driver list):
+
+```xml
+<!--VituixCAD DRIVER DATA-->
+<!--Version 2--><DRIVERS>
+<DRIVER><Manufacturer>Dayton Audio</Manufacturer><Model>RS225-8</Model><Type>W</Type><Status>Active</Status><Size>8</Size><Re>6.5</Re><fs>28.3</fs><Qms>1.46</Qms><Qes>0.51</Qes><Qts>0.38</Qts><Rms>4.357</Rms><Mms>35.8</Mms><Cms>0.884</Cms><Vas>56.8</Vas><Sd>214</Sd><BL>9.05</BL><Pmax>80</Pmax><Xmax>7</Xmax><Le>0.86</Le><Revision /><Updated>2017-06-09/Damian Demendecki</Updated></DRIVER>
+</DRIVERS>
+```
+
+- Keep the two comment lines and the element names and order exactly as shown; one `<DRIVER>` per driver.
+- Numbers: plain, decimal point (not comma), no units, no thousands separators.
+- Write `&` as `&amp;` (`B&amp;C Speakers`), or the file is not valid XML.
+- Leave out an element whose value you don't have; an empty text value is written `<Revision />`.
+- Don't add `USPL`, `BL²/Re`, `n0`, `SPL`, `EBP` or `Vd`: VituixCAD calculates them. Leave out `Z1k`, `Z10k`, `Leb`,
+  `Ke`, `Rss` and `Beta` too: they come from impedance measurements, not datasheets.
+
+### 8.2 Elements
+
+| Element | Unit | Meaning |
+|---|---|---|
+| `Manufacturer`, `Model` | | Same as in the driver file (section 3), so the driver has one name in both programs. |
+| `Type` | | `S` subwoofer, `W` woofer, `WM` mid-woofer, `M` midrange, `MT` mid-tweeter, `T` tweeter, `F` full range, `C` coaxial, `PR` passive radiator. |
+| `Status` | | `Active`, `Discontinued`, `Preliminary` or `Vintage`. Use `Active` unless the datasheet or seller says otherwise. |
+| `Size` | in | Nominal size as marketed: `4`, `5.25`, `6.5`, `8`, `10`, `12`, `15`, `18`; tweeters `1`. |
+| `Re` | Ω | DC resistance. |
+| `fs` | Hz | Resonance frequency. |
+| `Qms`, `Qes`, `Qts` | | Q factors. |
+| `Rms` | Ns/m (= kg/s) | Mechanical resistance. |
+| `Mms` | g | Moving mass **including** air load (the datasheet's Mms). |
+| `Cms` | mm/N | Compliance. Datasheets in m/N or µm/N: convert. |
+| `Vas` | L | Equivalent volume. `ft³ × 28.32`. |
+| `Sd` | cm² | Effective piston area. `m² × 10 000`. |
+| `BL` | Tm (= N/A) | Force factor. |
+| `Pmax` | W | Rated (RMS / nominal / IEC long-term) power handling. Not program, music or peak power. |
+| `Xmax` | mm | Linear excursion, one way (`±4 mm` → `4`). |
+| `Le` | mH | Voice coil inductance (at 1 kHz when several are given). |
+| `Revision` | | Datasheet revision or date, as printed, e.g. `REV.2 (28.01.2019)`. |
+| `Updated` | | `yyyy-mm-dd/` and who converted it: `<today>/<your name> datasheet import`, e.g. `2026-12-12/Claude datasheet import`. |
+
+### 8.3 Values the datasheet leaves out
+
+Use the datasheet's own values even when they don't agree exactly with each other. Calculate only what is
+missing, with Mms in kg, Cms in m/N, Sd in m², and write in your answer which values you calculated:
+
+- `Qts = Qms·Qes / (Qms + Qes)`
+- `Rms = 2π·fs·Mms / Qms`
+- `Cms = 1 / ((2π·fs)²·Mms)` (× 1000 for mm/N)
+- `Vas = 1.40·10⁵ · Sd² · Cms` (m³; × 1000 for litres)
+- `BL = √(2π·fs·Mms·Re / Qes)`
+
+Example: Dayton RS225-8, fs 28.3 Hz, Mms 0.0358 kg, Qms 1.46 → Rms = 2π·28.3·0.0358 / 1.46 = 4.36 Ns/m.
+
+### 8.4 Dual voice coil drivers
+
+Give the parameters for the wiring the datasheet measured them with, and say which in your answer (Dayton:
+*"All specifications measured with voice coils wired in series"*, so `Re` is the two coils in series).
+Don't recalculate them for another wiring: VituixCAD's driver window has a series/parallel setting.
+
+### 8.5 Checks
+
+- [ ] `Manufacturer` and `Model` are the same as in the driver file; `&` is written `&amp;`.
+- [ ] `Mms` in g, `Cms` in mm/N, `Sd` in cm², `Vas` in L, `Le` in mH, `Xmax` one way in mm.
+- [ ] `Qts` ≈ `Qms·Qes / (Qms + Qes)` (within a few %); otherwise recheck which value is which.
+- [ ] `Vas` ≈ `1.40·10⁵ · Sd² · Cms` (within about 10 %); a factor of 10 or 1000 off means a unit is wrong.
+- [ ] `Pmax` is the rated power, not program or peak power.
+- [ ] `Updated` is `yyyy-mm-dd/` and a name.

@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Seas",
+      "model": "27TAFC/G",
+      "shape": "cylinder",
+      "flangeDia": 103.8,
+      "cutoutDia": 86,
+      "mountDepth": 35.5,
+      "basketDia": 73.0,
+      "displacementL": null,
+      "source": "Seas Prestige 27TAFC/G (H0883) datasheet, Jul 2007-1",
+      "notes": "(Claude, Opus 5.5) Ø92 is the bolt circle. Depth 39.0 from the flange front minus 3.5 flange = 35.5. Body Ø73, but the terminals behind the flange span 85 × 19 mm, so the cutout is 85 rounded up + 1 mm to let them through."
+    }
+  ]
+}

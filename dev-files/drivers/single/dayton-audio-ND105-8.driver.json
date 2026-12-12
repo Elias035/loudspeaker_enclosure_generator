@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "ND105-8",
+      "shape": "cone",
+      "flangeDia": 120,
+      "cutoutDia": 93,
+      "mountDepth": 57,
+      "basketDia": 93,
+      "magnetDia": 42.2,
+      "magnetDepth": 27.6,
+      "displacementL": null,
+      "source": "Dayton Audio ND105-8 spec sheet (290-214)",
+      "notes": "(Claude, Opus 5.5) Flange is round Ø105 with four ears: entered as 120 across the ears; 108.5 is the bolt circle. Cutout not on the sheet: 93 (3.66 in) from Parts Express' listing, same as the basket. Depth 67 starts at the surround, so 57 (from the flange) is used; it may include the flange thickness, which is not given."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RSS265HF-4",
+      "shape": "cone",
+      "flangeDia": 266,
+      "cutoutDia": 236,
+      "mountDepth": 127,
+      "basketDia": 235,
+      "magnetDia": 156,
+      "magnetDepth": 50,
+      "displacementL": null,
+      "source": "Dayton Audio RSS265HF-4 specifications (295-460)",
+      "notes": "(Claude, Opus 5.5) 248 is the bolt circle (261 is the gasket ring). Depth 136.5 from the flange front minus 9.5 flange = 127. Cutout not given: basket Ø 235 + 1 mm. Magnet depth scaled from the side drawing. Vd 438.3 cm³ is cone displacement, not used."
+    }
+  ]
+}

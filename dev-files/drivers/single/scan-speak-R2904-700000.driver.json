@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Scan-Speak",
+      "model": "R2904/700000",
+      "shape": "cylinder",
+      "flangeDia": 104.2,
+      "cutoutDia": 75,
+      "mountDepth": 34.9,
+      "basketDia": 70,
+      "displacementL": null,
+      "source": "Scan-Speak R2904/700000 datasheet, updated February 22, 2011",
+      "notes": "(Claude, Opus 5.5) Cutout Ø75 from the drawing's hole cutout, which also has two R5 notches (to radius ~42) for the terminals: entered as round 75. Pitch diam. Ø92 ignored. Depth 40.9 from the flange front minus 6 flange = 34.9. No cabinet displacement volume on this sheet."
+    }
+  ]
+}

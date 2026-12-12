@@ -1,0 +1,32 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS150-8",
+      "shape": "cone",
+      "flangeDia": 150,
+      "cutoutDia": 123,
+      "mountDepth": 69.5,
+      "basketDia": 121.5,
+      "magnetDia": 100,
+      "magnetDepth": 25,
+      "displacementL": null,
+      "source": "Dayton Audio RS150-8 specifications (295-354)",
+      "notes": "(Claude, Opus 5.5) Ø138 is the bolt circle. Depth 73.5 from the flange front minus 4 flange = 69.5. Cutout not given: basket Ø 121.5 rounded up + 1 mm. Magnet depth scaled from the side drawing. Vd 34 cm³ is cone displacement, not used."
+    },
+    {
+      "manufacturer": "SB Acoustics",
+      "model": "SB26STCN-C000-4",
+      "shape": "cylinder",
+      "flangeDia": 72,
+      "cutoutDia": 48,
+      "mountDepth": 29.63,
+      "basketDia": 46.15,
+      "displacementL": null,
+      "source": "SB Acoustics SB26STCN-C000-4 datasheet (Tweeter p. 6)",
+      "notes": "(Claude, Opus 5.5) Cutout not given: body Ø 46.15 rounded up + 1 mm. Ø63.0 is the bolt circle. Depth 29.63 seems to start at the dome front, not the flange; the 3.0 flange thickness and dome protrusion were not subtracted, so the depth is the larger value."
+    }
+  ]
+}

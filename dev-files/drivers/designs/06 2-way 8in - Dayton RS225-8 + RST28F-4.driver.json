@@ -1,0 +1,30 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS225-8",
+      "shape": "cone",
+      "flangeDia": 223,
+      "cutoutDia": 184,
+      "mountDepth": 84,
+      "basketDia": 184,
+      "magnetDia": 120,
+      "source": "RS225-8 specification sheet (295-356)",
+      "notes": "(Claude) Overall depth 89 minus 5 mm flange gives mountDepth 84. Magnet diameter read from the drawing's 120 mm dimension. Magnet depth not given on the sheet, so left to the default. Vd 149.7 cm³ is cone displacement, not used."
+    },
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RST28F-4",
+      "shape": "cone",
+      "flangeDia": 104.5,
+      "cutoutDia": 90,
+      "mountDepth": 42,
+      "basketDia": 88,
+      "magnetDia": 72,
+      "source": "RST28F-4 specification sheet (275-141)",
+      "notes": "(Claude) Overall height 57 includes the dome above the 4 mm flange, so mountDepth is the 42 mm body depth. Cutout Ø90 and flange Ø104.5 read from the front drawing; basket Ø88 and magnet Ø72 from the side drawing. Magnet depth not given, so left to the default. Sd 6.6 cm² is the diaphragm area, not used."
+    }
+  ]
+}

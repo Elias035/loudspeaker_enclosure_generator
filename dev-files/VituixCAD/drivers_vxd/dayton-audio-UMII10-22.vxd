@@ -1,0 +1,4 @@
+<!--VituixCAD DRIVER DATA-->
+<!--Version 2--><DRIVERS>
+<DRIVER><Manufacturer>Dayton Audio</Manufacturer><Model>UMII10-22</Model><Type>S</Type><Status>Active</Status><Size>10</Size><Re>4</Re><fs>39</fs><Qms>2.67</Qms><Qes>0.73</Qes><Qts>0.57</Qts><Rms>12.3</Rms><Mms>134</Mms><Cms>0.126</Cms><Vas>21.2</Vas><Sd>345</Sd><BL>13.4</BL><Pmax>600</Pmax><Xmax>20</Xmax><Le>0.74</Le><Revision /><Updated>2026-12-12/Claude datasheet import</Updated></DRIVER>
+</DRIVERS>

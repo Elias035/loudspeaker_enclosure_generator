@@ -20,3 +20,5 @@ This will have rounding error, but here are some area<>diameter pairs so you can
 64.0 -> 9.0
 81.0 -> 10.2
 100 -> 11.3
+
+Volume on the Info page: it shows the EFFECTIVE volume, not the entered one. VituixCAD scales Vb up for box absorption, more as Qa goes down (entered 8.0 l at Qa 25 shows Vb=8.4 l; a high Qa shows 8.0 l). That is also why Qa shifts Fb with the same vent and Ql does not. txtBoxRVb in the .vxe is the entered (net) volume.

@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "SB Acoustics",
+      "model": "SB26STCN-C000-4",
+      "shape": "cylinder",
+      "flangeDia": 72.0,
+      "cutoutDia": 48,
+      "mountDepth": 29.63,
+      "basketDia": 46.15,
+      "displacementL": null,
+      "source": "SB Acoustics SB26STCN-C000-4 datasheet (Tweeter p. 6)",
+      "notes": "(Claude, Opus 5.5) Cutout not given: body Ø 46.15 rounded up + 1 mm. Ø63.0 is the bolt circle. Depth 29.63 seems to start at the dome front, not the flange; the 3.0 flange thickness and dome protrusion were not subtracted, so the depth is the larger value."
+    }
+  ]
+}

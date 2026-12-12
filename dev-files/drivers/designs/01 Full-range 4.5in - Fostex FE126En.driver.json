@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Fostex",
+      "model": "FE126En",
+      "shape": "cone",
+      "flangeDia": 117,
+      "cutoutDia": 104,
+      "mountDepth": 58.4,
+      "basketDia": 102.2,
+      "magnetDia": 100,
+      "magnetDepth": 26.4,
+      "displacementL": null,
+      "source": "Fostex FE126En datasheet (Printed in China 499986)",
+      "notes": "(Claude, Opus 5.5) Square faceplate 117 across the flats, entered as round 117 (Overall Diameter); φ126 taken as the bolt circle of the 4-φ5 holes. Depth 61 from the flange front minus 2.6 flange = 58.4. Magnet depth = 58.4 - 32 (flange rear to basket end), assuming the 32 starts at the flange's rear face."
+    }
+  ]
+}

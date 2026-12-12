@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "SB Acoustics",
+      "model": "SB21RDC-C000-4",
+      "shape": "cylinder",
+      "flangeDia": 92.0,
+      "cutoutDia": 64,
+      "mountDepth": 27.3,
+      "basketDia": 62.5,
+      "displacementL": null,
+      "source": "SB Acoustics SB21RDC-C000-4 datasheet, REV.0 (04.04.2016)",
+      "notes": "(Claude, Opus 5.5) Cutout not given: body Ø 62.5 rounded up + 1 mm. Ø80.0 is the bolt circle. Depth 30.6 from the flange front minus 3.3 flange = 27.3 (the drawing's 26.5 starts slightly behind the flange, so 27.3 is used)."
+    }
+  ]
+}

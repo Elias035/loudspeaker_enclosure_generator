@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Scan-Speak",
+      "model": "18W/8531G00",
+      "shape": "cone",
+      "flangeDia": 182.2,
+      "cutoutDia": 157,
+      "mountDepth": 77.4,
+      "basketDia": 156,
+      "magnetDia": 110,
+      "magnetDepth": 33,
+      "displacementL": 0.47,
+      "source": "18W/8531G00 datasheet, updated January 7, 2021",
+      "notes": "(Claude) Cutout not given: basket Ø 156 + 1 mm. Magnet depth scaled from the side drawing."
+    }
+  ]
+}

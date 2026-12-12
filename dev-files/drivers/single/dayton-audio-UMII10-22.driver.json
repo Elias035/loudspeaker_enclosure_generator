@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "UMII10-22",
+      "shape": "cone",
+      "flangeDia": 266.0,
+      "cutoutDia": 238,
+      "mountDepth": 155,
+      "basketDia": 236.7,
+      "magnetDia": 180.0,
+      "magnetDepth": 62,
+      "displacementL": null,
+      "source": "Dayton Audio UMII10-22 spec sheet (295-710)",
+      "notes": "(Claude, Opus 5.5) Ø252 is the bolt circle. 184 starts at the surround and 164 at the flange front; 164 minus 9.0 flange = 155. Cutout not given: basket Ø 236.7 rounded up + 1 mm. The motor is 40.0 long plus a narrower rear vent bump; magnet depth 62 (scaled) counts the bump as Ø180 so the volume errs large."
+    }
+  ]
+}

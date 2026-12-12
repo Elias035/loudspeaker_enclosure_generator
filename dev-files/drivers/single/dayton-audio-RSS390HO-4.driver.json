@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RSS390HO-4",
+      "shape": "cone",
+      "flangeDia": 388.4,
+      "cutoutDia": 357,
+      "mountDepth": 167.5,
+      "basketDia": 355.8,
+      "magnetDia": 190,
+      "magnetDepth": 50,
+      "displacementL": null,
+      "source": "Dayton Audio RSS390HO-4 specifications (295-469)",
+      "notes": "(Claude, Opus 5.5) 368 is the bolt circle. Depth 178 from the flange front minus 10.5 flange = 167.5. Cutout not given: basket Ø 355.8 rounded up + 1 mm. Magnet depth scaled from the side drawing. Vd 995.5 cm³ is cone displacement, not used."
+    }
+  ]
+}

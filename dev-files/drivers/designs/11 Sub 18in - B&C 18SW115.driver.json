@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "B&C Speakers",
+      "model": "18SW115",
+      "shape": "cone",
+      "flangeDia": 460,
+      "cutoutDia": 425,
+      "mountDepth": 226,
+      "basketDia": 422,
+      "magnetDia": 171,
+      "magnetDepth": 79,
+      "displacementL": 10.5,
+      "source": "B&C Speakers 18SW115 8 Ω datasheet",
+      "notes": "(Claude, Opus 5.5) 8 Ω version. Bolt circle 443 ignored. Depth 242 minus flange and gasket 16 = 226 (drawing agrees). Air Volume Occupied by Driver 10.5 dm³ used as displacement. Motor Ø and depth not dimensioned: scaled from the side drawing."
+    }
+  ]
+}

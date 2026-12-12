@@ -9,6 +9,10 @@ import type { Driver, Project } from './types';
  * VituixCAD's vent tuning (fits every sample exactly, at a fixed Qa):
  *   Fb ∝ √( N·S₁ / (Vb·(L + k·D₁)) )
  * with S₁ and D₁ the area and Ø of ONE vent and k the end correction in units of that Ø.
+ *
+ * txtBoxRVb is the net volume as entered. VituixCAD simulates with an effective volume, scaled up for box absorption
+ * (more as Qa goes down), and its Info page shows that one: 8.0 l entered at Qa 25 shows Vb=8.4 l; a high Qa shows
+ * 8.0 l. That is why Qa shifts Fb with the same vent, while Ql doesn't.
  */
 
 /** What an enclosure file holds that this app can use, in VituixCAD's units. */

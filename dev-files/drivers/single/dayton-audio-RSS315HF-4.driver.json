@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RSS315HF-4",
+      "shape": "cone",
+      "flangeDia": 314,
+      "cutoutDia": 283,
+      "mountDepth": 136.4,
+      "basketDia": 282,
+      "magnetDia": 190,
+      "magnetDepth": 50,
+      "displacementL": null,
+      "source": "Dayton Audio RSS315HF-4 specifications (295-464)",
+      "notes": "(Claude, Opus 5.5) 295 is the bolt circle. Depth 146 from the flange front minus 9.6 flange = 136.4. Cutout not given: basket Ø 282 + 1 mm. Magnet depth scaled from the side drawing. Vd 736 cm³ is cone displacement, not used."
+    }
+  ]
+}

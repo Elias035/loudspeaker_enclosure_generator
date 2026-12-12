@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Purifi Audio",
+      "model": "PTT6.5W08-NFA-01",
+      "shape": "cone",
+      "flangeDia": 176,
+      "cutoutDia": 145,
+      "mountDepth": 85.2,
+      "basketDia": 145,
+      "magnetDia": 100,
+      "magnetDepth": 36.5,
+      "displacementL": null,
+      "source": "Purifi PTT6.5W08-NFA-01 data sheet (0.91), December 2020",
+      "notes": "(Claude, Opus 5.5) The table's 'Basket diameter' 176 is the flange Ø (drawing); the part behind the flange is Ø145, the same as the cutout. 166 is the mounting hole pattern. Build-in depth 85.2 (drawing 85.15 from the flange's rear face incl. the 1 mm gasket). Magnet depth 36.5 dimensioned."
+    }
+  ]
+}

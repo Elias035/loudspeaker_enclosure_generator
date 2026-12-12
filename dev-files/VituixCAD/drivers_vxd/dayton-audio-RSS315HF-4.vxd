@@ -1,0 +1,4 @@
+<!--VituixCAD DRIVER DATA-->
+<!--Version 2--><DRIVERS>
+<DRIVER><Manufacturer>Dayton Audio</Manufacturer><Model>RSS315HF-4</Model><Type>S</Type><Status>Active</Status><Size>12</Size><Re>3.1</Re><fs>24.2</fs><Qms>2.83</Qms><Qes>0.45</Qes><Qts>0.39</Qts><Rms>10.1</Rms><Mms>188</Mms><Cms>0.23</Cms><Vas>84.1</Vas><Sd>514.7</Sd><BL>13.99</BL><Pmax>400</Pmax><Xmax>14.3</Xmax><Le>0.96</Le><Revision /><Updated>2026-12-12/Claude datasheet import</Updated></DRIVER>
+</DRIVERS>
