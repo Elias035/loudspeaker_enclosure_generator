@@ -1,0 +1,28 @@
+STATISTICS
+f3 232.9 Hz
+f6 190.3 Hz
+f10 151 Hz
+Zmin 15.3 Ohm @ 5 Hz
+Zmax 101.6 Ohm @ 257.7 Hz
+GDmax 1.5 ms  @ 5 Hz
+XmaxC 1.4 mm  @ 5 Hz
+Pmax 2.1 VA  @ 5 Hz
+-------------------------------------------------------------
+DRIVER: Fostex FE126En, 2 pcs in series
+ n0      2.86 %       Reference efficiency
+ SPL     96.7 dB/W    Sensitivity
+ USPL    94.1 dB/2.83 Sensitivity
+ EBP    251.5         Efficiency bandwidth product
+ Dd       9.1 cm      Effective diameter of driver
+ Vd       4.6 cm^3    Maximum linear volume of displacement
+ Cas  1.21E-7 m^5/N   Acoustic equivalent of Cms
+ Mas   3.08E1 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   3.29E3 Ns/m^5  Acoustic equivalent of Rms
+ Rae   4.79E4 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=1.9 l, Ql=15.0
+ Fb     258.2 Hz      System resonance frequency
+ Cab  1.37E-8 m^5/N   Acoustic compliance of air in enclosure
+ Rab   1.79E3 Ns/m^5  Acoustic resistance due to absorption
+ Ral   6.73E5 Ns/m^5  Acoustic resistance due to leakage
+ Qtc     0.88         Total Q factor

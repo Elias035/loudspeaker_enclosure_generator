@@ -1,0 +1,33 @@
+STATISTICS
+f3 43.6 Hz
+f6 37.8 Hz
+f10 33.2 Hz
+Zmin 6.9 Ohm @ 522.9 Hz
+Zmax 74.8 Ohm @ 23.4 Hz
+GDmax 13.9 ms  @ 40.6 Hz
+XmaxC 30.9 mm  @ 5 Hz
+VmaxR 29.7 m/s @ 38.3 Hz
+Pmax 49.8 VA  @ 522.9 Hz
+-------------------------------------------------------------
+DRIVER: Purifi Audio PTT6.5W08-NFA-01, 1 pcs in series
+ n0      0.35 %       Reference efficiency
+ SPL     87.5 dB/W    Sensitivity
+ USPL    88.2 dB/2.83 Sensitivity
+ EBP    110.0         Efficiency bandwidth product
+ Dd      13.0 cm      Effective diameter of driver
+ Vd      78.3 cm^3    Maximum linear volume of displacement
+ Cas  1.55E-7 m^5/N   Acoustic equivalent of Cms
+ Mas    1.1E2 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   5.11E3 Ns/m^5  Acoustic equivalent of Rms
+ Rae   7.58E4 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=15.5 l, Ql=15.0
+ Fb      42.4 Hz      System resonance frequency
+ Cab  1.09E-7 m^5/N   Acoustic compliance of air in enclosure
+ Rab   1.37E3 Ns/m^5  Acoustic resistance due to absorption
+ Ral   5.15E5 Ns/m^5  Acoustic resistance due to leakage
+-------------------------------------------------------------
+VENT REAR 1: Dv=5.3 cm, Lv=19.9 cm
+ Sp      22.0 cm^2    Effective area of port
+ Map   1.29E2 kg/m^4  Acoustic mass of air in port
+ Rap   4.29E2 Ns/m^5  Acoustic resistance of port losses

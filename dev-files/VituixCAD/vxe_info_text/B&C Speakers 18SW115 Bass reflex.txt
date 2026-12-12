@@ -1,0 +1,33 @@
+STATISTICS
+f3 36.7 Hz
+f6 33.2 Hz
+f10 29.5 Hz
+Zmin 5.4 Ohm @ 223 Hz
+Zmax 69.2 Ohm @ 20.9 Hz
+GDmax 17.8 ms  @ 37.8 Hz
+XmaxC 53.7 mm  @ 5 Hz
+VmaxR 35.5 m/s @ 36.2 Hz
+Pmax 1170.4 VA  @ 223 Hz
+-------------------------------------------------------------
+DRIVER: B&C Speakers 18SW115, 1 pcs in series
+ n0      1.86 %       Reference efficiency
+ SPL     94.8 dB/W    Sensitivity
+ USPL    96.6 dB/2.83 Sensitivity
+ EBP    100.0         Efficiency bandwidth product
+ Dd      39.3 cm      Effective diameter of driver
+ Vd    1694.0 cm^3    Maximum linear volume of displacement
+ Cas  1.33E-6 m^5/N   Acoustic equivalent of Cms
+ Mas   1.88E1 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   6.74E2 Ns/m^5  Acoustic equivalent of Rms
+ Rae   1.18E4 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=136.5 l, Ql=15.0
+ Fb      38.4 Hz      System resonance frequency
+ Cab  9.66E-7 m^5/N   Acoustic compliance of air in enclosure
+ Rab   1.72E2 Ns/m^5  Acoustic resistance due to absorption
+ Ral   6.44E4 Ns/m^5  Acoustic resistance due to leakage
+-------------------------------------------------------------
+VENT REAR 1: Dv=18.3 cm, Lv=25.8 cm
+ Sp     263.0 cm^2    Effective area of port
+ Map   1.78E1 kg/m^4  Acoustic mass of air in port
+ Rap   5.36E1 Ns/m^5  Acoustic resistance of port losses
