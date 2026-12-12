@@ -211,9 +211,10 @@ export interface Project {
   /** Every element on the vertical centre line or in a mirrored pair. */
   symmetric: boolean;
   /**
-   * VituixCAD enclosure file (in dependencies/) the acoustic values come from. Linked: the file sets the enclosure
-   * type, net volume and vent area, length and count, which are stored here too, so the project stays complete
-   * on its own. Not linked: standalone; the file is remembered for linking again.
+   * VituixCAD enclosure file the acoustic values come from, chosen with the browser's file picker
+   * (ui/vxeSource.ts). Linked: the file sets the enclosure type, net volume and vent area, length and count, which
+   * are stored here too, so the project stays complete on its own. Not linked: standalone; the file is remembered
+   * for linking again.
    */
   basis: VxeBasis | null;
   /** The user's own values for rules (see rules.ts); a missing one uses its default. */
@@ -221,7 +222,7 @@ export interface Project {
 }
 
 export interface VxeBasis {
-  /** File name in dependencies/. */
+  /** Name of the chosen file, for display. The file itself is reached through the handle vxeSource.ts keeps. */
   file: string;
   linked: boolean;
 }
