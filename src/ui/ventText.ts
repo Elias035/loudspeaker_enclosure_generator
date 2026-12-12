@@ -42,11 +42,11 @@ export const ventPerformance = (pl: VentPlacement): string =>
     .join(', ');
 
 /**
- * The placed vent as VituixCAD takes it (area per vent, length in cm), e.g. `1 vent, 89.1 cm², 23.1 cm`, when it
- * differs from the vent as set (auto size, or another count), else null.
+ * The placed vent as VituixCAD takes it (number of vents, area per vent, length in cm), when it differs from the vent
+ * as set (auto size, or another count), else null.
  */
-export function vituixcadVent(pl: VentPlacement, spec: VentSpec): string | null {
+export function vituixcadVent(pl: VentPlacement, spec: VentSpec): { count: number; areaCm2: number; lengthCm: number } | null {
   const count = pl.centres.length;
   if (Math.abs(pl.areaCm2 - spec.areaCm2) < 0.05 && Math.abs(pl.length - spec.length) < 0.5 && count === refCount(spec)) return null;
-  return `${count} vent${count > 1 ? 's' : ''}, ${(pl.areaCm2 / count).toFixed(1)} cm², ${(pl.length / 10).toFixed(1)} cm`;
+  return { count, areaCm2: pl.areaCm2 / count, lengthCm: pl.length / 10 };
 }

@@ -135,6 +135,11 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 /* Design card: read-only property tables (label | value), fixed columns so values don't shift */
 table.spec { table-layout: fixed; margin-bottom: 8px; }
 table.spec td:first-child { width: 110px; }
+table.spec.wide td:first-child { width: 150px; }
+table.spec td .detail { color: #6e6e6e; }
+details.fold table.spec { margin: 6px 0 2px; font-size: 12px; }
+/* A group of rows that belongs apart (Design card: Equivalents in VituixCAD) */
+table.spec tr.group td { padding-top: 8px; border-top: 1px solid var(--line-soft); }
 table.spec.dims th:nth-child(2), table.spec.dims th:nth-child(3) { width: 96px; }
 
 svg.baffle { display: block; margin: 4px 0; }
@@ -193,7 +198,12 @@ svg.baffle .vent.hidden .bore { fill: none; }
 /* Enclosure card */
 .enclosure-head { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
 .enclosure-head label { display: inline-flex; align-items: center; gap: 4px; }
-.enclosure-head .right { margin-left: auto; }
+.enclosure-head .right { margin-left: auto; min-width: 0; }
+/* A chosen file's button: long names end in … (the full name is the tooltip) */
+button.filebtn { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; }
+button.filebtn .fname { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Divider between unrelated groups of form rows (Baffle layout: the clearances inside the box) */
+.form3 > .formsep { grid-column: 1 / -1; border-top: 1px solid var(--line-soft); margin: 4px 0; }
 .form3 label.hot { color: var(--accent); }
 /* Parenthesised detail of a field name, e.g. "(each)", "(incl. panel)" */
 .form3 label .detail { color: #6e6e6e; }
@@ -201,15 +211,15 @@ svg.schematic text tspan.detail { fill: #6e6e6e; }
 svg.schematic .dimline.hot text tspan.detail { fill: var(--accent); fill-opacity: 0.7; font-weight: 400; }
 
 /* Folded diagram under a section */
-details.diagram { margin-top: 8px; }
-details.diagram > summary {
+details.fold { margin-top: 8px; }
+details.fold > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: baseline; gap: 6px;
   font-size: 12px; color: var(--ink-2);
 }
-details.diagram > summary::-webkit-details-marker { display: none; }
-details.diagram > summary::before { content: '▸'; display: inline-block; width: 10px; transition: transform 0.15s; }
-details.diagram[open] > summary::before { transform: rotate(90deg); }
-details.diagram > summary:hover { color: var(--ink); }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: '▸'; display: inline-block; width: 10px; transition: transform 0.15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > summary:hover { color: var(--ink); }
 
 /* Schematics: fixed drawings, not to scale; dimensions light up with their field */
 svg.schematic { width: 100%; height: auto; max-height: 240px; margin-top: 6px; }
@@ -265,8 +275,8 @@ input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-i
 .freedoms .fixedby { font-size: 12px; color: var(--ink-2); }
 .freedoms .numcell { text-align: right; font-variant-numeric: tabular-nums; }
 .freedoms .detail { grid-column: 2 / -1; margin-top: -3px; font-size: 12px; color: var(--ink-2); }
-/* Vent size hints: size | velocity | f₁ in fixed columns, tabular figures */
-.freedoms .sizehints { display: grid; grid-template-columns: 1fr 130px 76px; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Vent size hints: velocity | f₁ in fixed columns, tabular figures */
+.freedoms .sizehints { display: grid; grid-template-columns: 1fr 76px; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .freedoms .sizehints > :last-child { text-align: right; }
 .freedoms .withsnap { display: flex; align-items: center; gap: 8px; }
 .freedoms .withsnap > :first-child { flex: 1; min-width: 0; }

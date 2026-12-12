@@ -35,7 +35,7 @@ two vents, each carries half the air through half the area, so the velocity is t
 1. **The app's vent model.** With a linked bass reflex .vxe and VituixCAD's driver database
    (`C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`, chosen once under *Vent sizing*),
    the app computes the vent's air velocity over frequency itself (src/core/ventModel.ts). VmaxR then shows the
-   computed peak (read-only), and a note gives the peak, f3 and the counted velocity (below).
+   computed peak (read-only), and *Vent sizing → details* gives the peak, the in-band (counted) velocity (below) and f3.
 2. **VmaxR typed in.** Otherwise, read VituixCAD's info panel, STATISTICS → `VmaxR` (m/s, with the frequency), with the
    input set to the intended maximum (step 3), and enter it as **VmaxR (VituixCAD)**. It is the value for the vent as
    set (the linked file's vent, or the area, length and count entered by hand).
@@ -209,11 +209,14 @@ Design card's side view shows what a design gets. Each box keeps the largest, fe
 free space at its end first); the Free parameters controls pick another.
 
 **Outputs.**
-- Enclosure card: the vent as set, with its velocity (what it suits) and f₁; the auto range (area, length,
-  velocity, f₁); and why auto fell back.
-- Free parameters, under Vent size: `Ø 109 × 244 mm | 17.2 m/s (quiet) | f₁ 529 Hz`.
-- Design card, Vent table: location, section, area, length; when auto picked a different size or count, also
-  *In VituixCAD* `1 vent, 93.4 cm², 24.4 cm (same Fb)`. Enter that in VituixCAD to confirm the response and VmaxR.
+- Enclosure card, *Vent sizing → details*: the vent model's peak, in-band velocity and f3; the auto range (area,
+  length, velocity, f₁). Always visible: why auto fell back. The vent as set is in the file's details (linked) or
+  the fields above it.
+- Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
+  model counts velocity below f3 less.
+- Design card, Vent table: location, section, area, length; when auto picked a different size or count, also a
+  separate group *Equivalents in VituixCAD (same Fb)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
+  VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
 **Worked example** (the built-in example: VituixCAD's default vent and VmaxR 25.1 m/s at 100 W, the default

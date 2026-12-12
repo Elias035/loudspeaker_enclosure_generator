@@ -139,12 +139,7 @@ export function DesignDetail({ project, result, onSave, locked }: Props) {
       </table>
       </details>
 
-      {box && (
-        <>
-          <h3>Baffle</h3>
-          <BafflePreview project={project} box={box} vent={result?.vent} />
-        </>
-      )}
+      {box && <BafflePreview project={project} box={box} vent={result?.vent} />}
     </fieldset>
   );
 }
@@ -166,8 +161,15 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
     ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
     ['Length', `${Math.round(v.length)} mm`],
     ...(against.length ? ([['Against', against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][]) : []),
-    ...(vx ? ([['In VituixCAD', `${vx} (same Fb)`]] as [string, string][]) : []),
   ];
+  // What to enter in VituixCAD for the same Fb, in its own units: a group of its own, not part of what to build.
+  const equivalents: [string, string][] = vx
+    ? [
+        ['Vents', String(vx.count)],
+        ['Area', `${vx.areaCm2.toFixed(1)} cm²`],
+        ['Length', `${vx.lengthCm.toFixed(1)} cm`],
+      ]
+    : [];
   return (
     <>
       <h3>Vent</h3>
@@ -175,6 +177,19 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
         <tbody>
           {rows.map(([k, val]) => (
             <tr key={k}>
+              <td className="muted">{k}</td>
+              <td>{val}</td>
+            </tr>
+          ))}
+          {equivalents.length > 0 && (
+            <tr className="group" title="The vent above as VituixCAD's Enclosure tool takes it (area per vent, length in cm): enter these there to check it. Fb stays the same.">
+              <td colSpan={2} className="muted">
+                Equivalents in VituixCAD <span className="detail">(same Fb)</span>
+              </td>
+            </tr>
+          )}
+          {equivalents.map(([k, val]) => (
+            <tr key={`vx-${k}`}>
               <td className="muted">{k}</td>
               <td>{val}</td>
             </tr>

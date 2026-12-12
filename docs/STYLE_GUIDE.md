@@ -106,8 +106,10 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 - Use them for set-and-forget parameters; keep primary controls always visible.
 - An always-open section inside a card (Vent) uses `h3.section`: same divider line above it
   as a collapsible, so every section in the card is separated the same way.
-- `details.diagram` — small lowercase `▸ diagram` fold at the end of a section, holding a
-  schematic of what that section's fields measure. Folded by default; the user opens it.
+- `details.fold` — small lowercase fold at the end of a section, folded by default; the user opens it.
+  `▸ diagram` holds a schematic of what that section's fields measure (`Diagram`); `▸ details` holds
+  read-only background as a `table.spec` (what a linked file sets, how the vent velocity was found):
+  information that helps checking, not the next decision. Prompts and problems stay visible outside it.
 
 ### Diagrams
 - Fixed schematics, not to scale, so small values stay readable. Each dimension is labelled
@@ -186,13 +188,14 @@ fields whose placeholder shows the estimate.
 **Enclosure** — the enclosure type (Closed / Bass reflex) is a bare dropdown under the title,
 left-aligned, followed on the same line by the `symmetric` checkbox (whole design: every
 element on the centre line or in a mirrored pair). At the right of that line: `Choose .vxe…`
-(once chosen, a `button.quiet` showing `<file> ▾`, to choose another) · `link .vxe` checkbox
+(once chosen, a `button.quiet.filebtn` showing `<file> ▾`, to choose another; a long name ends in `…` and
+the full name leads the tooltip, so the line never pushes `link .vxe` away) · `link .vxe` checkbox
 (disabled before a file is chosen). Choosing a file turns it on. While it is on, the file sets
 type, net volume and vent area, length and number. Their controls are hidden (type dropdown, Net
-volume, Number of vents, Vent length, Inner area), and one line takes their place:
-`from <file>: Bass reflex, 90 L, 1 × 64 cm² vent, 156 mm`, plus a dimmed line with VituixCAD's Fb and
-end correction and, when no driver name contains the file's driver model,
-`· no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
+volume, Number of vents, Vent length, Inner area), and a `▸ details` fold takes their place: a `table.spec` of
+what the file sets, one property per row (Driver · Type · Net volume · Vents · Area (per vent, as in
+VituixCAD) · Length · End correction · Fb · Input). When no driver name contains the file's driver model, a
+visible `p.softwarn`: `no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
 with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
 file again), `Choose .vxe…` (no handle to the file here), `Re-open` (browsers that only read a
 file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
@@ -214,30 +217,34 @@ fold. All values have units.
   picks it like any other shape). Manual vents also have End correction `× Ø` (VituixCAD's
   name; a linked file sets it).
 - **Vent sizing** (bass reflex only, always open, `h3.section`): when linked, first a `div.filerow`
-  line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet`
+  line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet.filebtn`
   `<file> ▾`; a file button is too wide for the value column, so it isn't a form row). Then
   VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
-  field) · Vent size (Fb locked) (as set / auto). Below them, dimmed notes give the vent as set with its
-  velocity (what it suits) and f₁; the vent model's `Vent model: peak 40.8 m/s at 21.5 Hz; counted 33 m/s at
-  24 Hz (below f3 25.9 Hz at 12 dB/oct).`; prompts for the driver database (choose it, `Reconnect`, or
-  `No vent model: <why>. Type VmaxR from VituixCAD.`); the auto range, the Snap Ø pipes, and why auto fell back.
+  field) · Vent size (Fb locked) (as set / auto). Below them, only what needs action, as dimmed notes: prompts
+  for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),
+  a stale or missing VmaxR, and why auto fell back. Then a `▸ details` fold (`table.spec.wide`): the vent
+  model's Peak and In band (`19 m/s at 36.4 Hz`) and f3; the auto range as Area (auto) · Length (auto) · Air
+  velocity (auto) · f₁ (auto), and Pipes (Snap Ø). The vent as set is not repeated (it is in the file's details,
+  or the fields above), nor the built vent's velocity and f₁ (hints at the Vent size slider).
   A database that can't be read goes in the red diagnosis box. Why
   nothing can be tried goes in a red `div.diagnosis`. There are no velocity or resonance limits
   here: the auto range comes from the Rules, and both values are hints next to the Vent size
   slider. Definitions: docs/VENT_REQUIREMENTS.md.
-- **Baffle layout** (collapsible): Top margin · one `Driver flange gap (A – B)` per
+- **Baffle layout** (collapsible): Driver position (first: it decides which margin is in force) · Top margin · one `Driver flange gap (A – B)` per
   neighbouring pair, named after the two drivers (exact; the value stays with the pair when
   the order flips) · Vent and driver gap (min) (bass reflex; tube outside to flange, 0 = may
-  touch) · Bottom margin (min only) · Side margin (min) · Driver side (min) (free space around
+  touch) · Bottom margin (min only) · Side margin (min); then, below a divider (`.formsep`: they are
+  clearances inside the box, not baffle spacing), Driver side (min) (free space around
   each basket inside the box) · Vent side (min) (bass reflex; optional, placeholder 0 = may
-  touch; a tube using a panel as its wall is exempt on that side) · Driver position (top /
+  touch; a tube using a panel as its wall is exempt on that side). Driver position: top /
   centre / auto; auto: the drivers may sit anywhere between the margins, set per design in Free
-  parameters). The top margin says `(sets position)` in top mode and `(min only)` otherwise.
+  parameters. The top margin says `(sets position)` in top mode and `(min only)` otherwise.
   Side clearances are plain minimums: more space is not preferred. There is no separate
   Clearances section; the back clearances are hard minimums in Rules, and the Design card's
   side view shows what a design gets.
   Its diagram: one front view of the whole baffle (drivers, and the vents for a bass reflex)
-  carrying every front-view gap, plus the Driver side section. Each gap is drawn at least 28
+  carrying every front-view gap, plus a side section with Driver side (min) and, for a bass reflex, a vent
+  tube below the driver with Vent side (min). Each gap is drawn at least 28
   units tall whatever its value, and the view uses `svg.schematic.tall` (more height) so it
   doesn't shrink.
 
@@ -265,7 +272,7 @@ rules` appears when any of them is changed.
   row per constraint: checkbox (on/off) · quantity (Bottom area / Baffle area / Inner ratio /
   Tweeter height / Tweeter to top / Tweeter to side; tooltips say what each measures) · mode
   (`=` / minimize / maximize; the inner ratio reads `closest to` + a ratio select) · value with
-  unit (`=` only) · ✕; a `+ add constraint` button below. `=` on the tweeter height or a
+  unit (`=` only) · ✕; a `+ add constraint` button below, which adds a row switched off (set it up, then tick it). `=` on the tweeter height or a
   tweeter distance fixes that dimension exactly (no grid rounding); with Driver position auto the
   tweeter height and tweeter to top set where the drivers sit instead (minimize / maximize put
   them at the bottom or the top); minimize / maximize apply
@@ -288,9 +295,11 @@ rules` appears when any of them is changed.
   standard pipe in the velocity range (`Ø90 | Ø110 | Ø125`, smallest first; src/core/pipes.ts),
   pipes that don't fit the box dimmed and disabled, each with area, length, velocity and f₁ as
   tooltip. Snap Ø is the one project setting in this section (it is about which
-  sizes exist, not which one is picked). Under the control a dimmed line of hints in three fixed
-  columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `Ø 109 × 244 mm` |
-  `17.2 m/s (quiet)` | `f₁ 529 Hz`; the use in brackets is green for quiet /
+  sizes exist, not which one is picked). Under the control a dimmed line of hints in two fixed
+  columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `17.2 m/s peak (quiet)` |
+  `f₁ 529 Hz`; the velocity says which one it is: `peak` (over all frequencies, VituixCAD's VmaxR) or
+  `in band` (the vent model with Rules: Vent velocity in band). The vent's section and length are not repeated
+  here: they are in the Design card. The use in brackets is green for quiet /
   hi-fi, plain for general, amber for PA / SPL and too fast (`velocityUse`); tooltips explain
   velocity and f₁. Auto vent settings get a segmented chooser. Vent rows appear only when a
   vent fits.
@@ -303,18 +312,18 @@ values with units), never run-on strings whose spacing shifts. Dimension table: 
 Internal (muted) | External (mm). Then the status (✓ / red `constraints violated:` list, vent
 problems included). A fitting vent gets a **Vent** table, one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
-(`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall) · In VituixCAD (only when
-auto sizing or the count differs from the vent as set: `1 vent, 98.8 cm², 26.1 cm (same Fb)`,
-VituixCAD's units). Air velocity and f₁ are not repeated here: they are hints at the Vent size
+(`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall). Then, only when auto sizing or the
+count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
+VituixCAD (same Fb)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
 control. Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
 `+ Vent(s)` row.
-Baffle preview has no `front` / `side` labels; front vents are drawn solid, rear vents
+Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
 draws its airway flush with that panel (no wall there). The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value
 above; tooltip says which).
 
-**Saved designs** — headers aligned with content, extra room between dimensions and
+**Saved designs** — empty on the first visit (the example project has none). Headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column. Saved designs are locked: Load opens one
 read-only (the inputs, the dimension picker and the Design card are disabled, the picker is
 dimmed), with a bar above the Design card: `viewing saved design <name> (read-only)` ·

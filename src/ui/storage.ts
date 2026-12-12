@@ -23,11 +23,8 @@ export interface AppState {
 /** Bump with the version whenever the format changes: older data is then ignored, not converted. */
 const KEY = 'enclosure-generator/v15';
 
-/** First visit: the example project, with its saved designs. */
-export const initialState = (): AppState => {
-  const { project, saved } = exampleFile();
-  return { version: 15, project, saved: saved as SavedDesign[], viewing: null };
-};
+/** First visit: the example project, no saved designs. */
+export const initialState = (): AppState => ({ version: 15, project: exampleFile().project, saved: [], viewing: null });
 
 export function parseState(json: string): AppState {
   const s = JSON.parse(json);

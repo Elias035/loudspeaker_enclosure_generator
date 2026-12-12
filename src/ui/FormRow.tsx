@@ -36,13 +36,43 @@ export function Row({ label, children, unit, dim, hot, inactive }: RowProps) {
   );
 }
 
-/** Schematic under a section's fields: folded until the user opens it. */
-export function Diagram({ children }: { children: ReactNode }) {
+/** A small lowercase fold at the end of a section (`▸ diagram`, `▸ details`): folded until the user opens it. */
+export function Fold({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <details className="diagram" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>diagram</summary>
+    <details className="fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{label}</summary>
       {children}
     </details>
+  );
+}
+
+/** Schematic under a section's fields. */
+export const Diagram = ({ children }: { children: ReactNode }) => <Fold label="diagram">{children}</Fold>;
+
+/** Read-only label | value rows (`table.spec`), e.g. what a file sets. Labels split `Main (detail)` like form rows. */
+export function SpecTable({ rows, className }: { rows: [string, ReactNode, string?][]; className?: string }) {
+  return (
+    <table className={['spec', className].filter(Boolean).join(' ')}>
+      <tbody>
+        {rows.map(([k, val, title]) => (
+          <tr key={k} title={title}>
+            <td className="muted">
+              <LabelText label={k} />
+            </td>
+            <td>{val}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A chosen file's button: `<file> ▾`, long names cut short with … (the full name leads the tooltip). */
+export function FileButton({ file, title, onClick }: { file: string; title: string; onClick: () => void }) {
+  return (
+    <button className="quiet filebtn" title={`${file}\n\n${title}`} onClick={onClick}>
+      <span className="fname">{file}</span> ▾
+    </button>
   );
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ENCLOSURE_NAMES, type Enclosure, type Project, type VentSpec, type VerticalAlign } from '../core/types';
 import { NumField } from './NumField';
 import { flangeGap, pairKey } from '../core/layout';
-import { Diagram, Row } from './FormRow';
+import { Diagram, FileButton, Fold, Row, SpecTable } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
 import type { VentModelControl } from './driverDbSource';
@@ -21,14 +21,24 @@ import {
 
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
-/** One line on what a VituixCAD file sets. */
-function describeVxe(v: VxeEnclosure): string {
-  const parts = [ENCLOSURE_NAMES[v.type], `${fmt(v.vb)} L`];
-  if (v.vent) {
-    const n = v.vent.count;
-    parts.push(`${n} × ${fmt(v.vent.areaCm2)} cm² vent${n > 1 ? 's' : ''}`, `${fmt(v.vent.lengthCm * 10)} mm`);
-  }
-  return parts.join(', ');
+/** What a VituixCAD file sets, one property per row (vent area per vent, as VituixCAD has it). */
+function vxeRows(v: VxeEnclosure): [string, string][] {
+  const n = v.vent?.count ?? 0;
+  return [
+    ['Driver', `${v.driver.name}${v.driver.n > 1 ? `, ${v.driver.count}` : ''}`],
+    ['Type', ENCLOSURE_NAMES[v.type]],
+    ['Net volume', `${fmt(v.vb)} L`],
+    ...(v.vent
+      ? ([
+          ['Vents', String(n)],
+          ['Area', `${n > 1 ? `${n} × ` : ''}${fmt(v.vent.areaCm2)} cm²`],
+          ['Length', `${fmt(v.vent.lengthCm * 10)} mm`],
+          ['End correction', `${v.vent.endCorrection} × Ø`],
+        ] as [string, string][])
+      : []),
+    ['Fb', `${fmt(v.fb)} Hz`],
+    ...(v.eg !== undefined ? ([['Input', `${fmt(v.eg, 2)} V`]] as [string, string][]) : []),
+  ];
 }
 
 interface Props {
@@ -74,15 +84,18 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
           <input type="checkbox" checked={p.symmetric} onChange={(e) => set('symmetric', e.target.checked)} /> symmetric
         </label>
         <span className="right row tight">
-          <button
-            className={p.basis ? 'quiet' : undefined}
-            title={`Choose a VituixCAD enclosure file (.vxe) to base this enclosure on: type, net volume and vent area, length and number come from the file${
+          {(() => {
+            const title = `Choose a VituixCAD enclosure file (.vxe) to base this enclosure on: type, net volume and vent area, length and number come from the file${
               vxe.canFollow ? ' and follow it whenever VituixCAD saves it again' : ' (this browser reads it once; Chrome or Edge follow later saves)'
-            }.`}
-            onClick={vxe.choose}
-          >
-            {p.basis ? `${p.basis.file} ▾` : 'Choose .vxe…'}
-          </button>
+            }.`;
+            return p.basis ? (
+              <FileButton file={p.basis.file} title={title} onClick={vxe.choose} />
+            ) : (
+              <button title={title} onClick={vxe.choose}>
+                Choose .vxe…
+              </button>
+            );
+          })()}
           <label title="On: the acoustic values come from the .vxe file. Off: standalone, the values stay and can be edited.">
             <input type="checkbox" disabled={!p.basis} checked={linked} onChange={(e) => vxe.setLinked(e.target.checked)} /> link
             .vxe
@@ -91,14 +104,11 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
       </div>
       {status && 'ok' in status && (
         <>
-          <p className="small">
-            <span className="muted">from {status.file}:</span> {describeVxe(status.ok)}
-          </p>
-          <p className="muted small">
-            VituixCAD Fb {fmt(status.ok.fb)} Hz{status.ok.vent && `, end correction ${status.ok.vent.endCorrection}`}
-            {!driverMatches(p.drivers, status.ok) &&
-              ` · no driver like “${status.ok.driver.model}” in the driver list (file is for ${status.ok.driver.count})`}
-          </p>
+          {!driverMatches(p.drivers, status.ok) && (
+            <p className="softwarn">
+              no driver like “{status.ok.driver.model}” in the driver list (file is for {status.ok.driver.count})
+            </p>
+          )}
           {status.once && (
             <p className="muted small">
               read once: this browser can't follow the file, re-open it after saving in VituixCAD.{' '}
@@ -130,6 +140,11 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
             ))}
           </ul>
         </div>
+      )}
+      {status && 'ok' in status && (
+        <Fold label="details">
+          <SpecTable rows={vxeRows(status.ok)} />
+        </Fold>
       )}
 
       <div className="form3">
@@ -315,6 +330,17 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
       <details className="collapsible">
         <summary>Baffle layout</summary>
         <div className="form3">
+          <Row label="Driver position" dim="layout.align" hot={hot}>
+            <select
+              value={L.align}
+              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height. Auto: the drivers may sit anywhere between the margins, per design (Free parameters: Tweeter height / Tweeter to top)."
+              onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
+            >
+              <option value="top">top</option>
+              <option value="center">centre</option>
+              <option value="auto">auto</option>
+            </select>
+          </Row>
           <Row label={margins.top} unit="mm" dim="layout.marginTop" hot={hot} inactive={!margins.topActive}>
             {num(L.marginTop, (v) => set('layout', { ...L, marginTop: v }))}
           </Row>
@@ -339,6 +365,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
           <Row label="Side margin (min)" unit="mm" dim="layout.marginSide" hot={hot}>
             {num(L.marginSide, (v) => set('layout', { ...L, marginSide: v }))}
           </Row>
+          <div className="formsep" />
           <Row label="Driver side (min)" unit="mm" dim="clearances.basket" hot={hot}>
             {num(p.clearances.basket, (v) => set('clearances', { ...p.clearances, basket: v }))}
           </Row>
@@ -354,21 +381,10 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
               />
             </Row>
           )}
-          <Row label="Driver position" dim="layout.align" hot={hot}>
-            <select
-              value={L.align}
-              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height. Auto: the drivers may sit anywhere between the margins, per design (Free parameters: Tweeter height / Tweeter to top)."
-              onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
-            >
-              <option value="top">top</option>
-              <option value="center">centre</option>
-              <option value="auto">auto</option>
-            </select>
-          </Row>
         </div>
         <Diagram>
           <LayoutDiagram align={L.align} vent={bassReflex ? V : undefined} {...hot} />
-          <ClearancesDiagram {...hot} />
+          <ClearancesDiagram vent={bassReflex} {...hot} />
         </Diagram>
       </details>
 

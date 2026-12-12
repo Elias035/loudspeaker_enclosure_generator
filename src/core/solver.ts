@@ -291,6 +291,17 @@ const pipeAreaCm2 = (od: number): number | undefined => {
 };
 
 /**
+ * The pick as the project allows it: a standard pipe only while Snap Ø is on for a round vent. A pipe picked before
+ * Snap Ø was turned off (or the vent made rectangular) becomes its area on the tuning curve.
+ */
+export function pickFor(p: Project, pick: VentPick | undefined): VentPick | undefined {
+  if (pick?.pipeOd === undefined || (p.vent.snapRound && p.vent.shape === 'round')) return pick;
+  const { pipeOd, ...rest } = pick;
+  const one = pipeAreaCm2(pipeOd);
+  return one === undefined ? rest : { ...rest, areaCm2: one * (pick.count ?? 1) };
+}
+
+/**
  * The configurations with the sizes nearest `areaCm2` first (log distance per vent count's total area), preference
  * groups renumbered in that order; within one distance the original order stays.
  */
@@ -319,7 +330,8 @@ const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
  * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
  * (aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits.
  */
-function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, pick?: VentPick): VentChoice | null {
+function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, asked?: VentPick): VentChoice | null {
+  const pick = pickFor(p, asked);
   if (!pick) return chooseVent(configs, p, intFor);
   const sized = pickedSizes(p, pick);
   const sizedConfigs = sized ? ventConfigs(p, sized) : null;
@@ -444,7 +456,8 @@ function setup(p: Project, fixedExt: Partial<Dims>) {
  * Whether a vent with this part set to `pick[part]` fits the box of `fixedExt` (the third dimension solved), the
  * picked size kept when it can be: what choosing that option in Free parameters would give.
  */
-export function pickPartFits(p: Project, fixedExt: Partial<Dims>, pick: VentPick, part: PickPart): boolean {
+export function pickPartFits(p: Project, fixedExt: Partial<Dims>, asked: VentPick, part: PickPart): boolean {
+  const pick = pickFor(p, asked)!;
   const st = setup(p, fixedExt);
   if (!st || st.configs.length === 0) return false;
   const sized = pickedSizes(p, pick);

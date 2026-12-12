@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import type { Project, VentSpec } from '../core/types';
-import { refCount, velocityUse, ventSizing, type VentSize } from '../core/ventTuning';
+import { refCount, ventSizing } from '../core/ventTuning';
 import { NumField } from './NumField';
-import { Row } from './FormRow';
+import { FileButton, Fold, Row, SpecTable } from './FormRow';
 import { pipeLabel } from '../core/pipes';
 import type { VentModelControl } from './driverDbSource';
 
@@ -14,14 +15,8 @@ interface Props {
 }
 
 const f1 = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
-
-/** `25.1 m/s (general), f₁ 772 Hz`. */
-function perf(s: VentSize, p: Project): string {
-  const parts: string[] = [];
-  if (s.velocity !== undefined) parts.push(`${f1(s.velocity)} m/s (${velocityUse(p, s.velocity).label})`);
-  if (Number.isFinite(s.resonanceHz)) parts.push(`f₁ ${f1(s.resonanceHz, 0)} Hz`);
-  return parts.join(', ');
-}
+/** `10.5–24.3`. */
+const span = (a: number, b: number, digits = 1) => `${f1(Math.min(a, b), digits)}–${f1(Math.max(a, b), digits)}`;
 
 /** Where VituixCAD keeps its driver database. */
 const DB_PATH = 'C:\\Users\\Public\\Documents\\VituixCAD\\Enclosure\\VituixCAD_Drivers.txt';
@@ -54,23 +49,52 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
   const modelled = vel.kind === 'ok' && vel.source === 'model' ? vel : null;
   const lengths = sz.sizes.filter((s) => s.count === sz.sizes[0]?.count).map((s) => s.length);
 
+  // Details: how the velocity was found (vent model) and the auto range. The vent as set is in the file's details
+  // (linked) or the fields above; the built vent's velocity and f₁ are hints at the Vent size slider.
+  const rows: [string, ReactNode, string?][] = [];
+  if (modelled) {
+    rows.push(['Peak', `${f1(modelled.peak.velocity)} m/s at ${f1(modelled.peak.hz)} Hz`, "Highest air velocity over all frequencies: VituixCAD's VmaxR."]);
+    if (modelled.inBand)
+      rows.push([
+        'In band',
+        `${f1(modelled.counted.velocity)} m/s at ${f1(modelled.counted.hz)} Hz`,
+        `Highest air velocity with velocity below f3 counted less, by ${f1(modelled.slope)} dB/oct (Rules: Vent velocity in band). This one sizes the vent.`,
+      ]);
+    rows.push(['f3', `${f1(modelled.f3)} Hz`]);
+  }
+  const auto = sz.mode === 'auto' && range && sz.sizes.length > 0;
+  if (auto) {
+    const first = sz.sizes[0];
+    const last = sz.sizes[sz.sizes.length - 1];
+    const why = 'Any vent with the same Fb, from the max air velocity down to the ideal one (Rules). The largest that fits is preferred; the Vent size slider (Free parameters) picks another.';
+    rows.push(['Area (auto)', `${span(range.lo, range.hi)} cm²`, why]);
+    if (lengths.length) rows.push(['Length (auto)', `${span(Math.min(...lengths), Math.max(...lengths), 0)} mm`, why]);
+    if (first.velocity !== undefined && last.velocity !== undefined) rows.push(['Air velocity (auto)', `${span(first.velocity, last.velocity)} m/s`, why]);
+    rows.push(['f₁ (auto)', `${span(first.resonanceHz, last.resonanceHz, 0)} Hz`, why]);
+    if (V.snapRound && V.shape === 'round') {
+      const pipes = [...new Set(sz.sizes.filter((s) => s.pipe).map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)}`))];
+      rows.push(['Pipes (Snap Ø)', pipes.length ? pipes.join(', ') : 'none in this range']);
+    }
+  }
+
   return (
     <>
       <h3 className="section">Vent sizing</h3>
       {linked && (
         <div className="filerow small">
           <span className="muted">Driver data (VituixCAD):</span>
-          <button
-            className={db ? 'quiet' : undefined}
-            title={`Choose VituixCAD's driver database (${DB_PATH}). With the linked .vxe, the app computes the vent's air velocity over frequency itself, so it can count velocity below f3 less (Rules: Vent velocity in band)${
-              vm.canFollow
-                ? '. Chosen once: it is read again whenever the .vxe is.'
-                : ' (this browser reads it once per session).'
-            }`}
-            onClick={vm.choose}
-          >
-            {db ? `${db.file} ▾` : 'Choose VituixCAD_Drivers.txt…'}
-          </button>
+          {(() => {
+            const title = `Choose VituixCAD's driver database (${DB_PATH}). With the linked .vxe, the app computes the vent's air velocity over frequency itself, so it can count velocity below f3 less (Rules: Vent velocity in band)${
+              vm.canFollow ? '. Chosen once: it is read again whenever the .vxe is.' : ' (this browser reads it once per session).'
+            }`;
+            return db ? (
+              <FileButton file={db.file} title={title} onClick={vm.choose} />
+            ) : (
+              <button title={title} onClick={vm.choose}>
+                Choose VituixCAD_Drivers.txt…
+              </button>
+            );
+          })()}
         </div>
       )}
       <div className="form3">
@@ -109,24 +133,7 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
         </Row>
       </div>
       <ul className="autonotes">
-        <li>
-          {linked ? 'From the file' : 'As set'}: {refCount(V) === 2 ? '2 × ' : ''}
-          {f1(V.areaCm2 / refCount(V))} cm², {f1(V.length)} mm
-          {V.inputV ? ` at ${f1(V.inputV, 2)} V` : ''}
-          {perf(sz.asSet, p) && <> → {perf(sz.asSet, p)}</>}
-          {vel.kind === 'none' && ' (velocity unknown: enter VmaxR)'}
-        </li>
-        {modelled && (
-          <li>
-            Vent model: peak {f1(modelled.peak.velocity)} m/s at {f1(modelled.peak.hz)} Hz
-            {modelled.inBand && modelled.counted.velocity < modelled.peak.velocity - 0.05
-              ? `; counted ${f1(modelled.counted.velocity)} m/s at ${f1(modelled.counted.hz)} Hz (below f3 ${f1(modelled.f3)} Hz at ${f1(modelled.slope)} dB/oct)`
-              : modelled.inBand
-                ? ` (at or above f3 ${f1(modelled.f3)} Hz: counts fully)`
-                : ` (f3 ${f1(modelled.f3)} Hz; Vent velocity in band is off)`}
-            .
-          </li>
-        )}
+        {vel.kind === 'none' && !linked && <li>Air velocity unknown: enter VmaxR.</li>}
         {linked && !db && <li>Choose VituixCAD's driver database to compute the velocity here (else type VmaxR).</li>}
         {linked && db && 'needsPermission' in db && (
           <li>
@@ -135,29 +142,6 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
         )}
         {linked && vm.why && <li>No vent model: {vm.why}. Type VmaxR from VituixCAD.</li>}
         {vel.kind === 'stale' && <li>VmaxR is ignored: it was {vel.why}. Read it again in VituixCAD.</li>}
-        {sz.mode === 'auto' && range && sz.sizes.length > 0 && (
-          <li>
-            Auto: same Fb at {f1(range.lo)}–{f1(range.hi)} cm²
-            {lengths.length ? `, ${f1(Math.min(...lengths), 0)}–${f1(Math.max(...lengths), 0)} mm long` : ''}
-            {sz.velocity.kind === 'ok' &&
-              `: ${f1(sz.sizes[0].velocity!)}–${f1(sz.sizes[sz.sizes.length - 1].velocity!)} m/s`}
-            , f₁ {f1(sz.sizes[0].resonanceHz, 0)}–{f1(sz.sizes[sz.sizes.length - 1].resonanceHz, 0)} Hz. The largest
-            that fits is preferred; the Vent size slider (Free parameters) picks another.
-          </li>
-        )}
-        {sz.mode === 'auto' && V.snapRound && V.shape === 'round' && (
-          <li>
-            Snap Ø:{' '}
-            {sz.sizes.some((s) => s.pipe)
-              ? [
-                  ...new Set(
-                    sz.sizes.filter((s) => s.pipe).map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)}`),
-                  ),
-                ].join(', ')
-              : 'no standard pipe in this range'}
-            .
-          </li>
-        )}
         {sz.notes.map((n) => (
           <li key={n}>{n} Using the vent as set.</li>
         ))}
@@ -171,6 +155,11 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
             ))}
           </ul>
         </div>
+      )}
+      {rows.length > 0 && (
+        <Fold label="details">
+          <SpecTable className="wide" rows={rows} />
+        </Fold>
       )}
       {sz.issues.length > 0 && (
         <div className="diagnosis small">

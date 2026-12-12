@@ -54,10 +54,11 @@ is 0, including panel thickness and every margin. Saved designs are kept.
 
 1. In the **Enclosure** card, click **Choose .vxe…** and pick your copy of the .vxe. **link .vxe** turns on, and the
    type, net volume and vent fields disappear: they now come from the file.
-2. You should see *Bass reflex, 32.6 L, 1 × 22 cm² vent, 172 mm*, then *VituixCAD Fb 30.2 Hz, end correction 0.732*.
+2. Open **▸ details** under it to see what the file sets: *Bass reflex, 32.6 L, 1 vent of 22 cm², 172.4 mm,
+   end correction 0.732, Fb 30.2 Hz, 13.19 V* (the file's 30 W input).
    - The info text says Vb = 34.3 l. That's expected: VituixCAD shows a volume scaled up for absorption. The app uses
      the 32.6 L entered in the file.
-   - If it says "no driver like …", the woofer is missing from the Drivers card.
+   - If a yellow line says "no driver like …", the woofer is missing from the Drivers card.
 3. Fill in what Initialize set to 0:
    - **Material → Panel thickness:** e.g. 18 mm. This one is required. **Baffle thickness** is optional (empty means
      the same as the panels).
@@ -74,11 +75,12 @@ This tells the app how fast the air in the vent moves, so it can offer other ven
 1. Click **Choose VituixCAD_Drivers.txt…** and pick VituixCAD's driver database (path above).
 2. **VmaxR** then becomes a read-out. It should be close to the info text's **27.5 m/s @ 23.1 Hz**, at the file's
    30 W input.
-3. The note below it gives a lower "counted" velocity. That's because 23.1 Hz is below f3 (36.2 Hz), and by default
-   the app counts velocity below f3 less (Rules: Vent velocity in band).
+3. Open **▸ details** under Vent sizing: **In band** gives a lower velocity than the peak. That's because 23.1 Hz is
+   below f3 (36.2 Hz), and by default the app counts velocity below f3 less (Rules: Vent velocity in band). The
+   in-band velocity is the one that sizes the vent.
 4. If the driver database doesn't load, type **27.5** into VmaxR yourself. That's what the info text is for.
-5. Set **Vent size (Fb locked)** to **auto**. The note shows the range of sizes with the same Fb, from 40 m/s down to
-   17.2 m/s.
+5. Set **Vent size (Fb locked)** to **auto**. **▸ details** now also shows the range of sizes with the same Fb, from
+   40 m/s down to 17.2 m/s.
 
 You can leave the **Rules** card alone; each rule's tooltip explains its default.
 
@@ -87,7 +89,8 @@ You can leave the **Rules** card alone; each rule's tooltip explains its default
 1. Under **Constraints**, set what you've already decided. For example:
    - **Width:** minimize
    - **Depth:** = 300 mm
-   - **+ add constraint → Tweeter height = 950**, or **Inner ratio** closest to 1 : 1.26 : 1.59
+   - **+ add constraint → Tweeter height = 950**, or **Inner ratio** closest to 1 : 1.26 : 1.59. A new constraint
+     starts switched off: set it up, then tick its checkbox.
 
    Each row shows the automatic minimum (`≥ … mm`) and the reason for it. Minimize and maximize apply in list order.
 2. If you see **Nothing fits**, the list under it says which input to relax.
@@ -95,7 +98,8 @@ You can leave the **Rules** card alone; each rule's tooltip explains its default
    "from the volume").
    - Each free dimension, the driver position and the vent size gets a slider or buttons. Moving one selects another
      design that fits.
-   - Next to the Vent size slider you'll see the air velocity and the vent resonance (f₁) as hints.
+   - Under the Vent size slider you'll see the air velocity (*in band* or *peak*: which one sizes the vent) and the
+     vent resonance (f₁) as hints.
    - **Snap Ø** gives one button per standard drain pipe instead of the slider.
    - Keep going until it reads **✓ fully constrained**, or until you like what the sliders show.
 
@@ -105,9 +109,9 @@ In the right column:
 
 - You need **✓ everything fits**; otherwise a red list shows what's broken.
 - The **Vent** table shows what to build (section, area, length, front or rear). When the vent differs from the file,
-  the **In VituixCAD** row says what to enter there for the same Fb.
+  **Equivalents in VituixCAD** below it says what to enter there for the same Fb.
 - To double-check in VituixCAD, enter that vent and save. The app re-reads the file within a few seconds.
-- **Volume** shows the breakdown from net to gross. **Baffle** is the front-view preview.
+- **Volume** shows the breakdown from net to gross. Below it are the front view and side section of the box.
 
 ## 7. Save
 
@@ -144,5 +148,5 @@ Example: from 32.6 L to 40 L. You don't need a new .vxe: change Vb in VituixCAD 
    size into width or height, or give **Nothing fits**. Recheck them.
 6. **Free parameters:** your selection moves to the nearest design that fits. Set the sliders again until it reads
    **✓ fully constrained**, and pick the vent size again if Vent size is auto.
-7. **Design card:** check **✓ everything fits**, then enter the **In VituixCAD** vent there to confirm again. Save it as
+7. **Design card:** check **✓ everything fits**, then enter the **Equivalents in VituixCAD** there to confirm again. Save it as
    a new design. The 32.6 L one stays as it was, so you can tick both to compare.

@@ -207,7 +207,6 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
   const vy = wBot + G + vR; // vent centre
   const pair = vent?.count === 2;
   const vxs = pair ? [cx - 36, cx + 36] : [cx];
-  const vxl = vxs[vxs.length - 1];
   const needed = vent ? vy + vR + G + wall : wBot + G; // lowest point the minimums need
   const bot = needed - shift + spare;
   const posHot = h.hot === 'layout.align';
@@ -255,31 +254,18 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
         ]}
       />
       {vent && (
-        <>
-          <Dim
-            {...h}
-            id="vent.flangeGap"
-            label="Vent and driver gap (min)"
-            x1={vxs[0]}
-            y1={wBot}
-            x2={vxs[0]}
-            y2={vy - vR}
-            lx={col}
-            ly={(wBot + vy - vR) / 2 + 4}
-            ext={vxs[0] !== cx ? [[cx, wBot, vxs[0] - 4, wBot]] : []}
-          />
-          <Dim
-            {...h}
-            id="clearances.ventSide"
-            label="Vent side (min)"
-            x1={vxl + vR}
-            y1={vy}
-            x2={right - wall}
-            y2={vy}
-            lx={col}
-            ly={vy + 20}
-          />
-        </>
+        <Dim
+          {...h}
+          id="vent.flangeGap"
+          label="Vent and driver gap (min)"
+          x1={vxs[0]}
+          y1={wBot}
+          x2={vxs[0]}
+          y2={vy - vR}
+          lx={col}
+          ly={(wBot + vy - vR) / 2 + 4}
+          ext={vxs[0] !== cx ? [[cx, wBot, vxs[0] - 4, wBot]] : []}
+        />
       )}
       <Dim
         {...h}
@@ -303,14 +289,19 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
   );
 }
 
-/** Side section: a driver and the free space beside its basket. */
-export function ClearancesDiagram(h: HotProps) {
+/**
+ * Side section: the free space between the panels and what sits inside the box: a driver's basket and, for a bass
+ * reflex, a vent tube below it.
+ */
+export function ClearancesDiagram({ vent, ...h }: HotProps & { vent?: boolean }) {
   const gap = 34; // wide enough to carry its label
   const top = 20; // inner face of the top panel
   const body = 120;
-  const H = top + 2 * gap + body; // inner face of the bottom panel
+  const tube = 30; // vent tube, outer
+  const vy = top + gap + body + 26; // vent tube top
+  const H = vent ? vy + tube + gap : top + 2 * gap + body; // inner face of the bottom panel
   return (
-    <Svg vb={`0 0 440 ${H + 20}`} label="Driver side clearance, side section">
+    <Svg vb={`0 0 440 ${H + 20}`} label={vent ? 'Driver and vent side clearance, side section' : 'Driver side clearance, side section'}>
       <rect className="panel" x={110} y={10} width={10} height={H} />
       <rect className="panel" x={120} y={10} width={180} height={10} />
       <rect className="panel" x={120} y={H} width={180} height={10} />
@@ -318,7 +309,16 @@ export function ClearancesDiagram(h: HotProps) {
       <rect className="inner" x={120} y={top} width={170} height={H - top} />
       <rect className="flange" x={106} y={top + gap - 8} width={4} height={body + 16} />
       <rect className="driverbody" x={110} y={top + gap} width={116} height={body} />
-      <Dim {...h} id="clearances.basket" label="Driver side" x1={170} y1={top} x2={170} y2={top + gap} lx={180} ly={top + gap / 2 + 4} />
+      <Dim {...h} id="clearances.basket" label="Driver side (min)" x1={170} y1={top} x2={170} y2={top + gap} lx={180} ly={top + gap / 2 + 4} />
+      {vent && (
+        <>
+          <g className="vent">
+            <rect x={110} y={vy} width={140} height={tube} />
+            <rect className="bore" x={110} y={vy + 4} width={140} height={tube - 8} />
+          </g>
+          <Dim {...h} id="clearances.ventSide" label="Vent side (min)" x1={170} y1={vy + tube} x2={170} y2={H} lx={180} ly={vy + tube + gap / 2 + 4} />
+        </>
+      )}
     </Svg>
   );
 }

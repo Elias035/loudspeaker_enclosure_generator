@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from '../core/types';
-import type { ExactResult, FeasibleResult } from '../core/solver';
+import { pickFor, type ExactResult, type FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
 import { freedoms, isFree, nearestDesign, pickOf, shiftFor, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
 import { ventSizing } from '../core/ventTuning';
-import { PIPES, pipeLabel } from '../core/pipes';
+import { PIPES } from '../core/pipes';
 import { F1Hint, VelocityHint } from './VentHints';
-import { ventSize } from './ventText';
 
 interface Props {
   project: Project;
@@ -59,7 +58,7 @@ export function FreeParameters({ project, result, steps, exact, given, pick, onP
             key={f.key}
             f={f}
             vent={vent}
-            pick={pick}
+            pick={pickFor(project, pick)}
             project={project}
             onProjectChange={onProjectChange}
             onBox={pickBox}
@@ -162,17 +161,12 @@ function missed(pick: VentPick | undefined, v: VentPlacement): string {
 }
 
 /**
- * Under the Vent size control, in fixed cells so nothing shifts while the size changes: the vent (`Ø110 pipe × 222 mm`),
- * then the air velocity (what it suits) and f₁ as hints.
+ * Under the Vent size control, in fixed cells so nothing shifts while the size changes: the air velocity (what it
+ * suits) and f₁ as hints. The vent itself (section, length) is in the Design card.
  */
 function SizeDetail({ vent: v, project: p }: { vent: VentPlacement; project: Project }) {
-  const n = v.centres.length;
   return (
     <span className="detail sizehints">
-      <span>
-        {n > 1 ? `${n} × ` : ''}
-        {v.pipe ? pipeLabel(v.pipe) : ventSize(v)} × {Math.round(v.length)} mm
-      </span>
       <VelocityHint project={p} velocity={v.velocity} />
       <F1Hint hz={v.resonanceHz} />
     </span>

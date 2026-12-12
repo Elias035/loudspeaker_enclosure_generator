@@ -119,6 +119,15 @@ describe('vent pick', () => {
     expect(r.vent!.pipe?.od).toBe(90);
   });
 
+  it('a pipe picked before Snap Ø was turned off (or the vent made rectangular) is no longer a pipe', () => {
+    const pipe = pipeByOd(90)!;
+    for (const q of [base({ snapRound: false }), base({ snapRound: true, shape: 'rect' })]) {
+      const r = exactSolve(q, given, { pipeOd: 90, lead: 'size' })!;
+      expect(r.vent!.pipe).toBeUndefined();
+      expect(r.vent!.areaCm2).toBeCloseTo(pipeArea(pipe) / 100, 6);
+    }
+  });
+
   it('keeps what fits, dropping the least important part first', () => {
     // No vent has aspect 99: the aspect goes, the location stays.
     const r = exactSolve(p, given, { location: 'rear', aspect: 99 })!;
