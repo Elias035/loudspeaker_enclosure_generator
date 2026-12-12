@@ -22,6 +22,8 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
   velocity from its actual roll-off instead of a slope below f3.
 - Speed up two-vent placement (front pair search): count 2 or auto takes about 2.5 s on the example,
   one vent about 0.35 s.
+- Saved designs, compare table: separate vent area, length, velocity and f₁ rows instead of the one combined
+  *Vent air velocity / resonance* row.
 
 ## To Do:
 - Check all diagrams, update if needed.

@@ -230,6 +230,9 @@ Rules):
 
 With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), Ø110 and Ø125 (the next one up).
 
+**Checked against VituixCAD** (2026-12-11): RS225-8, 50 L bass reflex. Several suggested vents entered in VituixCAD
+gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
+
 ## 6. Assumptions and limits of this draft
 
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
