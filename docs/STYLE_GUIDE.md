@@ -74,7 +74,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 
 ## 4. Layout
 
-- Three columns: **inputs** (Drivers, Enclosure) | **Dimensions** |
+- Three columns: **inputs** (Drivers, Enclosure) | **Constraints** + **Free parameters** |
   **Design** + **Saved designs**. Collapses to 2, then 1 column on narrow screens.
 - Everything lives in a `.card` (surface, 1 px border, 8 px radius, 12×14 px padding).
 - Leave visible space between unrelated groups inside a card (e.g. between the W, H, D
@@ -104,8 +104,10 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 ### Collapsibles
 - `details.collapsible` — section inside a card, ▸ marker, uppercase summary.
 - `details.cardfold` — whole card collapses to just its title (Drivers).
-- Use them for set-and-forget parameters; keep primary controls always visible.
-- An always-open section inside a card (Vent) uses `h3.section`: same divider line above it
+- Use them for set-and-forget parameters; keep primary controls always visible. The Vent section folds too,
+  closed by default like the others (the user's choice); while it is folded, its prompts and problems show right
+  under the header (`.foldprompts`), so nothing that needs action hides in a fold.
+- An always-open section inside a card (Constraints, Free parameters) uses `h3.section`: same divider line above it
   as a collapsible, so every section in the card is separated the same way.
 - `details.fold` — small lowercase fold at the end of a section, folded by default; the user opens it.
   `▸ diagram` holds a schematic of what that section's fields measure (`Diagram`); `▸ details` holds
@@ -211,7 +213,8 @@ fold. All values have units.
 - **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (round)
   (bass reflex; empty = 3.2, a typical PVC pipe wall; standard pipes use their own) · Vent wall (rectangular)
   (bass reflex; empty = panel thickness). The vent walls are drawn in the Vent diagram.
-- **Vent** (bass reflex only, always open: primary inputs): Number of vents (auto / 1 / 2; also
+- **Vent** (bass reflex only; `details.collapsible`, closed by default): one section for everything that sets the vent's dimensions, the vent itself first, then its sizing.
+  Number of vents (auto / 1 / 2; also
   when linked: the count to build, each on the tuning curve; follows the file when it is first
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
@@ -224,13 +227,13 @@ fold. All values have units.
   rectangular tube may use a panel as one airway wall (no option for it; the solver
   picks it like any other shape). Manual vents also have End correction `× Ø` (VituixCAD's
   name; a linked file sets it).
-- **Vent sizing** (bass reflex only, always open, `h3.section`): when linked, first a `div.filerow`
+  Sizing, in the same section under those rows, 14 px apart from them (`.ventsizing`; no heading of its own): when linked, first a `div.filerow`
   line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet.filebtn`
   `<file> ▾`; a file button is too wide for the value column, so it isn't a form row). Then
   VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
   field) · Vent size (Fb locked) (as set / auto). Below them, only what needs action, as dimmed notes: prompts
   for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),
-  a stale or missing VmaxR, and why auto fell back. Then a `▸ details` fold (`table.spec.wide`): the vent
+  a stale or missing VmaxR, and why auto fell back. Then a `▸ details` fold, and under it the `▸ diagram` fold (the Vent diagram). The `▸ details` fold (`table.spec.wide`): the vent
   model's Peak and In band (`19 m/s at 36.4 Hz`) and f3; the auto range as Area (auto) · Length (auto) · Air
   velocity (auto) · f₁ (auto), and Pipes (Snap Ø). The vent as set is not repeated (it is in the file's details,
   or the fields above), nor the built vent's velocity and f₁ (hints at the Vent size slider).
@@ -266,11 +269,19 @@ title shows a dimmed `n changed` when any rule is set. One row per rule from `RU
 in band, Vent velocity slope below f3): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A toggle rule (`kind: 'toggle'`) is
 a checkbox in the value column, the reason as its tooltip; set back to its default it counts as unchanged. A rule
-that only acts while a toggle is on (`needs`) has its label dimmed (`inactive`) while it is off. A quiet `Reset
-rules` appears when any of them is changed.
+that only acts while a toggle is on (`needs`) has its label dimmed (`inactive`) while it is off. Under the rows, a `▸ standard pipes (Snap Ø)` fold holds the
+pipe table as text in a `textarea.paste` (one `outer Ø × wall` per line, `#` comments; the default table shown in
+full, so it can be edited), applied on blur; a muted count and Ø range under it, lines that aren't a pipe in a
+`diagnosis` box, and a quiet `Default pipes` once it is changed (it counts as one change). A quiet `Reset rules`
+appears when any of them is changed, and resets the pipes too.
 
-**Dimensions** — order: diagnosis → **Constraints** → **Free parameters** (the search step is a rule, in the Rules card). Dimensions are design decisions (constraints); there are no performance goals: the Vent size row shows air velocity and f₁ as hints.
-- **Constraints** (`h3.section`): first three fixed rows, Width · Height · Depth (external;
+**Constraints** and **Free parameters** — two cards in the middle column, each titled by its own name (`h2`; there
+is no Dimensions card: they decide more than the dimensions). Constraints: first the design's status, the one
+place that says whether it fits (`DesignStatus`): ✓ everything fits, else one red box, `Nothing fits.` with the
+search's diagnosis when no design fits at all, else `constraints violated:` with what the selected design breaks
+(vent problems included). Then the rows. The search step is a rule, in the Rules card. Constraints are design decisions; there are no
+performance goals: the Vent size row in Free parameters shows air velocity and f₁ as hints.
+- **Constraints** (the card): first three fixed rows, Width · Height · Depth (external;
   always there, no ✕), in the same row style and columns as the optional constraints:
   checkbox (on/off; off = free) · bold name · mode (`=` / minimize / maximize) · value `mm`
   (`=` only; placeholder = the automatic minimum) · dimmed `≥ 308 mm, driver flange` (the
@@ -287,7 +298,7 @@ rules` appears when any of them is changed.
   them at the bottom or the top); minimize / maximize apply
   in list order, each keeping the nearest-to-best of what is left. A switched-off row is
   dimmed.
-- **Free parameters** (`h3.section`): every degree of freedom of the selected design, as in a
+- **Free parameters** (the card): every degree of freedom of the selected design, as in a
   fully constrained CAD sketch. A dimmed line under the title: `n free: width, vent size, …`, or a
   green `✓ fully constrained`. Then one row per DOF in a `name | control | value` grid
   (`.freedoms`): Width · Height · Depth · Driver position (fixed by the setting; with auto,
@@ -318,15 +329,15 @@ a reason that wraps lines up with its own first line) (the `=`
 
 **Design** — a read-only summary of the selected design; it has no controls (the design is
 picked in Free parameters). Results are property tables (`table.spec`: fixed label column,
-values with units), never run-on strings whose spacing shifts. Dimension table: dimension |
-Internal (muted) | External (mm). Then the status (✓ / red `constraints violated:` list, vent
-problems included). A fitting vent gets a **Vent** table, one row each: Location · Vents (2:
+values with units), never run-on strings whose spacing shifts. Under a **Box measurements** heading (plain `h3`,
+right under the title): dimension table: dimension | Internal (muted) | External (mm), then a `▸ volume` fold
+(`details.fold`) with the volume breakdown; collapsed it reads gross · net; bass reflex adds a `+ Vent(s)` row.
+Its status (✓ or what doesn't fit) is at the top of the Constraints card, not repeated here; saving needs ✓. A fitting vent gets a **Vent measurements** section (`h3.section`), a table with one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall). Then, only when auto sizing or the
 count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
-VituixCAD (same Fb)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
-control. Volume breakdown is collapsible; collapsed it reads gross → net; bass reflex adds a
-`+ Vent(s)` row.
+VituixCAD (to get same Fb)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
+control.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section

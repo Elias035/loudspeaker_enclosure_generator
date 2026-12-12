@@ -2,10 +2,6 @@
 
 Ideas we want later. Not planned or scheduled; kept here so they stay out of the way.
 
-## Material and vent tubes
-- Edit the standard pipe table (Snap Ø, src/core/pipes.ts) in a small folded text box: other pipe series, other
-  countries' sizes.
-
 ## Drivers and baffle
 - Horizontal driver offset. Keep the layout maths general enough to add it.
 - Square and rectangular flanges and bodies (tweeter faceplates, AMTs). Imported as round with the longer

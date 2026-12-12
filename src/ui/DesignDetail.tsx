@@ -3,7 +3,7 @@ import type { DimKey, Project } from '../core/types';
 import type { ExactResult } from '../core/solver';
 import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
-import { DIM_NAMES, toExt } from '../core/bounds';
+import { DIM_NAMES } from '../core/bounds';
 import { BafflePreview } from './BafflePreview';
 import { ventSize, vituixcadVent } from './ventText';
 import { pipeInner, pipeLabel } from '../core/pipes';
@@ -11,8 +11,10 @@ import type { VentPlacement } from '../core/types';
 
 interface Props {
   project: Project;
-  /** The selected design (picked in the Dimensions card's Free parameters). */
+  /** The selected design (picked in the Free parameters card). */
   result: ExactResult | null;
+  /** Why no design fits at all (the search's diagnosis): nothing can be saved. The status is in the Constraints card. */
+  diagnosis: string[];
   onSave: (name: string) => void;
   /** Viewing a saved design: nothing can be changed or saved. */
   locked?: boolean;
@@ -22,14 +24,14 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-export function DesignDetail({ project, result, onSave, locked }: Props) {
+export function DesignDetail({ project, result, diagnosis, onSave, locked }: Props) {
   const [name, setName] = useState('');
   const vb = volumeBreakdown(project, result?.vent?.displacementL);
   const box = result?.box;
   const bassReflex = project.enclosure === 'bassReflex';
   const problems = result ? result.violations.length + result.ventIssues.length : 0;
 
-  const canSave = !!box && !!result && problems === 0;
+  const canSave = !!box && !!result && problems === 0 && diagnosis.length === 0;
   const save = () => {
     if (!canSave || !box) return;
     onSave(name.trim() || `${r1(box.ext.w)}×${r1(box.ext.h)}×${r1(box.ext.d)}`);
@@ -48,13 +50,14 @@ export function DesignDetail({ project, result, onSave, locked }: Props) {
         />
         <button
           disabled={!canSave}
-          title={problems > 0 ? 'Only feasible designs can be saved' : ''}
+          title={problems > 0 || diagnosis.length > 0 ? 'Only feasible designs can be saved' : ''}
           onClick={save}
         >
           Save design
         </button>
       </div>
       <h2>Design</h2>
+      <h3>Box measurements</h3>
       <table className="spec dims">
         <thead>
           <tr>
@@ -73,71 +76,53 @@ export function DesignDetail({ project, result, onSave, locked }: Props) {
           ))}
         </tbody>
       </table>
-
-      {result && problems > 0 && (
-        <div className="diagnosis" role="alert">
-          <b>constraints violated:</b>
-          <ul>
-            {result.violations.map((v) => (
-              <li key={`${v.dim}${v.kind}`} title={v.reason}>
-                {cap(DIM_NAMES[v.dim])}: {r1(toExt(v.dim, v.value, project.material))} {v.kind === 'min' ? '<' : '>'}{' '}
-                {r1(toExt(v.dim, v.limit, project.material))} ({v.label})
-              </li>
-            ))}
-            {result.ventIssues.map((v) => (
-              <li key={v}>{v}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {result && problems === 0 && <p className="ok">✓ everything fits</p>}
-      {bassReflex && result?.vent && <VentTable project={project} vent={result.vent} />}
-
-      <details className="collapsible">
+      <details className="fold">
         <summary>
-          Volume
+          volume
           <span className="summary-hint">
             {vb.gross.toFixed(2)} L gross · {vb.net.toFixed(2)} L net
           </span>
         </summary>
-      <table className="volume">
-        <tbody>
-          <tr>
-            <td>Net (required)</td>
-            <td className="numcell">{vb.net.toFixed(2)} L</td>
-          </tr>
-          {vb.drivers.map((d) => (
-            <tr key={d.driverId}>
-              <td>
-                + {d.name}
-                {d.estimated ? <span className="muted"> (estimated)</span> : ''}
-              </td>
-              <td className="numcell">{d.litres.toFixed(3)} L</td>
-            </tr>
-          ))}
-          <tr>
-            <td>+ Bracing allowance</td>
-            <td className="numcell">{vb.bracing.toFixed(2)} L</td>
-          </tr>
-          {bassReflex && (
+        <table className="volume">
+          <tbody>
             <tr>
-              <td>+ {result?.vent && result.vent.arrangement !== 'single' ? 'Vents' : 'Vent'}</td>
-              <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>
+              <td>Net (required)</td>
+              <td className="numcell">{vb.net.toFixed(2)} L</td>
             </tr>
-          )}
-          <tr className="total">
-            <td>= Gross internal</td>
-            <td className="numcell">{vb.gross.toFixed(2)} L</td>
-          </tr>
-          {box && (
+            {vb.drivers.map((d) => (
+              <tr key={d.driverId}>
+                <td>
+                  + {d.name}
+                  {d.estimated ? <span className="muted"> (estimated)</span> : ''}
+                </td>
+                <td className="numcell">{d.litres.toFixed(3)} L</td>
+              </tr>
+            ))}
             <tr>
-              <td className="muted">Box internal W×H×D</td>
-              <td className="numcell muted">{internalLitres(box.int).toFixed(2)} L</td>
+              <td>+ Bracing allowance</td>
+              <td className="numcell">{vb.bracing.toFixed(2)} L</td>
             </tr>
-          )}
-        </tbody>
-      </table>
+            {bassReflex && (
+              <tr>
+                <td>+ {result?.vent && result.vent.arrangement !== 'single' ? 'Vents' : 'Vent'}</td>
+                <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>
+              </tr>
+            )}
+            <tr className="total">
+              <td>= Gross internal</td>
+              <td className="numcell">{vb.gross.toFixed(2)} L</td>
+            </tr>
+            {box && (
+              <tr>
+                <td className="muted">Box internal W×H×D</td>
+                <td className="numcell muted">{internalLitres(box.int).toFixed(2)} L</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </details>
+
+      {bassReflex && result?.vent && <VentTable project={project} vent={result.vent} />}
 
       {box && <BafflePreview project={project} box={box} vent={result?.vent} />}
     </fieldset>
@@ -174,7 +159,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
     : [];
   return (
     <>
-      <h3>Vent</h3>
+      <h3 className="section">Vent measurements</h3>
       <table className="spec">
         <tbody>
           {rows.map(([k, val]) => (
@@ -186,7 +171,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
           {equivalents.length > 0 && (
             <tr className="group" title="The vent above as VituixCAD's Enclosure tool takes it (area per vent, length in cm): enter these there to check it. Fb stays the same.">
               <td colSpan={2} className="muted">
-                Equivalents in VituixCAD <span className="detail">(same Fb)</span>
+                Equivalents in VituixCAD <span className="detail">(to get same Fb)</span>
               </td>
             </tr>
           )}

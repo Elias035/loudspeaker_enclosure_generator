@@ -31,17 +31,18 @@ Nothing to install: it runs in your browser.
    browsers read the file once; click **Re-open** after saving.
 4. Turn **link .vxe** off to edit those values by hand (standalone). Turn it on again to go
    back to the file.
-5. Optional, for the vent: set VituixCAD's input to the intended maximum and save. Under **Vent sizing**, click
+5. Optional, for the vent: set VituixCAD's input to the intended maximum and save. Under **Vent**, click
    **Choose VituixCAD_Drivers.txt…** once and pick `C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`:
    the app then computes the vent's air velocity itself, and by default counts velocity below f3 less (Rules). For
    files it can't simulate (filters, passive parts, isobaric), copy **VmaxR** from VituixCAD's info panel instead.
    Set **Vent size: auto**. Any vent with the same Fb
    from 40 m/s down to 17.2 m/s (Rules) can then be picked with the Vent size slider, which shows the air
    velocity and vent resonance as hints; the Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
-6. In the Dimensions card, set **Constraints** for what you have decided: Width, Height and Depth each `=` a value,
-   minimize or maximize (off = free), plus optional ones such as Tweeter height = 950 or Baffle area: minimize. **Free parameters** shows what each dimension and
+6. In the **Constraints** card, set constraints for what you have decided: Width, Height and Depth each `=` a value,
+   minimize or maximize (off = free), plus optional ones such as Tweeter height = 950 or Baffle area: minimize. The **Free parameters** card shows what each dimension and
    vent choice is fixed by, and a slider or chooser for whatever is still free: move it to pick a design.
-   For a round vent, **Snap Ø** next to the Vent size slider swaps it for one button per standard drain pipe.
+   For a round vent, **Snap Ø** next to the Vent size slider swaps it for one button per standard drain pipe
+   (the pipe table can be edited in Rules).
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

@@ -266,7 +266,7 @@ function pickedSizes(p: Project, pick: VentPick): VentSize[] | null {
   if (sz.mode !== 'auto') return null;
   const counts = ventCounts(p.vent);
   const ok = (s: VentSize) => s.length > 0;
-  const pipe = pick.pipeOd !== undefined ? pipeByOd(pick.pipeOd) : undefined;
+  const pipe = pick.pipeOd !== undefined ? pipeByOd(p, pick.pipeOd) : undefined;
   if (pipe) return counts.map((c) => ventSizeAt(p, (c * pipeArea(pipe)) / 100, c, pipe)).filter(ok);
   const area = pick.areaCm2;
   if (area === undefined || !(area > 0)) return null;
@@ -300,8 +300,8 @@ function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 's
 }
 
 /** Total area of one pipe by its outer Ø, cm² (undefined when it isn't in the table). */
-const pipeAreaCm2 = (od: number): number | undefined => {
-  const pipe = pipeByOd(od);
+const pipeAreaCm2 = (p: Project, od: number): number | undefined => {
+  const pipe = pipeByOd(p, od);
   return pipe && pipeArea(pipe) / 100;
 };
 
@@ -312,7 +312,7 @@ const pipeAreaCm2 = (od: number): number | undefined => {
 export function pickFor(p: Project, pick: VentPick | undefined): VentPick | undefined {
   if (pick?.pipeOd === undefined || (p.vent.snapRound && p.vent.shape === 'round')) return pick;
   const { pipeOd, ...rest } = pick;
-  const one = pipeAreaCm2(pipeOd);
+  const one = pipeAreaCm2(p, pipeOd);
   return one === undefined ? rest : { ...rest, areaCm2: one * (pick.count ?? 1) };
 }
 
@@ -351,7 +351,7 @@ function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfi
   const sized = pickedSizes(p, pick);
   const sizedConfigs = sized ? ventConfigs(p, sized) : null;
   // Without the picked size, the sizes nearest it come first.
-  const one = pick.pipeOd !== undefined ? pipeAreaCm2(pick.pipeOd) : undefined;
+  const one = pick.pipeOd !== undefined ? pipeAreaCm2(p, pick.pipeOd) : undefined;
   const target = one !== undefined ? one * (pick.count ?? 1) : pick.areaCm2;
   if (target) configs = nearestSizesFirst(configs, target);
   const order = pick.lead ? [pick.lead, ...PICK_ORDER.filter((a) => a !== pick.lead)] : PICK_ORDER;

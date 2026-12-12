@@ -5,7 +5,7 @@ import { constraintSteps, constraintValue, shiftOptions } from './constraints';
 import { freedoms, isFree, nearestDesign, pickOf, withPart, type Freedom, type FreedomInput } from './freedoms';
 import { effectiveLength, lengthOnCurve, tuningK, ventSizing } from './ventTuning';
 import { ventConfigs } from './vent';
-import { PIPES, pipeArea, pipeByOd, pipeInner } from './pipes';
+import { DEFAULT_PIPE_TABLE, parsePipeTable, pipeArea, pipeByOd, pipeInner, pipesOf } from './pipes';
 import type { Constraint, DimConstraints, DimKey, Dims, Project, VentPick, VentSpec } from './types';
 
 const FREE: DimConstraints = { w: { on: false, mode: 'smallest' }, h: { on: false, mode: 'smallest' }, d: { on: false, mode: 'smallest' } };
@@ -54,7 +54,7 @@ function dof(p: Project): { list: Freedom[]; inp: FreedomInput; get: (k: Freedom
 
 describe('standard pipes (Snap Ø)', () => {
   it('inner Ø = outer − 2 × wall', () => {
-    expect(pipeInner(pipeByOd(110)!)).toBeCloseTo(104.6, 9);
+    expect(pipeInner(pipeByOd({}, 110)!)).toBeCloseTo(104.6, 9);
   });
 
   it('round sizes are the pipes in the range, plus the next one above it; lengths on the tuning curve', () => {
@@ -65,6 +65,24 @@ describe('standard pipes (Snap Ø)', () => {
       expect(z.areaCm2 * 100).toBeCloseTo(pipeArea(z.pipe!), 9);
       expect(effectiveLength(z.length, z.areaCm2 * 100, 1, 0.732) / (z.areaCm2 * 100)).toBeCloseTo(K, 12);
     }
+  });
+
+  it("the project's own pipe table replaces the default", () => {
+    // Range 40.2…93.4 cm²: Ø100 × 2 (72.4 cm²) is in it, Ø140 × 3 (141.0 cm²) the next one above, Ø63 × 1.9 (27.5) below.
+    const s = ventSizing(base({ snapRound: true }, { pipeTable: '# other series\n100 x 2\n140 3\nØ63 × 1,9' }));
+    expect(s.sizes.map((z) => [z.pipe?.od, z.pipe?.wall])).toEqual([[140, 3], [100, 2]]);
+  });
+
+  it('pipe table: comments and separators, problems listed by line, smallest first', () => {
+    expect(parsePipeTable(DEFAULT_PIPE_TABLE)).toEqual({ pipes: expect.any(Array), problems: [] });
+    expect(pipesOf({}).map((x) => x.od)).toEqual([32, 40, 50, 75, 90, 110, 125, 160, 200]);
+    const t = parsePipeTable('110 × 2.7  # HT\n\n90x2.2\nfoo\n110 × 3\n20 × 10\n');
+    expect(t.pipes).toEqual([{ od: 90, wall: 2.2 }, { od: 110, wall: 2.7 }]);
+    expect(t.problems).toEqual([
+      'line 4: “foo” is not outer Ø × wall',
+      'line 5: Ø110 is already listed',
+      'line 6: wall must be less than half the outer Ø',
+    ]);
   });
 
   it('a lower max air velocity (rule) leaves out the smaller pipes', () => {
@@ -97,7 +115,8 @@ describe('standard pipes (Snap Ø)', () => {
   it('a pipe vent says which pipe it is', () => {
     const res = feasibleSet(base({ snapRound: true }));
     expect(res.points.length).toBeGreaterThan(0);
-    expect(res.points.every((pt) => PIPES.includes(pt.vent!.pipe!))).toBe(true);
+    const ods = pipesOf({}).map((x) => x.od);
+    expect(res.points.every((pt) => ods.includes(pt.vent!.pipe!.od))).toBe(true);
   });
 });
 
@@ -120,7 +139,7 @@ describe('vent pick', () => {
   });
 
   it('a pipe picked before Snap Ø was turned off (or the vent made rectangular) is no longer a pipe', () => {
-    const pipe = pipeByOd(90)!;
+    const pipe = pipeByOd({}, 90)!;
     for (const q of [base({ snapRound: false }), base({ snapRound: true, shape: 'rect' })]) {
       const r = exactSolve(q, given, { pipeOd: 90, lead: 'size' })!;
       expect(r.vent!.pipe).toBeUndefined();

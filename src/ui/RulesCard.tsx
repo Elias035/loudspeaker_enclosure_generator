@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { Project } from '../core/types';
+import { DEFAULT_PIPE_TABLE, parsePipeTable } from '../core/pipes';
 import { RULE_IDS, RULES, ruleOn, type RuleId } from '../core/rules';
 import { NumField } from './NumField';
 import { Row } from './FormRow';
@@ -13,7 +15,7 @@ interface Props {
  * rules are checkboxes; changing one from its default counts as changed.
  */
 export function RulesCard({ project: p, onChange }: Props) {
-  const changed = RULE_IDS.filter((id) => p.rules[id] !== undefined).length;
+  const changed = RULE_IDS.filter((id) => p.rules[id] !== undefined).length + (p.pipeTable !== undefined ? 1 : 0);
   const setRule = (id: RuleId, v: number | undefined) => {
     const rules = { ...p.rules };
     if (v === undefined) delete rules[id];
@@ -57,13 +59,64 @@ export function RulesCard({ project: p, onChange }: Props) {
           );
         })}
       </div>
+      <PipeTable project={p} onChange={onChange} />
       {changed > 0 && (
         <button
           className="quiet"
-          title="Clear every rule here back to its default"
-          onClick={() => onChange({ ...p, rules: {} })}
+          title="Clear every rule here back to its default, the standard pipes too"
+          onClick={() => onChange({ ...p, rules: {}, pipeTable: undefined })}
         >
           Reset rules
+        </button>
+      )}
+    </details>
+  );
+}
+
+/**
+ * The standard pipes Snap Ø picks from, as text (one `outer Ø × wall` per line, `#` comments), in a fold. Applied when
+ * the box loses focus, so typing doesn't re-solve; lines that aren't a pipe are listed under it and skipped.
+ */
+function PipeTable({ project: p, onChange }: Props) {
+  const saved = p.pipeTable ?? DEFAULT_PIPE_TABLE;
+  const [text, setText] = useState(saved);
+  useEffect(() => setText(saved), [saved]);
+  const { pipes, problems } = parsePipeTable(text);
+  const commit = () => {
+    if (text !== saved) onChange({ ...p, pipeTable: text === DEFAULT_PIPE_TABLE ? undefined : text });
+  };
+
+  return (
+    <details className="fold">
+      <summary>
+        standard pipes (Snap Ø){p.pipeTable !== undefined && <span className="muted"> · changed</span>}
+      </summary>
+      <textarea
+        className="paste"
+        rows={Math.min(14, text.split('\n').length + 1)}
+        spellCheck={false}
+        value={text}
+        title="One pipe per line: outer Ø × wall, mm, as sold (e.g. 110 × 2.7). # starts a comment (a series name, its standard). Snap Ø offers every pipe in the air velocity range, plus the next one up. Applied when you leave the box."
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+      />
+      <p className="muted small">
+        {pipes.length} pipe{pipes.length === 1 ? '' : 's'}
+        {pipes.length > 0 && `, Ø${pipes[0].od}…${pipes[pipes.length - 1].od}`}
+      </p>
+      {problems.length > 0 && (
+        <div className="diagnosis small">
+          skipped:
+          <ul>
+            {problems.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {p.pipeTable !== undefined && (
+        <button className="quiet" title="Back to the default table: PP HT pipe (EN 1451-1) and PVC-U KG pipe (EN 1401-1)" onClick={() => onChange({ ...p, pipeTable: undefined })}>
+          Default pipes
         </button>
       )}
     </details>

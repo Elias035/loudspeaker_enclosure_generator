@@ -4,7 +4,7 @@ import { pickFor, type ExactResult, type FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
 import { freedoms, isFree, nearestDesign, pickOf, shiftFor, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
 import { ventSizing } from '../core/ventTuning';
-import { PIPES } from '../core/pipes';
+import { pipesOf } from '../core/pipes';
 import { F1Hint, VelocityHint } from './VentHints';
 
 interface Props {
@@ -47,8 +47,8 @@ export function FreeParameters({ project, result, steps, exact, given, pick, onP
   };
 
   return (
-    <>
-      <h3 className="section">Free parameters</h3>
+    <section className="card">
+      <h2>Free parameters</h2>
       <p className="small freesummary">
         {free.length === 0 ? <span className="ok">✓ fully constrained</span> : <span className="muted">{free.length} free: {free.map((f) => f.name.toLowerCase()).join(', ')}</span>}
       </p>
@@ -67,7 +67,7 @@ export function FreeParameters({ project, result, steps, exact, given, pick, onP
           />
         ))}
       </div>
-    </>
+    </section>
   );
 }
 
@@ -173,10 +173,12 @@ function SizeDetail({ vent: v, project: p }: { vent: VentPlacement; project: Pro
 
 /** Snap Ø, next to the Vent size control (round vents of auto size): the slider becomes one button per standard pipe. */
 function SnapToggle({ project: p, onProjectChange }: { project: Project; onProjectChange: (p: Project) => void }) {
+  const pipes = pipesOf(p);
+  const range = pipes.length ? ` (Ø${pipes[0].od}…${pipes[pipes.length - 1].od})` : '';
   return (
     <label
       className="snap"
-      title={`Standard drain pipes only (Ø${PIPES[0].od}…${PIPES[PIPES.length - 1].od}), each with its own inner Ø and wall: one button per pipe in the air velocity range; dimmed ones don’t fit this box. Length on the tuning curve, so Fb stays the same.`}
+      title={`Standard drain pipes only${range}, each with its own inner Ø and wall: one button per pipe in the air velocity range; dimmed ones don’t fit this box. Length on the tuning curve, so Fb stays the same. Edit the pipes in Rules, Standard pipes.`}
     >
       <input
         type="checkbox"

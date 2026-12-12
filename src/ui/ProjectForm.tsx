@@ -6,7 +6,7 @@ import { Diagram, FileButton, Fold, Row, SpecTable } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
 import type { VentModelControl } from './driverDbSource';
-import { VentRequirements } from './VentRequirements';
+import { VentPrompts, VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
 import { DEFAULT_ROUND_VENT_WALL } from '../core/bounds';
 import {
@@ -50,6 +50,7 @@ interface Props {
 
 export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
   const [hotId, setHot] = useState<string | null>(null);
+  const [ventOpen, setVentOpen] = useState(false);
   const hot: HotProps = { hot: hotId, onHot: setHot };
 
   const set = <K extends keyof Project>(k: K, v: Project[K]) => onChange({ ...p, [k]: v });
@@ -218,8 +219,8 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
       </details>
 
       {bassReflex && (
-        <>
-          <h3 className="section">Vent</h3>
+        <details className="collapsible" onToggle={(e) => setVentOpen(e.currentTarget.open)}>
+          <summary>Vent</summary>
           <div className="form3">
             <Row label="Number of vents">
               <select
@@ -326,12 +327,19 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
               </Row>
             )}
           </div>
-          <Diagram>
-            <VentFront vent={V} {...hot} />
-            <VentSide {...hot} />
-          </Diagram>
-          <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel} />
-        </>
+          <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel}>
+            <Diagram>
+              <VentFront vent={V} {...hot} />
+              <VentSide {...hot} />
+            </Diagram>
+          </VentRequirements>
+        </details>
+      )}
+      {/* Folded, what needs action still shows, right under the Vent header. */}
+      {bassReflex && !ventOpen && (
+        <div className="foldprompts">
+          <VentPrompts project={p} linked={linked} ventModel={ventModel} />
+        </div>
       )}
 
       <details className="collapsible">

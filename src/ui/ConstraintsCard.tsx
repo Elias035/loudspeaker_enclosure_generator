@@ -1,34 +1,25 @@
-import type { Constraint, ConstraintMode, ConstraintQuantity, DimConstraint, DimKey, Dims, FeasiblePoint, Project, RatioPreset, VentPick } from '../core/types';
-import type { ExactResult, FeasibleResult } from '../core/solver';
+import type { Constraint, ConstraintMode, ConstraintQuantity, DimConstraint, DimKey, Project, RatioPreset } from '../core/types';
 import { autoMins, DIM_NAMES, toExt } from '../core/bounds';
 import { useMemo } from 'react';
-import { activeConstraints, CONSTRAINT_HINTS, CONSTRAINT_NAMES, CONSTRAINT_UNITS, MODE_NAMES, RATIOS, type ConstraintStep } from '../core/constraints';
+import { activeConstraints, CONSTRAINT_HINTS, CONSTRAINT_NAMES, CONSTRAINT_UNITS, MODE_NAMES, RATIOS } from '../core/constraints';
 import { NumField } from './NumField';
-import { FreeParameters } from './FreeParameters';
+import { DesignStatus } from './DesignStatus';
+import type { ExactResult } from '../core/solver';
 
 interface Props {
   project: Project;
   onProjectChange: (p: Project) => void;
-  result: FeasibleResult;
-  /** The constraint filtering steps over `result.points` (see `constraintSteps`). */
-  steps: ConstraintStep[];
-  /** The selected design, and the two external dimensions it was solved from. */
+  /** For the status above the rows: the selected design, and why nothing fits (the search's diagnosis). */
   exact: ExactResult | null;
-  given: Partial<Dims>;
-  /** The vent picked for it, if any. */
-  ventPick?: VentPick;
-  /** Free parameters: select a design's box (keeping the vent pick), or pick the vent. */
-  onPickBox: (pt: FeasiblePoint) => void;
-  onVentPick: (pick: VentPick) => void;
-  onShift: (shift: number) => void;
+  diagnosis: string[];
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 
-export function DimensionPicker({ project, onProjectChange, result, steps, exact, given, ventPick, onPickBox, onVentPick, onShift }: Props) {
-  const { diagnosis } = result;
+/** Constraints: the design decisions (W, H, D and optional ones), under the design's status (✓, or what doesn't fit). */
+export function ConstraintsCard({ project, onProjectChange, exact, diagnosis }: Props) {
   const mins = useMemo(() => autoMins(project), [project]);
   const m = project.material;
 
@@ -37,20 +28,9 @@ export function DimensionPicker({ project, onProjectChange, result, steps, exact
 
   return (
     <section className="card">
-      <h2>Dimensions</h2>
+      <h2>Constraints</h2>
+      <DesignStatus project={project} result={exact} diagnosis={diagnosis} />
 
-      {diagnosis.length > 0 && (
-        <div className="diagnosis" role="alert">
-          <b>Nothing fits.</b>
-          <ul>
-            {diagnosis.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <h3 className="section">Constraints</h3>
       <div className="goals dimrows">
         {DIMS.map((dim) => {
           const c = project.dimConstraints[dim];
@@ -80,19 +60,6 @@ export function DimensionPicker({ project, onProjectChange, result, steps, exact
         })}
       </div>
       <ConstraintRows constraints={project.constraints} onChange={(constraints) => onProjectChange({ ...project, constraints })} />
-
-      <FreeParameters
-        project={project}
-        result={result}
-        steps={steps}
-        exact={exact}
-        given={given}
-        pick={ventPick}
-        onProjectChange={onProjectChange}
-        onPickBox={onPickBox}
-        onVentPick={onVentPick}
-        onShift={onShift}
-      />
     </section>
   );
 }

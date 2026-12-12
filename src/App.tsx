@@ -11,7 +11,8 @@ import { loadState, newId, parseState, saveState, type AppState, type SavedDesig
 import { ProjectForm } from './ui/ProjectForm';
 import { RulesCard } from './ui/RulesCard';
 import { DriverList } from './ui/DriverList';
-import { DimensionPicker } from './ui/DimensionPicker';
+import { ConstraintsCard } from './ui/ConstraintsCard';
+import { FreeParameters } from './ui/FreeParameters';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
@@ -180,14 +181,15 @@ export function App() {
           <RulesCard project={project} onChange={setProject} />
         </fieldset>
         <fieldset className={locked ? 'col locked' : 'col'} disabled={locked}>
-          <DimensionPicker
+          <ConstraintsCard project={project} onProjectChange={setProject} exact={exact} diagnosis={result.diagnosis} />
+          <FreeParameters
             project={project}
-            onProjectChange={setProject}
             result={result}
             steps={steps}
             exact={exact}
             given={given}
-            ventPick={ventPick}
+            pick={ventPick}
+            onProjectChange={setProject}
             onPickBox={selectBox}
             onVentPick={setVentPick}
             onShift={setShift}
@@ -209,6 +211,7 @@ export function App() {
             locked={locked}
             project={shown}
             result={exact}
+            diagnosis={result.diagnosis}
             onSave={save}
           />
           <SavedDesigns

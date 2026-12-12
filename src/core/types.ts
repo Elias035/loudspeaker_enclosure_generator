@@ -229,6 +229,8 @@ export interface Project {
   basis: VxeBasis | null;
   /** The user's own values for rules (see rules.ts); a missing one uses its default. */
   rules: Rules;
+  /** The user's own standard pipe table for Snap Ø (text, see pipes.ts); missing = the default table. */
+  pipeTable?: string;
 }
 
 export interface VxeBasis {

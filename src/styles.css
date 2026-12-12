@@ -127,7 +127,7 @@ details.collapsible > summary:hover { color: var(--ink); }
 details.collapsible[open] > summary { margin-bottom: 6px; }
 .summary-hint { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 12px; color: #7a7a7a; }
 
-/* Dimensions card */
+/* Constraints card */
 
 
 /* Design card */
@@ -166,6 +166,12 @@ svg.baffle .muted-text { fill: var(--ink-2); }
 .form3 .val select { width: 100%; }
 .form3 .val .readout { padding: 0 6px; font-variant-numeric: tabular-nums; }
 .filerow { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+/* Vent section: the sizing rows a little apart from the vent's own fields above them. */
+.ventsizing { margin-top: 14px; }
+/* Prompts of a folded section, right under its header (the empty note list takes no room). */
+.foldprompts { margin: 2px 0 0 14px; }
+.foldprompts .autonotes { margin-top: 0; }
+.foldprompts .autonotes:empty { display: none; }
 .form3 .unit select { width: 100%; }
 
 /* Collapsible card (title only when closed) */
@@ -252,7 +258,7 @@ svg.schematic .dimline.inactive:not(.hot) line.d { stroke-dasharray: 3 2; }
 .softwarn::before { content: '⚠ '; }
 .form3 > .softwarn { grid-column: 1 / -1; margin: 0 0 2px; }
 
-/* Constraint and goal rows (Dimensions card) */
+/* Constraint rows (Constraints card) */
 .goals { display: flex; flex-direction: column; gap: 4px; }
 /* Constraint rows: W, H, D (always there) and the optional ones share columns: on · what · mode · value · last */
 .goal { display: grid; grid-template-columns: auto 130px 96px minmax(110px, auto) 1fr; gap: 6px; align-items: center; justify-items: start; }
@@ -269,7 +275,7 @@ button.addgoal { margin-top: 6px; }
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* Free parameters (Dimensions card): name | control | value; a detail line under the vent size */
+/* Free parameters card: name | control | value; a detail line under the vent size */
 .freesummary { margin: 0 0 6px; }
 .freedoms { display: grid; grid-template-columns: 130px 1fr 72px; gap: 4px 8px; align-items: center; }
 .freedoms .fname.muted { color: var(--ink-2); }

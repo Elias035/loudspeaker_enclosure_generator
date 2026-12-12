@@ -23,7 +23,7 @@ The enclosure generator keeps Fb and offers every vent size on the same tuning c
 | 2 | Vent resonance | a hint next to the Vent size slider: f₁; keep it well above the woofer's low-pass |
 | 3 | Fit | required: the vent fits in the box with the drivers (placement, clearances, depth; see the Rules card) |
 
-If no vent can fit, the Dimensions card says why.
+If no vent can fit, the Constraints card says why.
 
 ## 2. Vent air velocity
 
@@ -33,9 +33,9 @@ two vents, each carries half the air through half the area, so the velocity is t
 
 **Source.** Two ways, the first preferred:
 1. **The app's vent model.** With a linked bass reflex .vxe and VituixCAD's driver database
-   (`C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`, chosen once under *Vent sizing*),
+   (`C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`, chosen once under *Vent*),
    the app computes the vent's air velocity over frequency itself (src/core/ventModel.ts). VmaxR then shows the
-   computed peak (read-only), and *Vent sizing → details* gives the peak, the in-band (counted) velocity (below) and f3.
+   computed peak (read-only), and *Vent → details* gives the peak, the in-band (counted) velocity (below) and f3.
 2. **VmaxR typed in.** Otherwise, read VituixCAD's info panel, STATISTICS → `VmaxR` (m/s, with the frequency), with the
    input set to the intended maximum (step 3), and enter it as **VmaxR (VituixCAD)**. It is the value for the vent as
    set (the linked file's vent, or the area, length and count entered by hand).
@@ -165,7 +165,7 @@ Fit then decides within that range.
 
 ## 5. What the app does
 
-**Inputs** (Enclosure card, bass reflex, section *Vent sizing*): Driver data (VituixCAD) when linked, VmaxR (VituixCAD; computed when the vent model applies) and Vent size; the two
+**Inputs** (Enclosure card, bass reflex, section *Vent*): Driver data (VituixCAD) when linked, VmaxR (VituixCAD; computed when the vent model applies) and Vent size; the two
 velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it).
 
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
@@ -188,16 +188,17 @@ solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on
 that fits in each box. With count `auto` it tries 1 and 2 vents.
 
 **Snap Ø.** Real round vents are usually drain pipes, so with Shape round and Vent size auto the
-sizes can be limited to standard pipes (Dimensions card, Free parameters: *Snap Ø* next to the Vent
-size slider). The pipes are
+sizes can be limited to standard pipes (Free parameters card: *Snap Ø* next to the Vent
+size slider). The default pipes are
 in [src/core/pipes.ts](../src/core/pipes.ts): PP "HT" soil and waste pipe, EN 1451-1, Ø32 × 1.8 …
 Ø160 × 3.9 (Ostendorf HT datasheet), and PVC-U "KG" sewer pipe, EN 1401-1 SN4, Ø200 × 4.9
-(Pipelife catalogue). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
+(Pipelife catalogue). Other series or countries' sizes: edit the table in Rules, *standard pipes (Snap Ø)*
+(one `outer Ø × wall` per line, mm; saved with the project). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
 footprint and displacement; the Vent wall fields (Material) are for the other vents. The solver tries
 every pipe whose area (× number of vents) lies in [S_lo, S_hi], plus the next pipe up, each with
 its length on the tuning curve. With no pipe in the range, the app says so.
 
-**Free parameters** (Dimensions card). Vent size is a slider along the tuning curve: any area
+**Free parameters** (its own card). Vent size is a slider along the tuning curve: any area
 from S_lo to S_hi, with the air velocity (what it suits) and f₁ as hints. With Snap Ø it is one
 button per pipe in the range instead; pipes that don't fit the box are dimmed. Moving it re-solves the
 selected box with that vent; if it doesn't fit, the largest smaller size that does is used (a pipe: the nearest
@@ -209,13 +210,13 @@ Design card's side view shows what a design gets. Each box keeps the largest, fe
 free space at its end first); the Free parameters controls pick another.
 
 **Outputs.**
-- Enclosure card, *Vent sizing → details*: the vent model's peak, in-band velocity and f3; the auto range (area,
+- Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the auto range (area,
   length, velocity, f₁). Always visible: why auto fell back. The vent as set is in the file's details (linked) or
   the fields above it.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
 - Design card, Vent table: location, section, area, length; when auto picked a different size or count, also a
-  separate group *Equivalents in VituixCAD (same Fb)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
+  separate group *Equivalents in VituixCAD (to get same Fb)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
   VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
@@ -238,7 +239,7 @@ gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
 - Rectangular vents and slots use the Ø of a round vent with the same area for the end correction, as a round vent
-  in VituixCAD would, so the Equivalents in VituixCAD (same Fb) hold for them too. A flat slot's end correction and
+  in VituixCAD would, so the Equivalents in VituixCAD (to get same Fb) hold for them too. A flat slot's end correction and
   friction differ: a slot against panels tunes a little lower than this predicts, and its flat airway gets noisy
   sooner. Measure Fb of the built box.
 - A slot (Shape: slot) is one vent across the whole inside width, along the bottom panel (else the top). The side

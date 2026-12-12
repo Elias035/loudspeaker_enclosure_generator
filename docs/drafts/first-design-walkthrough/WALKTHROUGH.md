@@ -34,7 +34,7 @@ The values below that don't come from the files (panel thickness, margins, const
 ## The screen
 
 - **Left column:** your inputs, in the Drivers, Enclosure and Rules cards.
-- **Middle column:** the Dimensions card, where you pick a design.
+- **Middle column:** the Constraints and Free parameters cards, where you pick a design.
 - **Right column:** the selected design, and your saved designs.
 
 ## 1. Start from a blank enclosure
@@ -75,7 +75,7 @@ This tells the app how fast the air in the vent moves, so it can offer other ven
 1. Click **Choose VituixCAD_Drivers.txt…** and pick VituixCAD's driver database (path above).
 2. **VmaxR** then becomes a read-out. It should be close to the info text's **27.5 m/s @ 23.1 Hz**, at the file's
    30 W input.
-3. Open **▸ details** under Vent sizing: **In band** gives a lower velocity than the peak. That's because 23.1 Hz is
+3. Open **▸ details** under Vent: **In band** gives a lower velocity than the peak. That's because 23.1 Hz is
    below f3 (36.2 Hz), and by default the app counts velocity below f3 less (Rules: Vent velocity in band). The
    in-band velocity is the one that sizes the vent.
 4. If the driver database doesn't load, type **27.5** into VmaxR yourself. That's what the info text is for.

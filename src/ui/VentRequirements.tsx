@@ -12,6 +12,8 @@ interface Props {
   /** The vent comes from a linked .vxe file. */
   linked: boolean;
   ventModel: VentModelControl;
+  /** Shown under the details fold (the vent diagram). */
+  children?: ReactNode;
 }
 
 const f1 = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
@@ -22,10 +24,10 @@ const span = (a: number, b: number, digits = 1) => `${f1(Math.min(a, b), digits)
 const DB_PATH = 'C:\\Users\\Public\\Documents\\VituixCAD\\Enclosure\\VituixCAD_Drivers.txt';
 
 /**
- * Vent sizing: the air velocity at max input (the app's vent model, or VituixCAD's VmaxR typed in), and whether the solver keeps the vent as set or
+ * Vent sizing (the second half of the Enclosure card's Vent section): the air velocity at max input (the app's vent model, or VituixCAD's VmaxR typed in), and whether the solver keeps the vent as set or
  * offers any size with the same tuning (the Vent size slider in Free parameters). See docs/VENT_REQUIREMENTS.md.
  */
-export function VentRequirements({ project: p, setVent, linked, ventModel: vm }: Props) {
+export function VentRequirements({ project: p, setVent, linked, ventModel: vm, children }: Props) {
   const V = p.vent;
   const sz = ventSizing(p);
   const vel = sz.velocity;
@@ -78,8 +80,7 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
   }
 
   return (
-    <>
-      <h3 className="section">Vent sizing</h3>
+    <div className="ventsizing">
       {linked && (
         <div className="filerow small">
           <span className="muted">Driver data (VituixCAD):</span>
@@ -132,42 +133,58 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm }:
           </select>
         </Row>
       </div>
-      <ul className="autonotes">
-        {vel.kind === 'none' && !linked && <li>Air velocity unknown: enter VmaxR.</li>}
-        {linked && !db && <li>Choose VituixCAD's driver database to compute the velocity here (else type VmaxR).</li>}
-        {linked && db && 'needsPermission' in db && (
-          <li>
-            The browser needs your OK to read {db.file} again. <button onClick={vm.reconnect}>Reconnect</button>
-          </li>
-        )}
-        {linked && vm.why && <li>No vent model: {vm.why}. Type VmaxR from VituixCAD.</li>}
-        {vel.kind === 'stale' && <li>VmaxR is ignored: it was {vel.why}. Read it again in VituixCAD.</li>}
-        {sz.notes.map((n) => (
-          <li key={n}>{n} Using the vent as set.</li>
-        ))}
-      </ul>
-      {linked && db && 'problems' in db && (
-        <div className="diagnosis small">
-          can't use {db.file}:
-          <ul>
-            {db.problems.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <VentPrompts project={p} linked={linked} ventModel={vm} />
       {rows.length > 0 && (
         <Fold label="details">
           <SpecTable className="wide" rows={rows} />
         </Fold>
       )}
-      {sz.issues.length > 0 && (
-        <div className="diagnosis small">
-          {sz.issues.map((m) => (
-            <div key={m}>{m}</div>
-          ))}
-        </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * What needs action for the vent's air velocity (choose the driver database, type VmaxR, why auto fell back) and
+ * what can't be tried. Shown inside the Vent section, and under its header while it is folded.
+ */
+export function VentPrompts({ project: p, linked, ventModel: vm }: Pick<Props, 'project' | 'linked' | 'ventModel'>) {
+  const sz = ventSizing(p);
+  const vel = sz.velocity;
+  const db = vm.status;
+  return (
+    <>
+    <ul className="autonotes">
+      {vel.kind === 'none' && !linked && <li>Air velocity unknown: enter VmaxR.</li>}
+      {linked && !db && <li>Choose VituixCAD's driver database to compute the velocity here (else type VmaxR).</li>}
+      {linked && db && 'needsPermission' in db && (
+        <li>
+          The browser needs your OK to read {db.file} again. <button onClick={vm.reconnect}>Reconnect</button>
+        </li>
       )}
+      {linked && vm.why && <li>No vent model: {vm.why}. Type VmaxR from VituixCAD.</li>}
+      {vel.kind === 'stale' && <li>VmaxR is ignored: it was {vel.why}. Read it again in VituixCAD.</li>}
+      {sz.notes.map((n) => (
+        <li key={n}>{n} Using the vent as set.</li>
+      ))}
+    </ul>
+    {linked && db && 'problems' in db && (
+      <div className="diagnosis small">
+        can't use {db.file}:
+        <ul>
+          {db.problems.map((m, i) => (
+            <li key={i}>{m}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+    {sz.issues.length > 0 && (
+      <div className="diagnosis small">
+        {sz.issues.map((m) => (
+          <div key={m}>{m}</div>
+        ))}
+      </div>
+    )}
     </>
   );
 }

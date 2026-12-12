@@ -1,7 +1,7 @@
 import type { Pipe, Project, VentSpec } from './types';
 import { rule, ruleOn } from './rules';
 import { countedVelocity, simulate } from './ventModel';
-import { PIPES, pipeArea } from './pipes';
+import { pipeArea, pipesOf } from './pipes';
 
 /**
  * Vent sizes on the tuning curve, with their air velocity at max input and first pipe resonance (shown as hints;
@@ -203,7 +203,7 @@ export function ventSizing(p: Project): VentSizing {
   if (spec.snapRound && spec.shape === 'round') {
     // Snap Ø: standard pipes only. Every pipe in the range, and the next one above it (slower than the ideal).
     for (const count of counts) {
-      const areas = PIPES.map((pipe) => ({ pipe, S: count * pipeArea(pipe) }));
+      const areas = pipesOf(p).map((pipe) => ({ pipe, S: count * pipeArea(pipe) }));
       const above = areas.find((a) => a.S > hi * (1 + 1e-9));
       for (const { pipe, S } of areas) {
         if (S < sLo * (1 - 1e-9) || (S > hi * (1 + 1e-9) && pipe !== above?.pipe)) continue;
@@ -212,7 +212,7 @@ export function ventSizing(p: Project): VentSizing {
       }
     }
     sizes.sort((a, b) => b.areaCm2 - a.areaCm2);
-    if (sizes.length === 0) out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm² (Snap Ø). Turn Snap Ø off.`);
+    if (sizes.length === 0) out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm² (Snap Ø). Turn Snap Ø off, or add pipes (Rules, Standard pipes).`);
   } else {
     const n = hi / sLo < 1.01 ? 1 : AUTO_SIZES;
     const areas = Array.from({ length: n }, (_, i) => (n === 1 ? hi : hi * Math.pow(sLo / hi, i / (n - 1))));
