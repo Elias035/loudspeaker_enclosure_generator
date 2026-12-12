@@ -13,6 +13,7 @@
   --bad: #ff6b5e;
   --good: #3ccf55;
   --warn: #e0b341;
+  --missing: #b8955a;
   --vent: #5fd0c0;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 14px;
@@ -84,6 +85,7 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .ok { color: var(--good); font-weight: 600; }
 .hint-ok { color: var(--good); }
 .hint-warn { color: var(--warn); }
+.hint-missing { color: var(--missing); }
 
 .driverlist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .driver.open { border-bottom: 1px solid var(--line-soft); padding-bottom: 8px; margin-bottom: 4px; }
@@ -273,6 +275,8 @@ input[type='number']::-webkit-outer-spin-button, input[type='number']::-webkit-i
 .freedoms .fname.muted { color: var(--ink-2); }
 .freedoms .fctl { min-width: 0; }
 .freedoms .fixedby { font-size: 12px; color: var(--ink-2); }
+.freedoms .fixedby.hang { display: flex; gap: 0.35em; }
+.freedoms .fixedby.hang > :first-child { flex: none; }
 .freedoms .numcell { text-align: right; font-variant-numeric: tabular-nums; }
 .freedoms .detail { grid-column: 2 / -1; margin-top: -3px; font-size: 12px; color: var(--ink-2); }
 /* Vent size hints: velocity | f₁ in fixed columns, tabular figures */

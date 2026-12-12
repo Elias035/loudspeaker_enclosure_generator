@@ -14,7 +14,12 @@ const IN_BAND_HINT = `Air velocity at max input, in band: velocity below f3 coun
  * app's vent model with the rule on), and what it suits, coloured by how much to worry.
  */
 export function VelocityHint({ project, velocity }: { project: Project; velocity?: number }) {
-  if (velocity === undefined) return <span className="muted">velocity unknown</span>;
+  if (velocity === undefined)
+    return (
+      <span className="hint-missing" title="The vent's air velocity needs VmaxR or the vent model: see Vent sizing in the Enclosure card.">
+        velocity unknown
+      </span>
+    );
   const use = velocityUse(project, velocity);
   const vs = velocityState(project);
   const inBand = vs.kind === 'ok' && vs.source === 'model' && vs.inBand;

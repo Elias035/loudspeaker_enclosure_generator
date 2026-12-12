@@ -88,7 +88,14 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
   const isTweeter = f.key === 'twHeight' || f.key === 'twTop';
   const value = f.value === undefined ? '' : isDim || isTweeter ? `${r1(f.value)} mm` : f.key === 'ventSize' ? `${r1(f.value)} cm²` : '';
   let control;
-  if (s.kind === 'fixed') control = <span className="fixedby">fixed: {s.by}</span>;
+  // `fixed:` as a hanging label: a reason that wraps lines up with its own first line, not under `fixed:`.
+  if (s.kind === 'fixed')
+    control = (
+      <span className="fixedby hang">
+        <span>fixed:</span>
+        <span>{s.by}</span>
+      </span>
+    );
   else if (s.kind === 'solved') control = <span className="fixedby">{s.by}</span>;
   else if (s.kind === 'free') {
     if (isDim) control = <StopSlider stops={s.stops!} value={f.value} title={`${f.name}: designs that fit`} onChange={(v) => onBox(f.key as DimKey, v)} />;

@@ -52,6 +52,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 | `--good` | `#3ccf55` | "✓ everything fits" |
 | `--bad` | `#ff6b5e` | Invalid input border, problems |
 | `--warn` | `#e0b341` | Soft warnings (`p.softwarn`, `⚠` prefix): a valid choice with a cost, e.g. a slow search |
+| `--missing` | `#b8955a` | A value that can't be shown because an input is missing (`.hint-missing`: `velocity unknown`); muted amber, quieter than `--warn` |
 | `--vent` | `#5fd0c0` | Vents in the baffle preview |
 | (dimmed) | `#6e6e6e` | Placeholders, values equal in a comparison |
 
@@ -285,7 +286,8 @@ rules` appears when any of them is changed.
   two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
   and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
   Location · Arrangement (2 vents) · Squeeze (rectangular) · Vent position. A DOF that
-  something else decides has a dimmed name and `fixed: <what>` in the control cell (the `=`
+  something else decides has a dimmed name and `fixed: <what>` in the control cell (`fixed:` is a hanging label:
+a reason that wraps lines up with its own first line) (the `=`
   constraint such as `Height = 1000`, the filter step that left one value such as `Width: minimize` or
   `Baffle area: minimize`, the Enclosure-card setting, or the automatic rule); the dimension
   solved from the volume says `from the volume`. Free box dimensions get a slider over the
