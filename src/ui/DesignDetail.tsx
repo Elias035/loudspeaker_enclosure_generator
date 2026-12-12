@@ -157,10 +157,12 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
   const rows: [string, string][] = [
     ['Location', v.location === 'front' ? 'Front' : 'Rear'],
     ...(n > 1 ? ([['Vents', `2, ${ARRANGEMENT[v.arrangement]}`]] as [string, string][]) : []),
-    ['Section', v.pipe ? `${pipeLabel(v.pipe)}, inner Ø ${r1(pipeInner(v.pipe))} mm` : `${ventSize(v)} mm`],
+    ['Section', v.pipe ? `${pipeLabel(v.pipe)}, inner Ø ${r1(pipeInner(v.pipe))} mm` : `${v.slot ? 'slot, ' : ''}${ventSize(v)} mm`],
     ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
     ['Length', `${Math.round(v.length)} mm`],
-    ...(against.length ? ([['Against', against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][]) : []),
+    ...(against.length
+      ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
+      : []),
   ];
   // What to enter in VituixCAD for the same Fb, in its own units: a group of its own, not part of what to build.
   const equivalents: [string, string][] = vx

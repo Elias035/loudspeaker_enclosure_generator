@@ -10,10 +10,10 @@ import type {
   VentSpec,
 } from './types';
 import { depthAtRadius } from './driver';
-import { basketDia, stackPositions } from './layout';
+import { basketDia, slotReserve, stackPositions } from './layout';
 import { baffleOf, rectVentWall, roundVentWall } from './bounds';
 import { rule } from './rules';
-import { ventSizing, type VentSize } from './ventTuning';
+import { ventCounts, ventSizing, type VentSize } from './ventTuning';
 import { pipeInner } from './pipes';
 
 const MM3_PER_L = 1e6;
@@ -33,8 +33,7 @@ export interface VentShape {
 /** Inner cross-section area of all vents together, mm². */
 export const ventTotalArea = (spec: VentSpec): number => spec.areaCm2 * 100;
 
-/** Counts the requirements allow, preferred first (one vent is simpler). */
-export const ventCounts = (spec: VentSpec): (1 | 2)[] => (spec.count === 'auto' ? [1, 2] : [spec.count]);
+export { ventCounts };
 
 /**
  * Candidate shapes for one of `count` vents (each gets an equal share of the area), grouped by squareness:
@@ -47,7 +46,7 @@ export function ventShapes(spec: VentSpec, m: Material, count: 1 | 2 = 1): VentS
   const w2 = 2 * rectVentWall(m);
   const dia = 2 * Math.sqrt(A / Math.PI);
   const round: VentShape = { section: { kind: 'round', dia }, aspect: 1, outerW: dia + r2, outerH: dia + r2 };
-  if (spec.shape === 'round') return [[round]];
+  if (spec.shape !== 'rect') return [[round]];
   const maxA = Math.max(1, spec.maxAspect);
   const aspects = ASPECT_LADDER.filter((a) => a < maxA - EPS);
   aspects.push(maxA);
@@ -85,6 +84,15 @@ const panelAt = (p: Project, location: VentLocation): number => (location === 'f
 /** Tube length inside the box: the physical length minus the panel it is mounted in. */
 export function ventInsideLength(p: Project, location: VentLocation, length = p.vent.length): number {
   return Math.max(0, length - panelAt(p, location));
+}
+
+/**
+ * A slot's cross-section in a box `intW` wide inside: the airway spans the whole width (the side panels are two of its
+ * walls, the bottom or top panel a third), with a shelf of the rectangular vent wall as the fourth.
+ */
+export function slotShape(areaMm2: number, intW: number, wall: number): VentShape {
+  const h = areaMm2 / intW;
+  return { section: { kind: 'rect', w: intW, h }, aspect: Math.max(intW / h, h / intW), outerW: intW, outerH: h + wall };
 }
 
 /** Volume the tubes take inside the box (outer cross-section × inside length × count), litres. */
@@ -144,8 +152,13 @@ function tubeOpen(against: Against, count: 1 | 2): (PanelSide | null)[] {
 
 export interface VentConfig {
   shape: VentShape;
-  /** Panel used as one airway wall (rectangular only). */
+  /** Panel used as one airway wall (rectangular only). A slot: its bottom or top panel (the side panels too). */
   against: Against;
+  /**
+   * A slot: its shape, end gap and displacement depend on the box width. Until `atWidth` sets them for a box, they are
+   * lower bounds (no end gap, the airway without the shelf), so limits drawn from them never rule a box out.
+   */
+  slot?: true;
   count: 1 | 2;
   /** Preference group: larger (slower) vent sizes first, then fewer vents, then rounder shapes (0 = most preferred). */
   rank: number;
@@ -186,6 +199,27 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
         if (length < panelAt(p, location) - EPS) continue;
         const insideLength = ventInsideLength(p, location, length);
         for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
+          if (p.vent.shape === 'slot') {
+            for (const against of ['bottom', 'top'] as const) {
+              const shape = slotShape(size.areaCm2 * 100, Math.sqrt(size.areaCm2 * 100), 0);
+              any = true;
+              out.push({
+                shape,
+                against,
+                slot: true,
+                count,
+                rank,
+                size,
+                location,
+                arrangement,
+                length,
+                insideLength,
+                endGap: 0,
+                displacementL: ventDisplacementL(shape, insideLength, count),
+              });
+            }
+            continue;
+          }
           for (const base of group) {
             const variants: Against[] = base.section.kind === 'rect' ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
             for (const against of variants) {
@@ -212,6 +246,28 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
     }
   }
   return out;
+}
+
+/** The configuration in a box `intW` wide inside: a slot spans that width; anything else stays as it is. */
+export function atWidth(p: Project, cfg: VentConfig, intW: number): VentConfig {
+  if (!cfg.slot) return cfg;
+  const shape = slotShape(cfg.size.areaCm2 * 100, intW, rectVentWall(p.material));
+  return { ...cfg, shape, endGap: ventEndGap(shape.section, p), displacementL: ventDisplacementL(shape, cfg.insideLength, cfg.count) };
+}
+
+/** Volume the configuration's tubes take in a box `intW` wide inside, litres. */
+export const ventDisplacementAt = (p: Project, cfg: VentConfig, intW: number): number => atWidth(p, cfg, intW).displacementL;
+
+/**
+ * The box for a configuration whose volume depends on the vent: `solve(litres)` gives the box for a gross volume plus
+ * the vent's displacement. A slot's displacement depends on the width, which may be the dimension solved: a few
+ * rounds settle it (the shelf is a small part of the volume).
+ */
+export function boxWithVent(p: Project, cfg: VentConfig, grossL: number, solve: (litres: number) => Dims): Dims {
+  let box = solve(grossL + cfg.displacementL);
+  if (!cfg.slot) return box;
+  for (let i = 0; i < 4; i++) box = solve(grossL + ventDisplacementAt(p, cfg, box.w));
+  return box;
 }
 
 interface Rect {
@@ -241,11 +297,11 @@ function centreOffset(rects: Rect[], ext: Dims): number {
  * Whether the tubes keep `sc` from the side, top and bottom panels. A tube using a panel as its wall sits flush against
  * that panel instead.
  */
-function clearOfPanels(rects: Rect[], open: (PanelSide | null)[], ext: Dims, t: number, sc: number): boolean {
+function clearOfPanels(rects: Rect[], open: (PanelSide | null)[], ext: Dims, t: number, sc: number, slot = false): boolean {
   return rects.every((r, i) => {
     const gaps: Record<PanelSide, number> = { left: r.x0 - t, right: ext.w - t - r.x1, top: r.y0 - t, bottom: ext.h - t - r.y1 };
     return (Object.keys(gaps) as PanelSide[]).every((side) =>
-      open[i] === side ? Math.abs(gaps[side]) < EPS : gaps[side] >= sc - EPS,
+      open[i] === side || (slot && (side === 'left' || side === 'right')) ? Math.abs(gaps[side]) < EPS : gaps[side] >= sc - EPS,
     );
   });
 }
@@ -288,7 +344,8 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
   if (ow > int.w + EPS) return { issue: `front vent: width needs ≥ ${fmt(ow + 2 * t)}` };
   if (oh > int.h + EPS) return { issue: `front vent: height needs ≥ ${fmt(oh + 2 * t)}` };
 
-  const drivers = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h).drivers.map((d) => ({
+  const reserve = slotReserve({ slot: cfg.slot, location: 'front', open: [cfg.against === 'top' ? 'top' : 'bottom'], section: cfg.shape.section }, m);
+  const drivers = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h, reserve).drivers.map((d) => ({
     ...d,
     r: d.driver.flangeDia / 2,
   }));
@@ -328,7 +385,7 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
   const rectAt = (x: number, y: number): Rect => ({ x0: x - ow / 2, y0: y - oh / 2, x1: x + ow / 2, y1: y + oh / 2 });
   const open = tubeOpen(cfg.against, cfg.count);
   // Tube i keeps the side clearance, or sits flush against the panel it uses as a wall.
-  const okFor = (i: number) => (r: Rect) => clearOfPanels([r], [open[i]], ext, t, sc);
+  const okFor = (i: number) => (r: Rect) => clearOfPanels([r], [open[i]], ext, t, sc, cfg.slot);
 
   const spots: { r: Rect; co: number }[] = [];
   for (const x of xs) for (const y of ys) {
@@ -340,7 +397,8 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
 
   if (cfg.count === 1) {
     const s = spots.find((s) => okFor(0)(s.r));
-    return s ? { placement: finish([s.r], 0) } : { issue: `front vent: no free spot against the ${cfg.against} panel` };
+    const what = cfg.slot ? `front slot: no room along the ${cfg.against} panel` : `front vent: no free spot against the ${cfg.against} panel`;
+    return s ? { placement: finish([s.r], 0) } : { issue: what };
   }
 
   if (p.symmetric && cfg.arrangement === 'side') {
@@ -392,7 +450,8 @@ export interface VentFit {
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
 /** Try to place one configuration in a box with the given internal dimensions. */
-export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
+export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
+  const cfg = atWidth(p, cfg0, int.w);
   const m = p.material;
   const t = m.panel;
   const c = p.clearances.basket;
@@ -423,6 +482,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
       resonanceHz: cfg.size.resonanceHz,
       ...(cfg.size.velocity !== undefined ? { velocity: cfg.size.velocity } : {}),
       ...(cfg.size.pipe ? { pipe: cfg.size.pipe } : {}),
+      ...(cfg.slot ? { slot: true as const } : {}),
     };
   };
 
@@ -432,7 +492,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   const row = rowOf(cfg, gap);
   // Side clearance on the sides the tubes don't use as a wall.
   const a = cfg.against;
-  const scW = (a === 'sides' ? 0 : a === 'left' || a === 'right' ? 1 : 2) * sc;
+  const scW = (a === 'sides' || cfg.slot ? 0 : a === 'left' || a === 'right' ? 1 : 2) * sc;
   const scH = (a === 'top' || a === 'bottom' ? 1 : 2) * sc;
   if (row.w > int.w - scW + EPS) return { issue: `${where}: width needs ≥ ${fmt(row.w + scW + 2 * t)}` };
   if (row.h > int.h - scH + EPS) return { issue: `${where}: height needs ≥ ${fmt(row.h + scH + 2 * t)}` };
@@ -485,7 +545,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
   // A tube using a panel as its wall sits flush against that panel.
   let xsUse = xs;
   let ysUse: Iterable<number> = ys;
-  if (cfg.against === 'left') xsUse = [{ x0: t }];
+  if (cfg.against === 'left' || cfg.slot) xsUse = [{ x0: t }];
   if (cfg.against === 'right') xsUse = [{ x0: ext.w - t - row.w }];
   if (cfg.against === 'sides') xsUse = [{ x0: t, tubes: [{ dx: 0, dy: 0 }, { dx: int.w - cfg.shape.outerW, dy: 0 }] }];
   if (cfg.against === 'top') ysUse = [t];
@@ -502,7 +562,7 @@ export function placeVent(p: Project, int: Dims, cfg: VentConfig): VentFit {
         x1: xc.x0 + dx + cfg.shape.outerW,
         y1: y0 + dy + cfg.shape.outerH,
       }));
-      if (!clearOfPanels(rects, open, ext, t, sc)) continue;
+      if (!clearOfPanels(rects, open, ext, t, sc, cfg.slot)) continue;
       let obstacle = 0;
       // A tube must clear the driver's outline (grown by the basket clearance) where it reaches the tube.
       for (const b of bands) {
@@ -533,7 +593,13 @@ const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked
 /** Identifies a configuration: size, count, location, arrangement, panel wall and cross-section. */
 export function ventKey(cfg: VentConfig): string {
   const s = cfg.shape.section;
-  const sec = s.kind === 'round' ? (cfg.size.pipe ? `pipe ${cfg.size.pipe.od}` : 'round') : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
+  const sec = cfg.slot
+    ? 'slot'
+    : s.kind === 'round'
+      ? cfg.size.pipe
+        ? `pipe ${cfg.size.pipe.od}`
+        : 'round'
+      : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
   return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
 }
 

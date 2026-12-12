@@ -234,8 +234,16 @@ With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), �
 
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
-- Rectangular vents use the Ø of a round vent with the same area for the end correction, as a round vent in
-  VituixCAD would. A flat slot's end correction and friction differ.
+- Rectangular vents and slots use the Ø of a round vent with the same area for the end correction, as a round vent
+  in VituixCAD would, so the Equivalents in VituixCAD (same Fb) hold for them too. A flat slot's end correction and
+  friction differ: a slot against panels tunes a little lower than this predicts, and its flat airway gets noisy
+  sooner. Measure Fb of the built box.
+- A slot (Shape: slot) is one vent across the whole inside width, along the bottom panel (else the top). The side
+  panels and that panel are three of its walls; a shelf of the rectangular vent wall is the fourth. Its height is
+  area ÷ inside width, so it changes with the box: the solver sets it per box, and its displacement (airway +
+  shelf, × inside length) with it. A front slot takes a band of the baffle (its opening and the panel edge beyond
+  it): Driver position centre centres the drivers on the rest. Tweeter height / Tweeter to top = with centre and a
+  front slot is refused (the band depends on the width); Driver position auto handles them.
 - A tube's end near a panel lowers Fb a little. Vent back (min) in Rules limits this, but the effect isn't modelled.
 - Higher pipe resonances (2 f₁, …) and box modes are not checked.
 - c is fixed at 343 m/s (20 °C).

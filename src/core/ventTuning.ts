@@ -35,6 +35,10 @@ export const pipeResonance = (effLength: number): number => SOUND_SPEED / (2 * e
 /** Count of the vent as set: the linked file's; manual: the count when it is 1 or 2, else one vent. */
 export const refCount = (spec: VentSpec): 1 | 2 => spec.refCount ?? (spec.count === 'auto' ? 1 : spec.count);
 
+/** Counts the requirements allow, preferred first (one vent is simpler). A slot is always one vent. */
+export const ventCounts = (spec: VentSpec): (1 | 2)[] =>
+  spec.shape === 'slot' ? [1] : spec.count === 'auto' ? [1, 2] : [spec.count];
+
 /** Tuning constant K = (L + k·D₁) / S of the vent as set, mm per mm² (0 when the vent has no area). */
 export function tuningK(spec: VentSpec): number {
   const S = spec.areaCm2 * 100;
@@ -155,7 +159,7 @@ export function ventSizing(p: Project): VentSizing {
   const Sref = spec.areaCm2 * 100;
   const vel = velocityState(p);
   const vAt = (S: number) => (vel.kind === 'ok' ? (vel.vmax * Sref) / S : undefined);
-  const counts: (1 | 2)[] = spec.count === 'auto' ? [1, 2] : [spec.count];
+  const counts = ventCounts(spec);
   const asSetCount = refCount(spec);
   // On the tuning curve the length depends on the count; the count as set keeps its own length exactly.
   const lengthFor = (S: number, count: 1 | 2) => (count === asSetCount && same(S, Sref) ? spec.length : lengthOnCurve(K, S, count, k));

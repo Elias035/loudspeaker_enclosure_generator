@@ -21,6 +21,7 @@ const ARR: Record<VentPlacement['arrangement'], string> = {
 
 /** Which panel(s) form one wall of the airway, e.g. `against bottom panel`. */
 function againstText(pl: VentPlacement): string {
+  if (pl.slot) return `slot along ${pl.open[0]} panel`;
   const sides = [...new Set(pl.open.filter(Boolean))];
   if (sides.length === 0) return '';
   return sides.length === 2 ? 'against side panels' : `against ${sides[0]} panel`;
@@ -28,7 +29,7 @@ function againstText(pl: VentPlacement): string {
 
 /**
  * Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm`, `rear, 64 × 100 × 156 mm, against bottom panel` or
- * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²`.
+ * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²` or `front, 236 × 21 × 150 mm, slot along bottom panel`.
  */
 export const describeVent = (pl: VentPlacement): string =>
   [pl.location, ARR[pl.arrangement], `${pl.pipe ? pipeLabel(pl.pipe) : ventSize(pl)} × ${r0(pl.length)} mm`, pipeText(pl), againstText(pl)]

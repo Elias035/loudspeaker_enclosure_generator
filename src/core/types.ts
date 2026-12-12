@@ -108,7 +108,11 @@ export const ENCLOSURE_NAMES: Record<Enclosure, string> = { closed: 'Closed', ba
  * solver chooses. Clearances to the walls and at the inner end are automatic (see vent.ts).
  */
 export interface VentSpec {
-  shape: 'round' | 'rect';
+  /**
+   * Round, rectangular, or a slot: one rectangular airway across the whole inside width, against the bottom (else top)
+   * panel, which with the side panels forms three of its walls; a shelf is the fourth. A slot is always one vent.
+   */
+  shape: 'round' | 'rect' | 'slot';
   /** Total inner cross-section area of all vents, cm². Two vents each get half. */
   areaCm2: number;
   /** Physical tube length, including the panel it is mounted in. */
@@ -319,6 +323,8 @@ export interface VentPlacement {
   velocity?: number;
   /** Round vent made of a standard pipe (Snap Ø). */
   pipe?: Pipe;
+  /** A slot across the inside width: the side panels are walls too (`open` names the bottom or top panel). */
+  slot?: true;
 }
 
 export interface FeasiblePoint extends Box {

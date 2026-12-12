@@ -2,7 +2,18 @@ import { rule } from './rules';
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement, Violation } from './types';
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
-import { chooseVent, ventConfigs, ventCounts, ventIssues, ventKey, ventSpecIssue, type VentChoice, type VentConfig } from './vent';
+import {
+  boxWithVent,
+  chooseVent,
+  ventConfigs,
+  ventCounts,
+  ventDisplacementAt,
+  ventIssues,
+  ventKey,
+  ventSpecIssue,
+  type VentChoice,
+  type VentConfig,
+} from './vent';
 import { ventSizeAt, ventSizing, type VentSize } from './ventTuning';
 import { pipeArea, pipeByOd } from './pipes';
 import { fixedDims, shiftLocked, shiftOptions, spareHeight } from './constraints';
@@ -98,7 +109,11 @@ export function feasibleSet(p: Project): FeasibleResult {
   const bassReflex = p.enclosure === 'bassReflex';
   const configs = bassReflex ? ventConfigs(p) : [];
   // Largest volume any configuration needs: bounds the grid and keeps the early break conservative.
-  const Vmax = (grossL + Math.max(0, ...configs.map((c) => c.displacementL))) * MM3_PER_L;
+  // A slot's displacement grows with the box width: take it at a width safely beyond any box the volume allows (twice
+  // the widest without the slot's shelf, which is a small part of the volume).
+  const V0 = (grossL + Math.max(0, ...configs.map((c) => c.displacementL))) * MM3_PER_L;
+  const wMax = ranges.w.max?.value ?? (2 * V0) / (ranges.h.min.value * ranges.d.min.value);
+  const Vmax = (grossL + Math.max(0, ...configs.map((c) => ventDisplacementAt(p, c, wMax)))) * MM3_PER_L;
   const ext = (dim: DimKey, vInt: number) => fmt(toExt(dim, vInt, p.material));
 
   const diagnosis: string[] = [...fixedDims(p).issues];
@@ -130,11 +145,11 @@ export function feasibleSet(p: Project): FeasibleResult {
     const shifts = shiftsFor(p, toExt('h', int.h, p.material));
     if (bassReflex) {
       for (const s of shifts) {
-        const ch = chooseVent(configs, withShift(p, s), (cfg) => (volOk(grossL + cfg.displacementL) ? int : null));
+        const ch = chooseVent(configs, withShift(p, s), (cfg) => (volOk(grossL + ventDisplacementAt(p, cfg, int.w)) ? int : null));
         if (ch) return { ...base, points: [makePoint(p, ranges, int, ch, s)], solvedDim, diagnosis: [] };
       }
       const issues = ventIssues(configs, p, () => int);
-      if (issues.length && configs.some((c) => volOk(grossL + c.displacementL))) {
+      if (issues.length && configs.some((c) => volOk(grossL + ventDisplacementAt(p, c, int.w)))) {
         return { ...base, points: [], solvedDim, diagnosis: [`Vent doesn't fit: ${issues.join('; ')}.`] };
       }
     } else if (volOk(grossL) && shifts.length) {
@@ -185,8 +200,8 @@ export function feasibleSet(p: Project): FeasibleResult {
         continue;
       }
       const intFor = (cfg: VentConfig) => {
-        const vs = ((grossL + cfg.displacementL) * MM3_PER_L) / (va * vb);
-        return inRange(vs) ? make(vs) : null;
+        const box = boxWithVent(p, cfg, grossL, (L) => make((L * MM3_PER_L) / (va * vb)));
+        return inRange(box[solvedDim]) ? box : null;
       };
       let found = false;
       for (const s of shifts) {
@@ -280,7 +295,7 @@ function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 's
     case 'arrangement':
       return pick.arrangement === undefined || cfg.count === 1 || cfg.arrangement === pick.arrangement;
     case 'aspect':
-      return pick.aspect === undefined || cfg.shape.section.kind === 'round' || Math.abs(cfg.shape.aspect - pick.aspect) < 1e-6;
+      return pick.aspect === undefined || !!cfg.slot || cfg.shape.section.kind === 'round' || Math.abs(cfg.shape.aspect - pick.aspect) < 1e-6;
   }
 }
 
@@ -422,12 +437,12 @@ export function exactSolve(p: Project, fixedExt: Partial<Dims>, pick?: VentPick,
     }
   }
   // Nothing fits: show the squarest front configuration's box and say why.
-  const fallback = solve(grossL + configs[0].displacementL);
+  const fallback = boxWithVent(p, configs[0], grossL, solve);
   return {
     box: boxFromInt(p, fallback),
     solvedDim,
     violations: checkRanges(ranges, fallback),
-    ventIssues: [...ventIssues(configs, withShift(p, s0), (cfg) => solve(grossL + cfg.displacementL)), ...noShift],
+    ventIssues: [...ventIssues(configs, withShift(p, s0), (cfg) => boxWithVent(p, cfg, grossL, solve)), ...noShift],
     ...(s0 !== undefined ? { shift: s0 } : {}),
   };
 }
@@ -446,7 +461,7 @@ function setup(p: Project, fixedExt: Partial<Dims>) {
   const solve = (L: number): Dims => ({ ...int, [solvedDim]: (L * MM3_PER_L) / (int[given[0]] * int[given[1]]) });
   const configs = p.enclosure === 'bassReflex' ? ventConfigs(p) : [];
   const intFor = (cfg: VentConfig) => {
-    const b = solve(grossL + cfg.displacementL);
+    const b = boxWithVent(p, cfg, grossL, solve);
     return checkRanges(ranges, b).length ? null : b;
   };
   return { solvedDim, grossL, ranges, solve, configs, intFor };

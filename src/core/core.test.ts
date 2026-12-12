@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baffleRequirements, driverPositions, pairKey } from './layout';
+import { baffleRequirements, driverPositions, pairKey, slotReserve } from './layout';
 import { computeRanges, extOffset } from './bounds';
 import { volumeBreakdown, driverDisplacement } from './volume';
 import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
@@ -7,7 +7,18 @@ import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { defaultVent } from './sample';
 import { initProject } from './init';
 import { RULES, changedRules, rule } from './rules';
-import { boreRect, chooseVent, placeVent, sectionRatio, ventConfigs, ventEndGap, ventInsideLength, ventDisplacementL, ventShapes } from './vent';
+import {
+  boreRect,
+  chooseVent,
+  placeVent,
+  sectionRatio,
+  ventConfigs,
+  ventDisplacementAt,
+  ventDisplacementL,
+  ventEndGap,
+  ventInsideLength,
+  ventShapes,
+} from './vent';
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
 import { pickOf } from './freedoms';
 import type { Constraint, DimKey, Driver, Project, VentPlacement, VentSpec } from './types';
@@ -591,6 +602,76 @@ describe('vent against a panel', () => {
     const vp = { ...bassReflex({ location: 'rear' }), clearances: { basket: 5, ventSide: 200 } };
     const cfg = ventConfigs(vp)[0];
     expect(placeVent(vp, { w: 264, h: 600, d: 400 }, cfg).issue).toMatch(/width needs/);
+  });
+});
+
+describe('slot vent', () => {
+  const slot = (vent: TestVent = {}) => bassReflex({ shape: 'slot', areaCm2: 60, wall: 10, ...vent });
+
+  it('is one vent, along the bottom or the top panel, whatever the number of vents asks', () => {
+    const cfgs = ventConfigs(slot({ count: 2, location: 'rear' }));
+    expect(cfgs.every((c) => c.slot && c.count === 1 && c.arrangement === 'single')).toBe(true);
+    expect(cfgs.map((c) => c.against)).toEqual(['bottom', 'top']);
+  });
+
+  it('spans the inside width, keeps the area; the shelf is its only own wall', () => {
+    const vp = slot({ location: 'rear' });
+    const cfg = ventConfigs(vp).find((c) => c.against === 'bottom')!;
+    const pl = placeVent(vp, { w: 200, h: 500, d: 300 }, cfg).placement!;
+    expect(pl.slot).toBe(true);
+    expect(pl.open).toEqual(['bottom']);
+    expect(pl.section).toEqual({ kind: 'rect', w: 200, h: expect.closeTo(30, 9) });
+    expect(pl.outerW).toBeCloseTo(200, 9);
+    expect(pl.outerH).toBeCloseTo(40, 9);
+    expect(pl.centres[0].x).toBeCloseTo(18 + 100, 9);
+    expect(pl.centres[0].y + pl.outerH / 2).toBeCloseTo(18 + 500, 9);
+    // (airway + shelf) × inside length
+    expect(pl.displacementL).toBeCloseTo(((6000 + 200 * 10) * (100 - 18)) / 1e6, 9);
+    expect(ventDisplacementAt(vp, cfg, 200)).toBeCloseTo(pl.displacementL, 9);
+  });
+
+  it('front: clears the driver flanges by the vent gap, else does not fit', () => {
+    const vp = slot({ location: 'front' });
+    const cfg = ventConfigs(vp).find((c) => c.against === 'bottom')!;
+    // Drivers fill the baffle down to 12 mm above the bottom panel: no room for the 40 mm slot.
+    expect(placeVent(vp, { w: 200, h: 304, d: 300 }, cfg).placement).toBeUndefined();
+    const pl = placeVent(vp, { w: 200, h: 400, d: 300 }, cfg).placement!;
+    const wooferBottom = 30 + 104 + 10 + 166;
+    expect(pl.centres[0].y - pl.outerH / 2).toBeGreaterThanOrEqual(wooferBottom + vp.vent.flangeGap - 1e-6);
+  });
+
+  it('width solved: the box holds the net volume plus the slot at its own width', () => {
+    const vp = slot({ location: 'rear' });
+    const r = exactSolve(vp, { h: 360, d: 220 })!;
+    expect(r.vent?.slot).toBe(true);
+    expect(r.vent!.outerW).toBeCloseTo(r.box.int.w, 6);
+    const need = volumeBreakdown(vp).gross + r.vent!.displacementL;
+    expect(internalLitres(r.box.int)).toBeCloseTo(need, 6);
+  });
+
+  it('Driver position centre: drivers centred on the baffle above a front slot', () => {
+    const vp = { ...slot({ location: 'front' }), layout: { ...p.layout, align: 'center' as const } };
+    const cfg = ventConfigs(vp).find((c) => c.against === 'bottom')!;
+    const int = { w: 200, h: 600, d: 300 };
+    const pl = placeVent(vp, int, cfg).placement!;
+    const ext = { w: 236, h: 636 };
+    const pos = driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, ext.w, ext.h, slotReserve(pl, vp.material));
+    const above = pos[0].y - pos[0].driver.flangeDia / 2;
+    const slotTop = ext.h - 18 - (pl.section.kind === 'rect' ? pl.section.h : 0);
+    const below = slotTop - (pos[1].y + pos[1].driver.flangeDia / 2);
+    expect(above).toBeCloseTo(below, 6);
+    // Without the slot the drivers sit lower: centred on the whole baffle.
+    expect(driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, ext.w, ext.h)[0].y).toBeGreaterThan(pos[0].y);
+  });
+
+  it('tweeter height = with Driver position centre and a front slot: said why', () => {
+    const vp = { ...slot({ location: 'auto' }), layout: { ...p.layout, align: 'center' as const }, constraints: [con('twHeight', 'value', 300)] };
+    expect(fixedDims(vp).issues.join()).toMatch(/front slot/);
+  });
+
+  it('a picked squeeze does not apply to a slot', () => {
+    const vp = slot({ location: 'rear' });
+    expect(exactSolve(vp, { w: 250, h: 360 }, { aspect: 2 })!.vent?.slot).toBe(true);
   });
 });
 

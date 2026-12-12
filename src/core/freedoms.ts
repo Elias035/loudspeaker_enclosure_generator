@@ -223,7 +223,9 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
   out.push(size);
 
   out.push(
-    spec.count !== 'auto'
+    v.slot
+      ? { key: 'ventCount', name: 'Number of vents', status: { kind: 'fixed', by: 'Shape: slot (always one)' } }
+      : spec.count !== 'auto'
       ? { key: 'ventCount', name: 'Number of vents', status: { kind: 'fixed', by: `Number of vents: ${spec.count}` } }
       : choice('ventCount', 'Number of vents', 'count', ['1', '2'], (x) => x),
   );
@@ -242,7 +244,9 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
           : { key: 'ventArrangement', name: 'Arrangement', status: { kind: 'fixed', by: p.symmetric ? 'symmetric' : 'the only one allowed' } },
     );
   }
-  if (v.section.kind === 'rect') {
+  if (v.slot) {
+    out.push({ key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'slot: the inside width' } });
+  } else if (v.section.kind === 'rect') {
     const max = Math.max(1, spec.maxAspect);
     const aspects = [...ASPECT_LADDER.filter((a) => a < max - 1e-6), max].map(String);
     out.push(
@@ -251,7 +255,16 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
         : { key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'square (Max squeeze 1 : 1)' } },
     );
   }
-  out.push({ key: 'ventPosition', name: 'Vent position', status: { kind: 'fixed', by: 'auto: most free space at the tube end, then nearest the centre' } });
+  out.push({
+    key: 'ventPosition',
+    name: 'Vent position',
+    status: {
+      kind: 'fixed',
+      by: v.slot
+        ? `slot: along the ${v.open[0]} panel${v.open[0] === 'top' ? ' (no room at the bottom)' : ''}`
+        : 'auto: most free space at the tube end, then nearest the centre',
+    },
+  });
   return out;
 }
 

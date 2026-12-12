@@ -1,6 +1,6 @@
 import { rule } from './rules';
 import type { Constraint, ConstraintMode, ConstraintQuantity, DimKey, Driver, FeasiblePoint, Project, RatioPreset } from './types';
-import { baffleRequirements, driverPositions } from './layout';
+import { baffleRequirements, driverPositions, slotReserve } from './layout';
 
 /**
  * Dimension constraints: design decisions on the box's size and look (e.g. "minimize width", "tweeter height 950"),
@@ -74,7 +74,9 @@ export function constraintValue(c: Pick<Constraint, 'quantity' | 'preset'>, pt: 
     case 'twSide': {
       const tw = tweeterOf(p.drivers);
       const layout = p.layout.align === 'auto' ? { ...p.layout, shift: pt.shift ?? 0 } : p.layout;
-      const pos = driverPositions(p.drivers, layout, p.material, p.clearances, e.w, e.h).find((d) => d.driver === tw);
+      const pos = driverPositions(p.drivers, layout, p.material, p.clearances, e.w, e.h, slotReserve(pt.vent, p.material)).find(
+        (d) => d.driver === tw,
+      );
       if (!pos) return 0;
       if (c.quantity === 'twHeight') return e.h - pos.y;
       if (c.quantity === 'twTop') return pos.y;
@@ -131,6 +133,11 @@ export function fixedDims(p: Project): FixedDims {
     const req = baffleRequirements(p.drivers, p.layout, p.material, p.clearances);
     const a = req.firstCentreFromTop + req.centreOffsets[p.drivers.indexOf(tw)];
     const centre = p.layout.align === 'center';
+    if (centre && c.quantity !== 'twSide' && p.enclosure === 'bassReflex' && p.vent.shape === 'slot' && p.vent.location !== 'rear') {
+      // A front slot's band depends on the width, so the height can't be read off the layout.
+      out.issues.push(`${name}: not with Driver position centre and a front slot. Use Driver position auto, or a rear slot.`);
+      continue;
+    }
     let ext: number;
     if (c.quantity === 'twHeight') {
       // Top: v = H − a. Centre (H above the minimum): v = H − a − (H − minH)/2.

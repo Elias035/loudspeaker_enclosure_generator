@@ -1,4 +1,4 @@
-import type { Driver, Layout, Material, Clearances } from './types';
+import type { Driver, Layout, Material, Clearances, VentPlacement } from './types';
 
 /** Key of a driver pair; the same whichever of the two is on top. */
 export const pairKey = (a: Driver, b: Driver): string => [a.id, b.id].sort().join('|');
@@ -68,7 +68,29 @@ export interface StackPositions {
   x: number;
 }
 
-/** Driver centres on a baffle of the given external size. */
+/** Baffle height taken from the top and bottom edge, external mm: a front slot's band (see `slotReserve`). */
+export interface BaffleReserve {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * The band a front slot takes on the baffle: its opening and the panel edge beyond it. Driver position centre centres
+ * the drivers on the rest of the baffle. Undefined for any other vent.
+ */
+export function slotReserve(
+  v: Pick<VentPlacement, 'slot' | 'location' | 'open' | 'section'> | undefined,
+  m: Material,
+): BaffleReserve | undefined {
+  if (!v?.slot || v.location !== 'front' || v.section.kind !== 'rect') return undefined;
+  const band = m.panel + v.section.h;
+  return v.open[0] === 'top' ? { top: band, bottom: 0 } : { top: 0, bottom: band };
+}
+
+/**
+ * Driver centres on a baffle of the given external size. `reserve`: a front slot's band; Driver position centre
+ * centres the drivers on the rest of the baffle (still no higher than the top position).
+ */
 export function stackPositions(
   drivers: Driver[],
   layout: Layout,
@@ -76,10 +98,14 @@ export function stackPositions(
   clearances: Clearances,
   extW: number,
   extH: number,
+  reserve?: BaffleReserve,
 ): StackPositions {
   const req = baffleRequirements(drivers, layout, material, clearances);
   const spare = Math.max(0, extH - req.minExtH);
-  const shift = layout.align === 'center' ? spare / 2 : layout.align === 'auto' ? Math.min(spare, Math.max(0, layout.shift ?? 0)) : 0;
+  const centre = reserve
+    ? Math.min(spare, reserve.top + Math.max(0, extH - reserve.top - reserve.bottom - req.minExtH) / 2)
+    : spare / 2;
+  const shift = layout.align === 'center' ? centre : layout.align === 'auto' ? Math.min(spare, Math.max(0, layout.shift ?? 0)) : 0;
   const x = extW / 2 + layout.offsetX;
   return {
     x,
@@ -95,8 +121,9 @@ export function driverPositions(
   clearances: Clearances,
   extW: number,
   extH: number,
+  reserve?: BaffleReserve,
 ): DriverPosition[] {
-  return stackPositions(drivers, layout, material, clearances, extW, extH).drivers;
+  return stackPositions(drivers, layout, material, clearances, extW, extH, reserve).drivers;
 }
 
 /** The project with the drivers shifted (Driver position auto; other positions ignore it). */

@@ -55,6 +55,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
   const set = <K extends keyof Project>(k: K, v: Project[K]) => onChange({ ...p, [k]: v });
   const L = p.layout;
   const V = p.vent;
+  const slot = V.shape === 'slot';
   const setVent = (v: Partial<VentSpec>) => set('vent', { ...V, ...v });
   /** Values come from a VituixCAD file: their controls are hidden. */
   const linked = !!p.basis?.linked;
@@ -222,10 +223,15 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
           <div className="form3">
             <Row label="Number of vents">
               <select
-                value={V.count}
-                title={`Vents to build. Each count gets its own length on the tuning curve, so Fb stays the same as for the vent as set${
-                  linked ? ' in the file' : ''
-                }. Auto: one vent when it fits, else two.`}
+                value={slot ? 1 : V.count}
+                disabled={slot}
+                title={
+                  slot
+                    ? 'A slot is always one vent.'
+                    : `Vents to build. Each count gets its own length on the tuning curve, so Fb stays the same as for the vent as set${
+                        linked ? ' in the file' : ''
+                      }. Auto: one vent when it fits, else two.`
+                }
                 onChange={(e) => {
                   const v = e.target.value;
                   setVent({ count: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) });
@@ -236,7 +242,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 <option value={2}>2</option>
               </select>
             </Row>
-            {V.count !== 1 && (
+            {V.count !== 1 && !slot && (
               <p className="softwarn">
                 {V.count === 2 ? 'Two vents' : 'Number of vents auto'} makes the search slow: a few seconds after each change.
               </p>
@@ -252,7 +258,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 <option value="rear">rear</option>
               </select>
             </Row>
-            {V.count !== 1 && (
+            {V.count !== 1 && !slot && (
               <Row label="Arrangement (2 vents)">
                 <select
                   value={V.arrangement}
@@ -278,11 +284,12 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
             <Row label="Shape">
               <select
                 value={V.shape}
-                title="Round: a tube (Snap Ø in Free parameters limits it to standard pipes). Rectangular: square when it fits, else flatter, up to Max squeeze."
+                title="Round: a tube (Snap Ø in Free parameters limits it to standard pipes). Rectangular: square when it fits, else flatter, up to Max squeeze. Slot: one vent across the whole inside width, along the bottom panel (else the top); the side panels and that panel are three of its walls, a shelf the fourth."
                 onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}
               >
                 <option value="round">round</option>
                 <option value="rect">rectangular</option>
+                <option value="slot">slot</option>
               </select>
             </Row>
             {!linked && (
@@ -307,7 +314,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 />
               </Row>
             )}
-            {V.shape !== 'round' && (
+            {V.shape === 'rect' && (
               <Row label="Max squeeze (long : short)" unit=": 1">
                 <NumField
                   value={V.maxAspect}
@@ -333,7 +340,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
           <Row label="Driver position" dim="layout.align" hot={hot}>
             <select
               value={L.align}
-              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle; both margins only set a minimum height. Auto: the drivers may sit anywhere between the margins, per design (Free parameters: Tweeter height / Tweeter to top)."
+              title="Top: drivers sit exactly at the top margin; extra baffle height goes below. Centre: drivers sit in the middle (with a front slot: in the middle of the baffle above it); both margins only set a minimum height. Auto: the drivers may sit anywhere between the margins, per design (Free parameters: Tweeter height / Tweeter to top)."
               onChange={(e) => set('layout', { ...L, align: e.target.value as VerticalAlign })}
             >
               <option value="top">top</option>

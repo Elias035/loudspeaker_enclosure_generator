@@ -209,9 +209,10 @@ fold. All values have units.
   when linked: the count to build, each on the tuning curve; follows the file when it is first
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
-  hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rectangular; no
-  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (not for
-  round). Count, location and arrangement default to `auto`; their tooltips say how auto
+  hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rectangular / slot; no
+  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only).
+  A slot is one vent across the whole inside width, along the bottom panel (else the top): Number of vents
+  shows 1, disabled, and Arrangement is hidden; the Vent diagram draws it under its shelf. Count, location and arrangement default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
   pair may also sit apart (different row and column), which only `auto` allows. A
   rectangular tube may use a panel as one airway wall (no option for it; the solver
@@ -238,7 +239,8 @@ fold. All values have units.
   clearances inside the box, not baffle spacing), Driver side (min) (free space around
   each basket inside the box) · Vent side (min) (bass reflex; optional, placeholder 0 = may
   touch; a tube using a panel as its wall is exempt on that side). Driver position: top /
-  centre / auto; auto: the drivers may sit anywhere between the margins, set per design in Free
+  centre / auto; centre with a front slot centres the drivers on the baffle above the slot (its opening and
+  the panel edge are not baffle space); auto: the drivers may sit anywhere between the margins, set per design in Free
   parameters. The top margin says `(sets position)` in top mode and `(min only)` otherwise.
   Side clearances are plain minimums: more space is not preferred. There is no separate
   Clearances section; the back clearances are hard minimums in Rules, and the Design card's
@@ -285,7 +287,7 @@ rules` appears when any of them is changed.
   (`.freedoms`): Width · Height · Depth · Driver position (fixed by the setting; with auto,
   two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
   and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
-  Location · Arrangement (2 vents) · Squeeze (rectangular) · Vent position. A DOF that
+  Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Vent position. A DOF that
   something else decides has a dimmed name and `fixed: <what>` in the control cell (`fixed:` is a hanging label:
 a reason that wraps lines up with its own first line) (the `=`
   constraint such as `Height = 1000`, the filter step that left one value such as `Width: minimize` or
@@ -321,7 +323,8 @@ control. Volume breakdown is collapsible; collapsed it reads gross → net; bass
 `+ Vent(s)` row.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
-draws its airway flush with that panel (no wall there). The side section dimensions the free
+draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
+reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value
 above; tooltip says which).
 

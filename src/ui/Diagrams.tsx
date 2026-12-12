@@ -204,11 +204,13 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
   const ty = top + shift + G + tR; // tweeter centre
   const wy = ty + tR + G + wR; // woofer centre
   const wBot = wy + wR;
-  const vy = wBot + G + vR; // vent centre
-  const pair = vent?.count === 2;
+  const slot = vent?.shape === 'slot';
+  const pair = vent?.count === 2 && !slot;
   const vxs = pair ? [cx - 36, cx + 36] : [cx];
-  const needed = vent ? vy + vR + G + wall : wBot + G; // lowest point the minimums need
+  const needed = vent ? wBot + G + 2 * vR + (slot ? 0 : G) + wall : wBot + G; // lowest point the minimums need
   const bot = needed - shift + spare;
+  // A slot lies on the bottom panel, across the inside width; a tube keeps the vent side clearance.
+  const vy = slot ? bot - wall - vR : wBot + G + vR; // vent centre
   const posHot = h.hot === 'layout.align';
   return (
     <Svg vb={`0 0 490 ${bot + 10}`} label="Baffle layout, front view" tall>
@@ -220,7 +222,12 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
       <circle className="cutout" cx={cx} cy={ty} r={tr} />
       <circle className="flange" cx={cx} cy={wy} r={wR} />
       <circle className="cutout" cx={cx} cy={wy} r={wr} />
-      {vent && vxs.map((x) => <VentTube key={x} cx={x} cy={vy} R={vR} r={vr} round={vent.shape !== 'rect'} />)}
+      {vent &&
+        (slot ? (
+          <VentSlot x0={left + wall} x1={right - wall} y1={bot - wall} H={2 * vR} h={2 * vr} />
+        ) : (
+          vxs.map((x) => <VentTube key={x} cx={x} cy={vy} R={vR} r={vr} round={vent.shape === 'round'} />)
+        ))}
       <Dim
         {...h}
         id="layout.marginTop"
@@ -289,6 +296,16 @@ export function LayoutDiagram({ align, vent, ...h }: HotProps & { align: Vertica
   );
 }
 
+/** A slot seen from the front: airway `h` high on the panel at `y1`, under a shelf (outer height `H`). */
+function VentSlot({ x0, x1, y1, H, h }: { x0: number; x1: number; y1: number; H: number; h: number }) {
+  return (
+    <g className="vent">
+      <rect x={x0} y={y1 - H} width={x1 - x0} height={H} />
+      <rect className="bore" x={x0} y={y1 - h} width={x1 - x0} height={h} />
+    </g>
+  );
+}
+
 /**
  * Side section: the free space between the panels and what sits inside the box: a driver's basket and, for a bass
  * reflex, a vent tube below it.
@@ -325,6 +342,7 @@ export function ClearancesDiagram({ vent, ...h }: HotProps & { vent?: boolean })
 
 /** Front view: vent(s) below the bottom driver's flange, inside the panels. Size and wall; gaps are in LayoutDiagram. */
 export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
+  if (vent.shape === 'slot') return <SlotFront {...h} />;
   const pair = vent.count === 2;
   const R = 30; // outer half-size
   const r = 22; // inner half-size
@@ -338,7 +356,7 @@ export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
       <circle className="flange" cx={210} cy={-30} r={80} />
       <circle className="cutout" cx={210} cy={-30} r={68} />
       {xs.map((x) => (
-        <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape !== 'rect'} />
+        <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape === 'round'} />
       ))}
       <Dim {...h} id="vent.size" label="Inner area (total)" x1={cxl - r} y1={cy} x2={cxl + r} y2={cy} lx={330} ly={70} />
       {vent.shape === 'rect' ? (
@@ -346,6 +364,22 @@ export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
       ) : (
         <Dim {...h} id="material.ventWallRound" label="Vent wall (round)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
       )}
+    </Svg>
+  );
+}
+
+/** Front view of a slot: across the inside width on the bottom panel, under a shelf of the rectangular vent wall. */
+function SlotFront(h: HotProps) {
+  const [y1, H, b] = [132, 34, 24]; // bottom panel's inner face, outer height, airway height
+  return (
+    <Svg vb="70 0 420 152" label="Slot vent, front view">
+      <rect className="panel" x={100} y={-2} width={220} height={146} />
+      <rect className="inner" x={112} y={-2} width={196} height={134} />
+      <circle className="flange" cx={210} cy={-30} r={80} />
+      <circle className="cutout" cx={210} cy={-30} r={68} />
+      <VentSlot x0={112} x1={308} y1={y1} H={H} h={b} />
+      <Dim {...h} id="vent.size" label="Inner area (total)" x1={280} y1={y1 - b} x2={280} y2={y1} lx={330} ly={70} />
+      <Dim {...h} id="material.ventWallRect" label="Vent wall (rectangular)" x1={250} y1={y1 - H} x2={250} y2={y1 - b} lx={330} ly={92} />
     </Svg>
   );
 }
