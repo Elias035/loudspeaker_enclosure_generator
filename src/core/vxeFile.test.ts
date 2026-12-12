@@ -18,7 +18,7 @@ describe('parseVxe', () => {
     expect(v).toMatchObject({ type: 'bassReflex', vb: 90, qa: 25, ql: 10 });
     expect(v.vent).toEqual({ lengthCm: 15.6, areaCm2: expect.closeTo(64, 9), count: 1, endCorrection: 0.732, qp: 80 });
     expect(v.fb).toBeCloseTo(30.239, 3);
-    expect(v.driver).toEqual({ name: 'Dayton Audio RS270-4', model: 'RS270-4', count: '2 drivers' });
+    expect(v.driver).toMatchObject({ name: 'Dayton Audio RS270-4', model: 'RS270-4', count: '2 drivers' });
   });
 
   it('reads a closed file without a vent', () => {

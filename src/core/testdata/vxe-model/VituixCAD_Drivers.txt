@@ -1,0 +1,12 @@
+Manufacturer	Model	Type	Status	Size [in]	Re [ohm]	fs [Hz]	Qms	Qes	Qts	Rms [Ns/m]	Mms [g]	Cms [mm/N]	Vas [l]	Sd [cm2]	BL [Tm]	Pmax [W]	Xmax [mm]	Beta	Z1k [ohm]	Z10k [ohm]	Le [mH]	Leb [mH]	Ke [sH]	Rss [ohm]	USPL [dB]	BL²/Re	Revision	Updated
+Dayton Audio	ND105-8	W	Active	4	7.7	66.6	5.57	0.74	0.66	0.511	6.8	0.84	2.97	51.5	5.44	30	4	0			1.25				82.9	3.84		
+Dayton Audio	RS150-8	W	Active	6	6.3	47.8	1.66	0.43	0.34	1.225	7.4	1.638	16.6	85	5.59	40	4				0.55				89.3	4.96		2017-06-09/Damian Demendecki
+Dayton Audio	RS225-8	W	Active	8	6.5	28.3	1.46	0.51	0.38	4.357	35.8	0.884	56.8	214	9.05	80	7				0.86				86.9	12.6		2017-06-09/Damian Demendecki
+Dayton Audio	RSS265HF-4	S	Active	10	3.5	25.6	3.06	0.53	0.45	6.683	120	0.304	54	356	11.4	350	12.3				0.96				87.9	37.13		2017-06-09/Damian Demendecki
+Dayton Audio	RSS315HF-4	S	Active	12	3.1	24.2	2.83	0.45	0.39	10.1	188	0.23	84.1	514.7	13.99	400	14.3				0.96				90.3	63.14		2026-12-12/Claude datasheet import
+Dayton Audio	RSS390HO-4	S	Active	15	3.2	21.5	3.69	0.35	0.32	11.801	319	0.17	168	829.6	19.8	800	12	0			1.79				92.8	122.51		2022-11-08/Janne Panu
+Dayton Audio	UMII10-22	S	Active	10	4	39	2.67	0.73	0.57	12.3	134	0.126	21.2	345	13.4	600	20	0			0.74				87.4	44.89		2026-12-12/Claude datasheet import
+Fostex	FE126En				7.2	83	4.8	0.33	0.31	0.278	2.6	1.437	8.5	65	5.4	15	0.35		9	20					94.1	4.05		2017-07-01/Data import
+Purifi Audio	PTT6.5W08-NFA-01	W	Active	6.5	6.9	38.5	6.7	0.35	0.33	0.9	19.4	0.88	22	132.7	9.6	80	5.9	0			0.48				88.2	13.36	(0.91) December 2020	2023-05-06/Kimmo Saunisto
+Scan-Speak	18W/8531G00	W	Active	6.5	5.8	28	5.1	0.39	0.36	0.6	17.5	1.85	58.2	157	6.8	60	6.5	0			2.31	0.122	0.026	220	88.5	7.97	May 18, 2020	2020-11-09/Kimmo Saunisto
+B&C Speakers	18SW115	W	Active	18	5.3	32	5.6	0.32	0.3	9.87	275	0.091	187	1210	30.3	1700	14				1.9				96.6	173.22		2016-03-01/Datasheet Import

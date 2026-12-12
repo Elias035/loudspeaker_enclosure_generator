@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { effectiveLength, lengthOnCurve, pipeResonance, tuningK, velocityState, velocityUse, ventSizing, SOUND_SPEED } from './ventTuning';
 import { sampleProject } from './sample';
 import { feasibleSet } from './solver';
-import { applyVxe, parseVxe } from './vxeFile';
+import { applyVxe, parseVxe, ventModelFor } from './vxeFile';
+import { parseDriverDb } from './driverDb';
 import type { Project, VentSpec } from './types';
 
 const files = import.meta.glob<string>('./testdata/vxe/*.vxe', { query: '?raw', import: 'default', eager: true });
@@ -20,6 +21,22 @@ const base = (vent: Partial<VentSpec> = {}): Project => {
 };
 const D64 = Math.sqrt((4 * 6400) / Math.PI);
 const ref = (vmax: number, extra = {}) => ({ velocityRef: { vmax, areaCm2: 64, length: 156, count: 1 as const, netVolumeL: 90, ...extra } });
+
+const MODEL_DIR = './testdata/vxe-model/';
+const modelFiles = import.meta.glob<string>(['./testdata/vxe-model/Dayton Audio RSS265HF-4 Bass reflex.vxe', './testdata/vxe-model/VituixCAD_Drivers.txt'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** RSS265HF-4 ×2 (VmaxR 40.7 m/s at 21.5 Hz, f3 25.9 Hz) with the app's vent model, as App sets it when linked. */
+function modelled(): Project {
+  const v = parseVxe(modelFiles[`${MODEL_DIR}Dayton Audio RSS265HF-4 Bass reflex.vxe`]);
+  const r = ventModelFor(v, parseDriverDb(modelFiles[`${MODEL_DIR}VituixCAD_Drivers.txt`]));
+  if (!('model' in r)) throw new Error(r.why);
+  const p = applyVxe(base(), v, true);
+  return { ...p, vent: { ...p.vent, model: r.model } };
+}
 
 describe('tuning curve', () => {
   it("2 × 64 cm² vents with VituixCAD's Fb of 1 × 64 cm², 156 mm: 378.08 mm (sample file)", () => {
@@ -40,7 +57,7 @@ describe('tuning curve', () => {
 describe('air velocity', () => {
   it('VmaxR applies only to the vent and volume it was read for', () => {
     expect(velocityState(base()).kind).toBe('none');
-    expect(velocityState(base(ref(25.1)))).toEqual({ kind: 'ok', vmax: 25.1 });
+    expect(velocityState(base(ref(25.1)))).toEqual({ kind: 'ok', source: 'typed', vmax: 25.1 });
     expect(velocityState(base({ ...ref(25.1), areaCm2: 70 })).kind).toBe('stale');
     expect(velocityState(base({ ...ref(25.1), length: 160 })).kind).toBe('stale');
     expect(velocityState({ ...base(ref(25.1)), netVolumeL: 80 }).kind).toBe('stale');
@@ -50,6 +67,39 @@ describe('air velocity', () => {
     const s = velocityState(base({ ...ref(2.5, { inputV: 2.83 }), inputV: 27.928 }));
     expect(s.kind).toBe('ok');
     expect((s as { vmax: number }).vmax).toBeCloseTo(25.1, 0);
+  });
+
+  it('the vent model takes the place of VmaxR, counting velocity below f3 less (rule on by default)', () => {
+    const p = modelled();
+    const s = velocityState(p);
+    if (s.kind !== 'ok' || s.source !== 'model') throw new Error(`not from the model: ${JSON.stringify(s)}`);
+    expect(s.peak.velocity).toBeCloseTo(40.7, 0);
+    expect(s.peak.hz).toBeLessThan(s.f3);
+    expect(s.vmax).toBe(s.counted.velocity);
+    expect(s.counted.velocity).toBeLessThan(s.peak.velocity * 0.95);
+    expect(s.counted.hz).toBeGreaterThan(s.peak.hz);
+    // Off: the peak, as VituixCAD. Slope 0: everything counts fully.
+    expect(velocityState({ ...p, rules: { ventVelocityInBand: 0 } })).toMatchObject({ vmax: s.peak.velocity, inBand: false });
+    expect((velocityState({ ...p, rules: { ventVelocitySlope: 0 } }) as { vmax: number }).vmax).toBeCloseTo(s.peak.velocity, 9);
+  });
+
+  it('the vent model scales with the input voltage and stops applying when the vent or volume changes', () => {
+    const p = modelled();
+    const s = velocityState(p) as { vmax: number };
+    const half = velocityState({ ...p, vent: { ...p.vent, inputV: p.vent.inputV! / 2 } }) as { vmax: number };
+    expect(half.vmax).toBeCloseTo(s.vmax / 2, 9);
+    expect(velocityState({ ...p, netVolumeL: p.netVolumeL + 1 }).kind).toBe('none');
+    expect(velocityState({ ...p, vent: { ...p.vent, length: p.vent.length + 1 } }).kind).toBe('none');
+    // A typed VmaxR for the vent as set is used then.
+    const typed = { ...p, netVolumeL: 90, vent: { ...p.vent, ...ref(25.1, { areaCm2: p.vent.areaCm2, length: p.vent.length, fileSig: p.vent.fileSig, inputV: p.vent.inputV }) } };
+    expect(velocityState(typed)).toMatchObject({ kind: 'ok', source: 'typed', vmax: 25.1 });
+  });
+
+  it('auto vent size uses the counted velocity', () => {
+    const p = modelled();
+    const on = ventSizing({ ...p, vent: { ...p.vent, sizing: 'auto' } });
+    const off = ventSizing({ ...p, vent: { ...p.vent, sizing: 'auto' }, rules: { ventVelocityInBand: 0 } });
+    expect(on.range!.lo).toBeLessThan(off.range!.lo);
   });
 
   it('.vxe sets the end correction and the input voltage', () => {

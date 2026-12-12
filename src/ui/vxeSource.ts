@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import { applyVxe, parseVxe, VxeFileError, vxeIssue, type VxeEnclosure } from '../core/vxeFile';
+import { loadHandle, saveHandle } from './handleStore';
 
 /*
  * The VituixCAD enclosure file (.vxe) the open enclosure is based on, chosen with the browser's file picker.
@@ -13,27 +14,7 @@ export const canFollow = typeof window !== 'undefined' && typeof window.showOpen
 
 const POLL_MS = 2000;
 
-// --- IndexedDB: one stored file handle --------------------------------------------------------------------------
-
-const DB = 'enclosure-generator';
-const STORE = 'handles';
 const KEY = 'basis';
-
-function store<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open(DB, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const req = op(open.result.transaction(STORE, mode).objectStore(STORE));
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    };
-  });
-}
-
-const saveHandle = (h: FileSystemFileHandle) => store('readwrite', (s) => s.put(h, KEY));
-const loadHandle = () => store<FileSystemFileHandle | undefined>('readonly', (s) => s.get(KEY));
 
 // --- The hook ---------------------------------------------------------------------------------------------------
 
@@ -80,7 +61,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
 
   useEffect(() => {
     if (!canFollow) return;
-    loadHandle()
+    loadHandle(KEY)
       .then((h) => h && setHandle(h))
       .catch(() => {})
       .finally(() => setReady(true));
@@ -179,7 +160,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
       }
       seen.current = null;
       setHandle(h);
-      saveHandle(h).catch(() => {});
+      saveHandle(KEY, h).catch(() => {});
       link(h.name);
       return;
     }

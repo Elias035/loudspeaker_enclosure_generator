@@ -59,16 +59,16 @@ export function DesignDetail({ project, result, onSave, locked }: Props) {
         <thead>
           <tr>
             <th></th>
-            <th className="numcell">External</th>
             <th className="numcell">Internal</th>
+            <th className="numcell">External</th>
           </tr>
         </thead>
         <tbody>
           {DIMS.map((dim) => (
             <tr key={dim}>
               <td>{cap(DIM_NAMES[dim])}</td>
-              <td className="numcell">{box ? `${r1(box.ext[dim])} mm` : '—'}</td>
               <td className="numcell muted">{box ? `${r1(box.int[dim])} mm` : '—'}</td>
+              <td className="numcell">{box ? `${r1(box.ext[dim])} mm` : '—'}</td>
             </tr>
           ))}
         </tbody>

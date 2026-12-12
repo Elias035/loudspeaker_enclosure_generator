@@ -213,9 +213,15 @@ fold. All values have units.
   rectangular tube may use a panel as one airway wall (no option for it; the solver
   picks it like any other shape). Manual vents also have End correction `× Ø` (VituixCAD's
   name; a linked file sets it).
-- **Vent sizing** (bass reflex only, always open, `h3.section`): VmaxR (VituixCAD) `m/s` ·
-  Vent size (Fb locked) (as set / auto). Below them, dimmed notes give the vent as set with its
-  velocity (what it suits) and f₁, the auto range, the Snap Ø pipes, and why auto fell back. Why
+- **Vent sizing** (bass reflex only, always open, `h3.section`): when linked, first a `div.filerow`
+  line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet`
+  `<file> ▾`; a file button is too wide for the value column, so it isn't a form row). Then
+  VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
+  field) · Vent size (Fb locked) (as set / auto). Below them, dimmed notes give the vent as set with its
+  velocity (what it suits) and f₁; the vent model's `Vent model: peak 40.8 m/s at 21.5 Hz; counted 33 m/s at
+  24 Hz (below f3 25.9 Hz at 12 dB/oct).`; prompts for the driver database (choose it, `Reconnect`, or
+  `No vent model: <why>. Type VmaxR from VituixCAD.`); the auto range, the Snap Ø pipes, and why auto fell back.
+  A database that can't be read goes in the red diagnosis box. Why
   nothing can be tried goes in a red `div.diagnosis`. There are no velocity or resonance limits
   here: the auto range comes from the Rules, and both values are hints next to the Vent size
   slider. Definitions: docs/VENT_REQUIREMENTS.md.
@@ -240,8 +246,11 @@ section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
 title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`
-(Search step, Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal)): an empty field whose placeholder is the
-default (empty = default), the reason as its tooltip, unit in the unit column. A quiet `Reset
+(Search step, Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal), Vent velocity
+in band, Vent velocity slope below f3): an empty field whose placeholder is the
+default (empty = default), the reason as its tooltip, unit in the unit column. A toggle rule (`kind: 'toggle'`) is
+a checkbox in the value column, the reason as its tooltip; set back to its default it counts as unchanged. A rule
+that only acts while a toggle is on (`needs`) has its label dimmed (`inactive`) while it is off. A quiet `Reset
 rules` appears when any of them is changed.
 
 **Dimensions** — order: diagnosis → **Constraints** → **Free parameters** (the search step is a rule, in the Rules card). Dimensions are design decisions (constraints); there are no performance goals: the Vent size row shows air velocity and f₁ as hints.
@@ -291,7 +300,7 @@ rules` appears when any of them is changed.
 **Design** — a read-only summary of the selected design; it has no controls (the design is
 picked in Free parameters). Results are property tables (`table.spec`: fixed label column,
 values with units), never run-on strings whose spacing shifts. Dimension table: dimension |
-External | Internal (mm). Then the status (✓ / red `constraints violated:` list, vent
+Internal (muted) | External (mm). Then the status (✓ / red `constraints violated:` list, vent
 problems included). A fitting vent gets a **Vent** table, one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall) · In VituixCAD (only when

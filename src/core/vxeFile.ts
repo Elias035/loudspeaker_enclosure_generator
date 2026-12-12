@@ -1,4 +1,6 @@
 import type { Driver, Project } from './types';
+import { driverTS, findDriver, type DriverDbRow } from './driverDb';
+import { seriesParallel, type VentModel, type Wiring } from './ventModel';
 
 /**
  * VituixCAD Enclosure tool file (.vxe). No published spec: the format was read off sample files
@@ -22,7 +24,7 @@ export interface VxeEnclosure {
   vb: number;
   /** Tuning (bass reflex) or system resonance with the drivers (closed) VituixCAD computed, Hz. */
   fb: number;
-  /** Box absorption and leakage loss Qs; vent loss Q. Not used by the app. */
+  /** Box absorption and leakage loss Qs (used by the vent model, see ventModel.ts). */
   qa: number;
   ql: number;
   vent?: {
@@ -42,8 +44,23 @@ export interface VxeEnclosure {
    * vent, losses, filters, …), as one string: when it changes, a VmaxR read earlier no longer applies.
    */
   signature: string;
-  /** The drivers the file was made for (info only). */
-  driver: { name: string; model: string; count: string };
+  /** The drivers the file was made for. */
+  driver: {
+    name: string;
+    manufacturer: string;
+    model: string;
+    /** As VituixCAD shows it: `2 drivers`. */
+    count: string;
+    /** Number of drivers. */
+    n: number;
+    wiring: Wiring;
+    /** Extra moving mass per driver, g. */
+    mmeG: number;
+    /** Series resistance, Ω. */
+    rsOhm: number;
+  };
+  /** What in the file the vent model (ventModel.ts) doesn't cover: filters, passive parts, isobaric loading. */
+  modelGaps: string[];
 }
 
 export class VxeFileError extends Error {
@@ -65,6 +82,23 @@ const SIGNATURE_IGNORES = new Set([
   'chkShowElectrical',
   'cmsShowInductance',
 ]);
+
+/** Settings the vent model doesn't simulate: when one is on, the velocity has to come from VituixCAD (VmaxR). */
+const MODEL_GAPS: Record<string, string> = {
+  chkIsobaric: 'isobaric drivers',
+  chkHP: 'high-pass filter',
+  chkLP: 'low-pass filter',
+  chkSLP: 'low shelf',
+  chkSHP: 'high shelf',
+  chkPEQ1: 'PEQ 1',
+  chkPEQ2: 'PEQ 2',
+  chkLT: 'Linkwitz transform',
+  chkCs: 'series capacitor',
+  chkLs: 'series inductor',
+  chkCp: 'parallel capacitor',
+  chkLp: 'parallel inductor',
+  chkRp: 'parallel resistor',
+};
 
 const TYPES: Record<string, VxeEnclosure['type']> = { Closed: 'closed', 'Bass reflex': 'bassReflex' };
 
@@ -137,7 +171,34 @@ export function parseVxe(text: string): VxeEnclosure {
   const egText = f.get('txtEg');
   const eg = egText !== undefined && Number(egText) > 0 ? Number(egText) : undefined;
   const name = f.get('txtDrvName') || [f.get('DrvManufacturer'), f.get('DrvModel')].filter(Boolean).join(' ');
-  return { type: type!, vb, fb, qa, ql, vent, ...(eg !== undefined ? { eg } : {}), signature, driver: { name, model: f.get('DrvModel') ?? '', count: f.get('cmbDriverCount') ?? '' } };
+  const countText = f.get('cmbDriverCount') ?? '';
+  const on = (k: string) => f.get(k) === 'True';
+  const opt = (k: string) => (Number(f.get(k)) > 0 ? Number(f.get(k)) : 0);
+  const wiring: Wiring = on('optDriverParallel') ? 'parallel' : on('optDriverConn22') ? '2x2' : on('optDriverConn33') ? '3x3' : 'series';
+  const modelGaps = Object.entries(MODEL_GAPS)
+    .filter(([k]) => on(k))
+    .map(([, what]) => what);
+  return {
+    type: type!,
+    vb,
+    fb,
+    qa,
+    ql,
+    vent,
+    ...(eg !== undefined ? { eg } : {}),
+    signature,
+    driver: {
+      name,
+      manufacturer: f.get('DrvManufacturer') ?? '',
+      model: f.get('DrvModel') ?? '',
+      count: countText,
+      n: parseInt(countText, 10) || 1,
+      wiring,
+      mmeG: opt('txtMme'),
+      rsOhm: opt('txtRs'),
+    },
+    modelGaps,
+  };
 }
 
 /** What in a valid file the app can't build, or null. */
@@ -178,4 +239,42 @@ export function applyVxe(p: Project, v: VxeEnclosure, firstImport = false): Proj
 export function driverMatches(drivers: Driver[], v: VxeEnclosure): boolean {
   const model = v.driver.model.trim().toLowerCase();
   return !model || drivers.some((d) => d.name.toLowerCase().includes(model));
+}
+
+/**
+ * The vent model for a bass reflex file, with the driver's T/S from VituixCAD's driver database; or why there is none.
+ */
+export function ventModelFor(v: VxeEnclosure, db: DriverDbRow[]): { model: VentModel } | { why: string } {
+  if (!v.vent) return { why: 'not a bass reflex file' };
+  if (v.modelGaps.length) return { why: `the file uses ${v.modelGaps.join(', ')}, which the app doesn't simulate` };
+  if (v.eg === undefined) return { why: 'the file has no input voltage' };
+  const row = findDriver(db, v.driver.manufacturer, v.driver.model);
+  if (!row) return { why: `${v.driver.manufacturer} ${v.driver.model} is not in the driver database` };
+  try {
+    seriesParallel(v.driver.n, v.driver.wiring);
+    const n = v.vent.count as 1 | 2;
+    return {
+      model: {
+        driverName: `${row.manufacturer} ${row.model}`,
+        ts: driverTS(row),
+        count: v.driver.n,
+        wiring: v.driver.wiring,
+        mmeG: v.driver.mmeG,
+        rsOhm: v.driver.rsOhm,
+        fb: v.fb,
+        qa: v.qa,
+        ql: v.ql,
+        qp: v.vent.qp,
+        areaCm2: v.vent.areaCm2 * n,
+        length: v.vent.lengthCm * 10,
+        ventCount: n,
+        endCorrection: v.vent.endCorrection,
+        netVolumeL: v.vb,
+        inputV: v.eg,
+        fileSig: v.signature,
+      },
+    };
+  } catch (e) {
+    return { why: (e as Error).message };
+  }
 }

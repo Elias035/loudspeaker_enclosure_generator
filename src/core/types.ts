@@ -1,3 +1,4 @@
+import type { VentModel } from './ventModel';
 import type { Rules } from './rules';
 
 // All lengths in millimetres, all volumes in litres unless the name says otherwise.
@@ -143,8 +144,13 @@ export interface VentSpec {
    * from the max air velocity to the ideal one (rules), picked by the Vent size slider. See docs/VENT_REQUIREMENTS.md.
    */
   sizing: 'fixed' | 'auto';
-  /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for. */
+  /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for (typed in). */
   velocityRef?: VelocityRef;
+  /**
+   * The app's own model of the vent as set (linked file + VituixCAD's driver database): its velocity over frequency.
+   * Takes the place of velocityRef while it matches the vent as set. See docs/VENT_REQUIREMENTS.md §2.
+   */
+  model?: VentModel;
   /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
   snapRound?: boolean;
 }

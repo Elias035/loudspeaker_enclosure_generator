@@ -16,6 +16,7 @@ import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
 import { useVxeBasis } from './ui/vxeSource';
+import { useVentModel } from './ui/driverDbSource';
 
 /** A design's two grid dimensions (external): the ones the search steps; the third is solved from the volume. */
 const gridDims = (pt: FeasiblePoint, solvedDim: DimKey): Partial<Dims> => {
@@ -44,6 +45,7 @@ export function App() {
   const setProject = (p: Project) => setState((s) => ({ ...s, project: p }));
   const updateProject = useCallback((f: (p: Project) => Project) => setState((s) => ({ ...s, project: f(s.project) })), []);
   const vxe = useVxeBasis(project, updateProject);
+  const ventModel = useVentModel(project, updateProject, vxe.status);
   const viewed = viewing ? saved.find((d) => d.id === viewing) : undefined;
   const locked = !!viewed;
 
@@ -174,7 +176,7 @@ export function App() {
       <main>
         <fieldset className="col inputs" disabled={locked}>
           <DriverList drivers={project.drivers} baffle={baffleOf(project.material)} onChange={(drivers) => setProject({ ...project, drivers })} />
-          <ProjectForm project={project} onChange={setProject} vxe={vxe} />
+          <ProjectForm project={project} onChange={setProject} vxe={vxe} ventModel={ventModel} />
           <RulesCard project={project} onChange={setProject} />
         </fieldset>
         <fieldset className={locked ? 'col locked' : 'col'} disabled={locked}>

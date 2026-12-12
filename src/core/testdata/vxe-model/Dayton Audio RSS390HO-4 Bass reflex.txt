@@ -1,0 +1,33 @@
+STATISTICS
+f3 30 Hz
+f6 25.6 Hz
+f10 21.8 Hz
+Zmin 6.6 Ohm @ 146.7 Hz
+Zmax 56.5 Ohm @ 12.8 Hz
+GDmax 16.7 ms  @ 25.6 Hz
+XmaxC 40.8 mm  @ 5 Hz
+VmaxR 43.4 m/s @ 22.1 Hz
+Pmax 584 VA  @ 146.7 Hz
+-------------------------------------------------------------
+DRIVER: Dayton Audio RSS390HO-4, 2 pcs in series
+ n0      0.93 %       Reference efficiency
+ SPL     91.8 dB/W    Sensitivity
+ USPL    92.8 dB/2.83 Sensitivity
+ EBP     61.4         Efficiency bandwidth product
+ Dd      32.5 cm      Effective diameter of driver
+ Vd    1991.0 cm^3    Maximum linear volume of displacement
+ Cas  2.34E-6 m^5/N   Acoustic equivalent of Cms
+ Mas   2.32E1 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   8.57E2 Ns/m^5  Acoustic equivalent of Rms
+ Rae    8.9E3 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=144.9 l, Ql=15.0
+ Fb      27.0 Hz      System resonance frequency
+ Cab  1.03E-6 m^5/N   Acoustic compliance of air in enclosure
+ Rab    2.3E2 Ns/m^5  Acoustic resistance due to absorption
+ Ral   8.62E4 Ns/m^5  Acoustic resistance due to leakage
+-------------------------------------------------------------
+VENT REAR 1: Dv=12.1 cm, Lv=24.0 cm
+ Sp     115.9 cm^2    Effective area of port
+ Map   3.39E1 kg/m^4  Acoustic mass of air in port
+ Rap   7.19E1 Ns/m^5  Acoustic resistance of port losses

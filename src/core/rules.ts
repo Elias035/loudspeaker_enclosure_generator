@@ -4,11 +4,22 @@ import type { Project } from './types';
  * Rules: arguable limits and preferences the solver works with. Each has a justified default; the user can replace
  * any of them in the Rules card (Project.rules). Edit the defaults and reasons here.
  */
-export type RuleId = 'driverBackMin' | 'ventBackMin' | 'ventVelocityMax' | 'ventVelocityIdeal' | 'searchStep';
+export type RuleId =
+  | 'driverBackMin'
+  | 'ventBackMin'
+  | 'ventVelocityMax'
+  | 'ventVelocityIdeal'
+  | 'ventVelocityInBand'
+  | 'ventVelocitySlope'
+  | 'searchStep';
 
 export interface RuleDef {
   label: string;
   unit: string;
+  /** A number (default) or an on/off switch, stored as 1 / 0. */
+  kind?: 'number' | 'toggle';
+  /** Only used while this toggle rule is on (shown dimmed while it is off). */
+  needs?: RuleId;
   default: number;
   /** Why the default is what it is (tooltip). */
   why: string;
@@ -61,6 +72,25 @@ export const RULES: Record<RuleId, RuleDef> = {
     max: 100,
     step: 0.5,
   },
+  ventVelocityInBand: {
+    label: 'Vent velocity in band',
+    unit: '',
+    kind: 'toggle',
+    default: 1,
+    why: "Velocity below f3 counts less, by the slope below: the system's output is falling there, and real systems rarely drive it at full level (a subsonic filter, or simply little content that low). Many designs reach their highest vent velocity well below f3, near Fb, so the plain peak sizes the vent for bass that is hardly played. Off: VituixCAD's VmaxR, the peak over all frequencies. Needs the app's vent model (linked .vxe and VituixCAD's driver database); a typed VmaxR is always the peak.",
+    min: 0,
+    max: 1,
+  },
+  ventVelocitySlope: {
+    label: 'Vent velocity slope below f3',
+    unit: 'dB/oct',
+    needs: 'ventVelocityInBand',
+    default: 12,
+    why: "How fast velocity below f3 counts less (Vent velocity in band): 12 dB/oct is a 2nd-order subsonic filter at f3, the usual protection for a vented box, which takes the drive away just as fast. 0 counts everything fully (VituixCAD's peak).",
+    min: 0,
+    max: 48,
+    step: 1,
+  },
 };
 
 export const RULE_IDS = Object.keys(RULES) as RuleId[];
@@ -69,6 +99,9 @@ export type Rules = Partial<Record<RuleId, number>>;
 
 /** The rule's value for this project: the user's own, else the default. */
 export const rule = (p: Pick<Project, 'rules'>, id: RuleId): number => p.rules?.[id] ?? RULES[id].default;
+
+/** A toggle rule's state for this project. */
+export const ruleOn = (p: Pick<Project, 'rules'>, id: RuleId): boolean => rule(p, id) !== 0;
 
 /** How many rules the user has replaced. */
 export const changedRules = (p: Pick<Project, 'rules'>): number => RULE_IDS.filter((id) => p.rules?.[id] !== undefined).length;

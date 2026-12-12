@@ -31,13 +31,38 @@ If no vent can fit, the Dimensions card says why.
 frequency where it is highest. That frequency is near and just below Fb, where the vent does most of the work. With
 two vents, each carries half the air through half the area, so the velocity is the same in both.
 
-**Source.** The app has no driver model, so it can't compute the velocity itself. VituixCAD does: in the info panel,
-STATISTICS → `VmaxR` (m/s, with the frequency). Read it with the input set to the intended maximum (step 3), and
-enter it as **VmaxR (VituixCAD)**. It is the value for the vent as set (the linked file's vent, or the area, length
-and count entered by hand).
+**Source.** Two ways, the first preferred:
+1. **The app's vent model.** With a linked bass reflex .vxe and VituixCAD's driver database
+   (`C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`, chosen once under *Vent sizing*),
+   the app computes the vent's air velocity over frequency itself (src/core/ventModel.ts). VmaxR then shows the
+   computed peak (read-only), and a note gives the peak, f3 and the counted velocity (below).
+2. **VmaxR typed in.** Otherwise, read VituixCAD's info panel, STATISTICS → `VmaxR` (m/s, with the frequency), with the
+   input set to the intended maximum (step 3), and enter it as **VmaxR (VituixCAD)**. It is the value for the vent as
+   set (the linked file's vent, or the area, length and count entered by hand).
 
-> VituixCAD doesn't say whether VmaxR is a peak or an RMS value. The limits below are meant on the same scale as
-> VmaxR, so that doesn't matter for the check. It only matters when comparing with numbers from other sources.
+VmaxR is a **peak** value: √2 × the RMS velocity at the input voltage Eg (the model reproduces it only that way). The
+limits below are on the same scale.
+
+**The model** is the standard lumped circuit (acoustic impedance analogy) with the elements VituixCAD lists in its
+info panel. Source pressure p = Eg·Bl / (Re·Sd) behind the driver's Rae = Bl² / (Re·Sd²), Ras = Rms / Sd²,
+Mas = (Mms + Mme) / Sd² and Cas = Cms·Sd², in series with the box: (Rab + Cab) ∥ Ral ∥ (Rap + Map).
+- Map = ρ·(L + k·D₁) / S with ρ = 1.19 kg/m³ (fits VituixCAD's Map).
+- Cab = 1 / (ωb²·Map) from the file's Fb: this skips VituixCAD's effective-volume scaling with Qa (its info panel
+  shows a larger Vb than the net volume entered).
+- Rab = 1 / (Qa·ωb·Cab), Ral = Ql / (ωb·Cab), Rap = ωb·Map / Qp.
+- Several drivers become one equivalent driver for the wiring (series, parallel, 2×2, 3×3); Rs adds to Re.
+- f3 is −3 dB from the maximum of the response (ω × the net volume flow out of the box).
+
+Against VituixCAD's info texts (12 sample files, src/core/ventModel.test.ts): VmaxR within 1 %, its frequency within
+2 %, f3 within 3 %. Not modelled, so the app falls back to a typed VmaxR and says why: isobaric loading, filters
+(high-pass, low-pass, shelves, PEQ, Linkwitz transform) and passive parts (Cs, Ls, Cp, Lp, Rp).
+
+**Velocity in band** (Rules: *Vent velocity in band*, on by default; *Vent velocity slope below f3*, 12 dB/oct). Many
+designs reach their highest velocity well below f3, near Fb (RSS265HF-4: 40.7 m/s at 21.5 Hz, f3 25.9 Hz), where the
+output is already falling and little is played. With the rule on, velocity at f < f3 is weighted by
+(f / f3)^(slope / 6.02) (full weight at and above f3), and the vent is sized for the highest weighted value, the
+*counted* velocity. 12 dB/oct is a 2nd-order subsonic filter at f3, the usual protection for a vented box. Off, or at
+0 dB/oct: the plain peak, as VituixCAD. A typed VmaxR is always the peak: it has no curve to weight.
 
 **Why it matters.**
 - *Noise:* above roughly 5 % of the speed of sound (≈ 17 m/s), the flow at the vent ends turns turbulent and
@@ -65,10 +90,11 @@ smallest (section 5).
 **Scaling laws** (VituixCAD's model is linear):
 - *Input level:* the velocity is proportional to the input voltage. Checked against VituixCAD: 2.83 V gives
   2.5 m/s, and 27.93 V (100 W) gives 25.1 m/s. A linked file stores its input voltage (`txtEg`), and the app scales
-  the entered VmaxR if the file's input changes later.
+  the velocity if the file's input changes later.
 - *Vent size at the same tuning:* the box, driver and Fb are unchanged, so the same volume of air moves through the
   vent(s). The velocity is that volume flow divided by the total area:
-  **v(S) = VmaxR · S_ref / S**.
+  **v(S) = VmaxR · S_ref / S**. In the model Map stays the same along the curve, so this holds exactly there too,
+  at every frequency (and so for the counted velocity).
 
 **When the entered VmaxR stops applying.** It is stored with what it was read for:
 - the vent area, length and count;
@@ -79,7 +105,8 @@ smallest (section 5).
 
 If any of these changes, the app ignores the VmaxR and asks for it again. A voltage change only rescales it. The one
 thing it can't see is an edit to the driver's entry in VituixCAD's driver database: the .vxe names the driver but
-doesn't contain its parameters.
+doesn't contain its parameters. The vent model is kept the same way (VentSpec.model, made for the same things), and
+it is made again whenever the linked file is read, with the database read again then too.
 
 ## 3. Vent resonance
 
@@ -138,7 +165,7 @@ Fit then decides within that range.
 
 ## 5. What the app does
 
-**Inputs** (Enclosure card, bass reflex, section *Vent sizing*): VmaxR (VituixCAD) and Vent size; the two
+**Inputs** (Enclosure card, bass reflex, section *Vent sizing*): Driver data (VituixCAD) when linked, VmaxR (VituixCAD; computed when the vent model applies) and Vent size; the two
 velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it).
 
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
@@ -156,7 +183,7 @@ both counts have the same velocity and the same f₁ (f₁ = c / (2·K·S)), but
 **Vent size: as set.** The solver builds the vent as set (each count with its length on the curve), whatever its
 velocity; the hints say what it suits.
 
-**Vent size (Fb locked): auto.** This needs VmaxR; without it the app uses the vent as set and says why. The
+**Vent size (Fb locked): auto.** This needs the velocity (the vent model or VmaxR; with the in-band rule, the counted velocity); without it the app uses the vent as set and says why. The
 solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on the curve, and keeps the largest
 that fits in each box. With count `auto` it tries 1 and 2 vents.
 

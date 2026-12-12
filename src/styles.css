@@ -157,6 +157,8 @@ svg.baffle .muted-text { fill: var(--ink-2); }
 .form3 .val { display: flex; justify-content: flex-end; }
 .form3 .val input.num { width: 100% !important; }
 .form3 .val select { width: 100%; }
+.form3 .val .readout { padding: 0 6px; font-variant-numeric: tabular-nums; }
+.filerow { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .form3 .unit select { width: 100%; }
 
 /* Collapsible card (title only when closed) */

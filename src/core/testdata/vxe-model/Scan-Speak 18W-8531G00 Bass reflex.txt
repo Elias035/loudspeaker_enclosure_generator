@@ -1,0 +1,33 @@
+STATISTICS
+f3 36.2 Hz
+f6 29.5 Hz
+f10 24.5 Hz
+Zmin 6.4 Ohm @ 269.1 Hz
+Zmax 55.5 Ohm @ 15.6 Hz
+GDmax 15.4 ms  @ 23.1 Hz
+XmaxC 38.7 mm  @ 5 Hz
+VmaxR 27.5 m/s @ 23.1 Hz
+Pmax 27.2 VA  @ 269.1 Hz
+-------------------------------------------------------------
+DRIVER: Scan-Speak 18W/8531G00, 1 pcs in series
+ n0      0.32 %       Reference efficiency
+ SPL     87.2 dB/W    Sensitivity
+ USPL    88.5 dB/2.83 Sensitivity
+ EBP     71.8         Efficiency bandwidth product
+ Dd      14.1 cm      Effective diameter of driver
+ Vd     102.1 cm^3    Maximum linear volume of displacement
+ Cas  4.56E-7 m^5/N   Acoustic equivalent of Cms
+ Mas    7.1E1 kg/m^4  Acoustic equivalent of Mms+Mme
+ Ras   2.43E3 Ns/m^5  Acoustic equivalent of Rms
+ Rae   3.23E4 Ns/m^5  Acoustic equivalent of Re
+-------------------------------------------------------------
+BOX REAR 1: Vb=34.3 l, Ql=15.0
+ Fb      30.2 Hz      System resonance frequency
+ Cab  2.43E-7 m^5/N   Acoustic compliance of air in enclosure
+ Rab    8.7E2 Ns/m^5  Acoustic resistance due to absorption
+ Ral   3.26E5 Ns/m^5  Acoustic resistance due to leakage
+-------------------------------------------------------------
+VENT REAR 1: Dv=5.3 cm, Lv=17.2 cm
+ Sp      22.0 cm^2    Effective area of port
+ Map   1.15E2 kg/m^4  Acoustic mass of air in port
+ Rap   2.72E2 Ns/m^5  Acoustic resistance of port losses

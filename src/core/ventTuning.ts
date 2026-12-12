@@ -1,5 +1,6 @@
 import type { Pipe, Project, VentSpec } from './types';
-import { rule } from './rules';
+import { rule, ruleOn } from './rules';
+import { countedVelocity, simulate } from './ventModel';
 import { PIPES, pipeArea } from './pipes';
 
 /**
@@ -45,28 +46,65 @@ export function tuningK(spec: VentSpec): number {
 export const lengthOnCurve = (K: number, areaMm2: number, count: number, k: number): number =>
   K * areaMm2 - k * diaOf(areaMm2 / count);
 
+/** A velocity and where it is, m/s and Hz. */
+export interface VelocityAt {
+  velocity: number;
+  hz: number;
+}
+
 export type VelocityState =
   | { kind: 'none' }
-  /** VmaxR applies: the peak velocity of the vent as set at max input, m/s (scaled to the file's current input). */
-  | { kind: 'ok'; vmax: number }
+  /** Typed VmaxR applies: the peak velocity of the vent as set at max input, m/s (scaled to the file's current input). */
+  | { kind: 'ok'; source: 'typed'; vmax: number }
+  /**
+   * The app's vent model applies. vmax: the velocity the vent is sized for, the counted one when Vent velocity in
+   * band is on, else the peak. All at the file's current input.
+   */
+  | { kind: 'ok'; source: 'model'; vmax: number; peak: VelocityAt; counted: VelocityAt; f3: number; inBand: boolean; slope: number }
   /** VmaxR was read for another vent or volume. */
   | { kind: 'stale'; why: string };
 
 const same = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
-/** Whether the entered VmaxR still applies to the vent as set, and its value at the current input voltage. */
-export function velocityState(p: Pick<Project, 'vent' | 'netVolumeL'>): VelocityState {
+/** Why a velocity read for `r` doesn't apply to the vent as set, if it doesn't. */
+function staleWhy(
+  r: { areaCm2: number; length: number; count: 1 | 2; netVolumeL: number; fileSig?: string },
+  p: Pick<Project, 'vent' | 'netVolumeL'>,
+  what: string,
+): string | undefined {
   const v = p.vent;
+  if (!same(r.areaCm2, v.areaCm2) || !same(r.length, v.length) || r.count !== refCount(v)) {
+    return `${what} for ${r.count > 1 ? `${r.count} × ` : ''}${fmt(r.areaCm2 / r.count)} cm², ${fmt(r.length)} mm`;
+  }
+  if (!same(r.netVolumeL, p.netVolumeL)) return `${what} for ${fmt(r.netVolumeL)} L`;
+  if ((r.fileSig ?? '') !== (v.fileSig ?? '')) return `${what} for another version of the .vxe file (driver, Q, filters …)`;
+  return undefined;
+}
+
+/**
+ * The air velocity of the vent as set at max input: from the app's vent model while it matches the vent as set,
+ * else from the typed VmaxR while that does. Scaled to the file's current input voltage (the model is linear).
+ */
+export function velocityState(p: Pick<Project, 'vent' | 'netVolumeL' | 'rules'>): VelocityState {
+  const v = p.vent;
+  const m = v.model;
+  if (m && !staleWhy({ ...m, count: m.ventCount }, p, 'made')) {
+    const scale = v.inputV ? v.inputV / m.inputV : 1;
+    const out = simulate(m);
+    const inBand = ruleOn(p, 'ventVelocityInBand');
+    const slope = rule(p, 'ventVelocitySlope');
+    const c = countedVelocity(out, out.f3, slope);
+    const peak = { velocity: out.peak.velocity * scale, hz: out.peak.hz };
+    const counted = { velocity: c.velocity * scale, hz: c.hz };
+    return { kind: 'ok', source: 'model', vmax: inBand ? counted.velocity : peak.velocity, peak, counted, f3: out.f3, inBand, slope };
+  }
   const r = v.velocityRef;
   if (!r || !(r.vmax > 0)) return { kind: 'none' };
-  if (!same(r.areaCm2, v.areaCm2) || !same(r.length, v.length) || r.count !== refCount(v)) {
-    return { kind: 'stale', why: `read for ${r.count > 1 ? `${r.count} × ` : ''}${fmt(r.areaCm2 / r.count)} cm², ${fmt(r.length)} mm` };
-  }
-  if (!same(r.netVolumeL, p.netVolumeL)) return { kind: 'stale', why: `read for ${fmt(r.netVolumeL)} L` };
-  if ((r.fileSig ?? '') !== (v.fileSig ?? '')) return { kind: 'stale', why: 'read for another version of the .vxe file (driver, Q, filters …)' };
+  const why = staleWhy(r, p, 'read');
+  if (why) return { kind: 'stale', why };
   // VituixCAD's model is linear: velocity is proportional to the input voltage.
   const scale = r.inputV && v.inputV ? v.inputV / r.inputV : 1;
-  return { kind: 'ok', vmax: r.vmax * scale };
+  return { kind: 'ok', source: 'typed', vmax: r.vmax * scale };
 }
 
 /** One vent size to try: `count` vents, `areaCm2` in total. */

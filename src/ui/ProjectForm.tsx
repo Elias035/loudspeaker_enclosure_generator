@@ -5,6 +5,7 @@ import { flangeGap, pairKey } from '../core/layout';
 import { Diagram, Row } from './FormRow';
 import { driverMatches, type VxeEnclosure } from '../core/vxeFile';
 import type { VxeBasisControl } from './vxeSource';
+import type { VentModelControl } from './driverDbSource';
 import { VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
 import { DEFAULT_ROUND_VENT_WALL } from '../core/bounds';
@@ -34,9 +35,10 @@ interface Props {
   project: Project;
   onChange: (p: Project) => void;
   vxe: VxeBasisControl;
+  ventModel: VentModelControl;
 }
 
-export function ProjectForm({ project: p, onChange, vxe }: Props) {
+export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
   const [hotId, setHot] = useState<string | null>(null);
   const hot: HotProps = { hot: hotId, onHot: setHot };
 
@@ -306,7 +308,7 @@ export function ProjectForm({ project: p, onChange, vxe }: Props) {
             <VentFront vent={V} {...hot} />
             <VentSide {...hot} />
           </Diagram>
-          <VentRequirements project={p} setVent={setVent} linked={linked} />
+          <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel} />
         </>
       )}
 
