@@ -206,8 +206,9 @@ what the file sets, one property per row (Driver · Type · Net volume · Vents 
 VituixCAD) · Length · End correction · Fb · Input). When no driver name contains the file's driver model, a
 visible `p.softwarn`: `no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
 with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
-file again), `Choose .vxe…` (no handle to the file here), `Re-open` (browsers that only read a
-file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
+file again), `Choose .vxe…` (no handle to the file here; also after `the example's file, built into the app (it
+follows no file on disk).` when the example's linked file is read from the app's own copy), `Re-open` (browsers
+that only read a file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
 values stay):`). Off: standalone, the same values become editable. Then Net volume and Bracing allowance, then sections, each with a diagram
 fold. All values have units.
 - **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (round)
@@ -229,7 +230,8 @@ fold. All values have units.
   name; a linked file sets it).
   Sizing, in the same section under those rows, 14 px apart from them (`.ventsizing`; no heading of its own): when linked, first a `div.filerow`
   line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet.filebtn`
-  `<file> ▾`; a file button is too wide for the value column, so it isn't a form row). Then
+  `<file> ▾`; a file button is too wide for the value column, so it isn't a form row; with the example's built-in
+  file, a muted `built-in, the example's driver only` before the choose button). Then
   VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
   field) · Vent size (Fb locked) (as set / auto). Below them, only what needs action, as dimmed notes: prompts
   for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),

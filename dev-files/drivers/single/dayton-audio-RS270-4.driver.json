@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS270-4",
+      "shape": "cone",
+      "flangeDia": 272,
+      "cutoutDia": 237,
+      "mountDepth": 107.5,
+      "basketDia": 236,
+      "magnetDia": 120,
+      "magnetDepth": 25,
+      "displacementL": null,
+      "source": "Dayton Audio RS270-4 specifications (295-382)",
+      "notes": "(Claude, Opus 5.5) Depth 113 from the flange front minus 5.5 flange = 107.5. Ø258 on the front view is the bolt circle (Ø5.3 the holes). Cutout not given: basket Ø 236 + 1 mm. Magnet Ø 120 and depth 25 dimensioned on the drawing. Vd 207.8 cm³ is cone displacement, not used."
+    }
+  ]
+}

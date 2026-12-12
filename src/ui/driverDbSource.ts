@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Project } from '../core/types';
-import { parseDriverDb, type DriverDbRow } from '../core/driverDb';
+import { findDriver, parseDriverDb, type DriverDbRow } from '../core/driverDb';
+import { EXAMPLE_DRIVER_DB } from '../core/sample';
 import { ventModelFor } from '../core/vxeFile';
 import { canFollow, type VxeStatus } from './vxeSource';
 import { loadHandle, saveHandle } from './handleStore';
@@ -8,14 +9,18 @@ import { loadHandle, saveHandle } from './handleStore';
 /*
  * VituixCAD's driver database (VituixCAD_Drivers.txt), chosen once with the browser's file picker. With the linked
  * .vxe it gives the app's own vent model (src/core/ventModel.ts). Chrome and Edge keep a handle to the file and
- * re-read it whenever the .vxe is read again; other browsers read a chosen file once per session.
+ * re-read it whenever the .vxe is read again; other browsers read a chosen file once per session. With the example's
+ * built-in .vxe, the built-in row for its driver (EXAMPLE_DRIVER_DB) is used unless the chosen database has the driver.
  */
 
 const KEY = 'driverDb';
 
+const EXAMPLE_DB: DriverDbStatus = { file: EXAMPLE_DRIVER_DB.file, rows: parseDriverDb(EXAMPLE_DRIVER_DB.text), builtIn: true };
+
 /** The database as last read, or what is needed before it can be read. */
 export type DriverDbStatus =
-  | { file: string; rows: DriverDbRow[] }
+  /** `builtIn`: the app's own copy of the example's row. */
+  | { file: string; rows: DriverDbRow[]; builtIn?: true }
   | { file: string; problems: string[] }
   /** The browser wants a click before it reads the file again (after a restart). */
   | { file: string; needsPermission: true }
@@ -79,7 +84,10 @@ export function useVentModel(
 
   const linked = !!project.basis?.linked;
   const file = vxe && 'ok' in vxe ? vxe.ok : null;
-  const rows = status && 'rows' in status ? status.rows : null;
+  const own = status && 'rows' in status ? status.rows : null;
+  const builtIn = !!file && !!vxe && 'ok' in vxe && vxe.builtIn && !(own && findDriver(own, file.driver.manufacturer, file.driver.model));
+  const shown: DriverDbStatus = builtIn ? EXAMPLE_DB : status;
+  const rows = shown && 'rows' in shown ? shown.rows : null;
   const result = useMemo(() => (linked && file?.vent && rows ? ventModelFor(file, rows) : null), [linked, file, rows]);
 
   useEffect(() => {
@@ -122,5 +130,5 @@ export function useVentModel(
     if ((await handle.requestPermission({ mode: 'read' })) === 'granted') read(handle);
   };
 
-  return { canFollow, status, why: result && 'why' in result ? result.why : undefined, choose, reconnect };
+  return { canFollow, status: shown, why: result && 'why' in result ? result.why : undefined, choose, reconnect };
 }

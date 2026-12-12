@@ -88,7 +88,14 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
             const title = `Choose VituixCAD's driver database (${DB_PATH}). With the linked .vxe, the app computes the vent's air velocity over frequency itself, so it can count velocity below f3 less (Rules: Vent velocity in band)${
               vm.canFollow ? '. Chosen once: it is read again whenever the .vxe is.' : ' (this browser reads it once per session).'
             }`;
-            return db ? (
+            return db && 'builtIn' in db ? (
+              <>
+                <span className="muted">built-in, the example's driver only</span>
+                <button title={title} onClick={vm.choose}>
+                  Choose VituixCAD_Drivers.txt…
+                </button>
+              </>
+            ) : db ? (
               <FileButton file={db.file} title={title} onClick={vm.choose} />
             ) : (
               <button title={title} onClick={vm.choose}>

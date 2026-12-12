@@ -111,6 +111,14 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
               no driver like “{status.ok.driver.model}” in the driver list (file is for {status.ok.driver.count})
             </p>
           )}
+          {status.builtIn && (
+            <p className="muted small">
+              the example's file, built into the app (it follows no file on disk).{' '}
+              <button className="quiet" onClick={vxe.choose}>
+                Choose .vxe…
+              </button>
+            </p>
+          )}
           {status.once && (
             <p className="muted small">
               read once: this browser can't follow the file, re-open it after saving in VituixCAD.{' '}

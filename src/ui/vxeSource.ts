@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import { applyVxe, parseVxe, VxeFileError, vxeIssue, type VxeEnclosure } from '../core/vxeFile';
 import { loadHandle, saveHandle } from './handleStore';
+import { EXAMPLE_VXE } from '../core/sample';
 
 /*
  * The VituixCAD enclosure file (.vxe) the open enclosure is based on, chosen with the browser's file picker.
  * Chrome and Edge keep a handle to the file (in IndexedDB) and re-read it whenever VituixCAD saves it again;
- * other browsers can only read a chosen file once.
+ * other browsers can only read a chosen file once. The example's file is built in (EXAMPLE_VXE): used when no file of
+ * its name has been chosen here.
  */
 
 /** Whether this browser can keep following a chosen file. */
@@ -20,7 +22,8 @@ const KEY = 'basis';
 
 /** The linked file as last read, or what is needed before it can be read. */
 export type VxeStatus =
-  | { file: string; ok: VxeEnclosure; once: boolean }
+  /** `once`: read once, not followed. `builtIn`: the app's own copy of the example's file. */
+  | { file: string; ok: VxeEnclosure; once: boolean; builtIn: boolean }
   | { file: string; problems: string[] }
   /** The browser wants a click before it reads the file again (after a restart). */
   | { file: string; needsPermission: true }
@@ -68,7 +71,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
   }, []);
 
   const apply = useCallback(
-    (text: string, file: string, once: boolean) => {
+    (text: string, file: string, how: 'followed' | 'once' | 'builtIn') => {
       try {
         const v = parseVxe(text);
         const issue = vxeIssue(v);
@@ -77,7 +80,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
         const first = firstImport.current === file;
         firstImport.current = null;
         update((p) => (p.basis?.linked && p.basis.file === file ? applyVxe(p, v, first) : p));
-        setStatus({ file, ok: v, once });
+        setStatus({ file, ok: v, once: how === 'once', builtIn: how === 'builtIn' });
       } catch (e) {
         setStatus({ file, problems: e instanceof VxeFileError ? e.problems : [(e as Error).message] });
       }
@@ -92,7 +95,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
         const f = await h.getFile();
         if (!force && f.lastModified === seen.current) return;
         seen.current = f.lastModified;
-        apply(await f.text(), h.name, false);
+        apply(await f.text(), h.name, 'followed');
       } catch (e) {
         seen.current = null;
         const missing = (e as DOMException).name === 'NotFoundError';
@@ -111,7 +114,9 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
     }
     if (!ready) return;
     if (!followed) {
-      if (readOnce.current !== linkedFile) setStatus({ file: linkedFile, needsFile: true });
+      if (readOnce.current === linkedFile) return;
+      if (linkedFile === EXAMPLE_VXE.file) apply(EXAMPLE_VXE.text, linkedFile, 'builtIn');
+      else setStatus({ file: linkedFile, needsFile: true });
       return;
     }
     let live = true;
@@ -128,7 +133,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
     return () => {
       live = false;
     };
-  }, [linkedFile, followed, ready, read]);
+  }, [linkedFile, followed, ready, read, apply]);
 
   // Follow saves: poll while the page is visible, and check at once when it gets focus.
   useEffect(() => {
@@ -172,7 +177,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
       if (!f) return;
       readOnce.current = f.name;
       link(f.name);
-      apply(await f.text(), f.name, true);
+      apply(await f.text(), f.name, 'once');
     };
     input.click();
   };
@@ -187,7 +192,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
   const setLinked = (linked: boolean) => {
     if (!basis) return;
     if (!linked) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: false } } : p));
-    else if (handle?.name === basis.file) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: true } } : p));
+    else if (handle?.name === basis.file || basis.file === EXAMPLE_VXE.file) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: true } } : p));
     else choose();
   };
 

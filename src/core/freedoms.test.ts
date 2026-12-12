@@ -13,7 +13,7 @@ const FREE: DimConstraints = { w: { on: false, mode: 'smallest' }, h: { on: fals
 /** The example (bass reflex 3-way, 90 L) with VituixCAD's default vent: 1 × 64 cm², 156 mm, VmaxR 25.1 m/s. */
 const base = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => {
   const p = sampleProject();
-  const { velocityRef: _v, inputV: _i, ...plain } = p.vent;
+  const { velocityRef: _v, inputV: _i, model: _m, fileSig: _s, ...plain } = p.vent;
   return {
     ...p,
     netVolumeL: 90,

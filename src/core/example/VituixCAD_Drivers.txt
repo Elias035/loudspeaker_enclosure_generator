@@ -1,0 +1,2 @@
+Manufacturer	Model	Type	Status	Size [in]	Re [ohm]	fs [Hz]	Qms	Qes	Qts	Rms [Ns/m]	Mms [g]	Cms [mm/N]	Vas [l]	Sd [cm2]	BL [Tm]	Pmax [W]	Xmax [mm]	Beta	Z1k [ohm]	Z10k [ohm]	Le [mH]	Leb [mH]	Ke [sH]	Rss [ohm]	USPL [dB]	BL²/Re	Revision	Updated
+Dayton Audio	RS270-4	W	Active	10	3.9	22.9	1.35	0.34	0.27	7.8	73.2	0.66	110.5	346.4	10.9	100	6	0			0.55				91	30.46		2026-12-08 (Elias Knaapinen)

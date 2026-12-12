@@ -12,7 +12,7 @@ const read = (name: string) => Object.entries(files).find(([k]) => k.endsWith(`/
 /** VituixCAD's default vent: 1 × 64 cm², 156 mm, k 0.732, 90 L (as in the sample files). */
 const base = (vent: Partial<VentSpec> = {}): Project => {
   const p = sampleProject();
-  const { velocityRef: _v, inputV: _i, ...plain } = p.vent;
+  const { velocityRef: _v, inputV: _i, model: _m, fileSig: _s, ...plain } = p.vent;
   return {
     ...p,
     netVolumeL: 90,
