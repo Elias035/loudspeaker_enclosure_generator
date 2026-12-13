@@ -92,8 +92,12 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .driverhead { display: grid; grid-template-columns: auto minmax(70px, 1fr) auto auto; gap: 6px; align-items: center; }
 .driverhead input.name { width: 100%; }
 .driverhead button { padding: 2px 6px; }
-.driverhead button.fold { background: none; border: none; color: var(--ink-2); transition: transform 0.15s; }
-.driverhead button.fold:hover { color: var(--ink); }
+/* Fold ▸ and Add driver + share one fixed-width column, so their glyphs line up. */
+.driverhead button.fold, button.adddriver { width: 22px; padding: 2px 0; text-align: center; background: none; border: none; color: var(--ink-2); }
+.driverhead button.fold { transition: transform 0.15s; }
+/* Slightly larger than ▸, so it reads as a button. */
+button.adddriver { display: block; font-size: 18px; line-height: 1; margin-bottom: 6px; }
+.driverhead button.fold:hover, button.adddriver:hover:not(:disabled) { background: none; color: var(--ink); }
 .driver.open .driverhead button.fold { transform: rotate(90deg); }
 .drivermeta { font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .drivereditor { margin: 6px 0 0 22px; }

@@ -239,7 +239,9 @@ export function DriverList({ drivers, baffle, onChange }: Props) {
           );
         })}
       </div>
-      <button onClick={add}>+ Add driver</button>
+      <button className="adddriver" title="Add driver" aria-label="Add driver" onClick={add}>
+        +
+      </button>
       <DriverImport onAdd={(added) => onChange([...drivers, ...added])} />
     </details>
   );

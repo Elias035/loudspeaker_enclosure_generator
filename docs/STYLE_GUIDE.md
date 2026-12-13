@@ -184,7 +184,8 @@ Reset to example / Initialize, each with a tooltip. Initialize loads the blank t
 `src/core/init.ts` (no drivers or constraints, values empty / auto / 0).
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
-dimmed summary (`cone · Ø 166 · 78 deep`, `box · 95 × 130 · 21.5 deep`: flange width × height), ↑ ↓ ✕. The
+dimmed summary (`cone · Ø 166 · 78 deep`, `box · 95 × 130 · 21.5 deep`: flange width × height), ↑ ↓ ✕. Under
+the list, a bare `+` (Add driver; no outline, the folds' colour, a little larger) centred under the `▸` folds. The
 fold opens the driver's definition (a new driver opens it): Shape (cone / cylinder / box) · Flange (round / rect.;
 its unit column holds a quiet `↻` for a rectangular flange or a box, which turns the driver a quarter
 turn: every width and height swapped) · Flange Ø, or Flange width · Flange height · Corner radius (empty: sharp) ·
@@ -195,7 +196,7 @@ as mounted. The linked diagram is the driver's outline to its own proportions: a
 show their height; a cylinder's Body Ø is measured behind the body, keeping the left side for Flange and Cutout),
 and above it, for a rectangular flange or a box, a front view (flange with its corners, cutout dashed, the box body
 behind it; widths across, heights down). Estimated values are empty fields whose placeholder shows the estimate.
-- **Import from datasheet** (collapsible, under `+ Add driver`): one dimmed line on how it works,
+- **Import from datasheet** (collapsible, under the Add driver `+`): one dimmed line on how it works,
   `Copy AI instructions` (copies docs/DRIVER_FILE_INSTRUCTIONS.md) · `Open driver file…` (several files at once), a
   monospace paste box and `Add pasted drivers`. All or nothing: any problem adds no driver and lists every
   problem in the red diagnosis box, worded so it can go straight back to the AI. Success: green
