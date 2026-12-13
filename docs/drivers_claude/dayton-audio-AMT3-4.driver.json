@@ -8,12 +8,13 @@
       "shape": "box",
       "flangeW": 95,
       "flangeH": 130,
+      "flangeCornerR": 6,
       "cutoutW": 68,
       "cutoutH": 113,
       "mountDepth": 21.5,
       "displacementL": 0.17,
       "source": "AMT3-4 spec sheet (275-093)",
-      "notes": "(Claude) Faceplate 95 × 130 and cutout 68 × 113, long side vertical as drawn; body taken as the cutout. Depth 26.5 minus 5 mm faceplate. Displacement = body box 68 × 113 × 21.5. Corner radius not given: sharp corners."
+      "notes": "(Claude) Faceplate 95 × 130 and cutout 68 × 113, long side vertical as drawn; body taken as the cutout. Depth 26.5 minus 5 mm faceplate. Displacement = body box 68 × 113 × 21.5. Faceplate corners R6."
     }
   ]
 }

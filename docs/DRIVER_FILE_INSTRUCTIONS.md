@@ -23,13 +23,17 @@ enclosure has to make room for, following sections 2–5 **exactly**, and write 
 4. Leave out (or set to `null`) any optional value the datasheet does not give and that you cannot
    measure from the drawing. Never guess a required value without saying so in `notes`.
 5. Start `notes` with a tag in brackets that says who did the conversion, then a space: your name and,
-   if you know it, your model version, e.g. `(ChatGPT) `, `(Claude, Opus 5.5) ` or `(Gemini, 2.5 Pro) `.
+   if you know it, your model version: `(<your name>) ` or `(<your name>, <your model version>) `. Use your own
+   identity. Never copy a tag from this document or from an example file: a wrong tag misleads whoever checks
+   the file.
    Write `notes` even when there are no assumptions, so the tag is always there.
 6. Run the checks in section 6.
-7. Write the file (section 2). If you can create files, offer it as
-   `<manufacturer>-<model>.driver.json`; otherwise reply with the JSON in one code block.
+7. Write the file (section 2): **one file for all the drivers** you were given, not one file per driver. If you
+   can create files, offer it as `<manufacturer>-<model>.driver.json` (several drivers:
+   `<manufacturer>-drivers.driver.json`, or a name for the set); otherwise reply with the JSON in one code block.
    After the file, list in plain words every assumption you made (also put them in `notes`).
-8. Also write the VituixCAD driver file with the T/S parameters (section 8).
+8. Also write the VituixCAD driver file with the T/S parameters (section 8), again one file for all drivers, for
+   every driver whose datasheet gives enough T/S data (see the start of section 8).
 
 Do not add fields that are not listed in section 3: the app rejects unknown fields.
 
@@ -52,7 +56,7 @@ Do not add fields that are not listed in section 3: the app rejects unknown fiel
       "magnetDepth": 32,
       "displacementL": null,
       "source": "SB17NRX2C35-8 datasheet, REV.2 (28.01.2019)",
-      "notes": "(Claude, Opus 5.5) Cutout not given: basket Ø 144.9 rounded up + 1 mm. Magnet depth scaled from the side drawing."
+      "notes": "(<your name>, <your model version>) Cutout not given: basket Ø 144.9 rounded up + 1 mm. Magnet depth scaled from the side drawing."
     }
   ]
 }
@@ -92,8 +96,8 @@ diameter; rectangular parts (section 4.7) have a width and a height **as mounted
 | `flangeDia` | yes, for a round flange | Outer diameter of the front flange (frame / faceplate): the area it covers on the baffle. Not the bolt circle. |
 | `flangeW`, `flangeH` | yes, for a rectangular flange (instead of `flangeDia`) | Width and height of a rectangular faceplate as mounted (section 4.7). |
 | `flangeCornerR` | no, rectangular flange only | Corner radius of the faceplate, when the drawing gives it. Omit for sharp corners. |
-| `cutoutDia` | yes, for `cone` and `cylinder` | Diameter of the hole in the baffle for **surface** mounting. Not the recess for flush mounting. |
-| `cutoutW`, `cutoutH` | yes, for `box` (instead of `cutoutDia`) | Width and height of the rectangular cutout as mounted. |
+| `cutoutDia` | yes, for `cone` and `cylinder` | Diameter of the hole in the baffle for **surface** mounting: the hole the body passes through, so never smaller than the body. Not the recess for flush mounting, and not the opening in the faceplate where the sound comes out. |
+| `cutoutW`, `cutoutH` | yes, for `box` (instead of `cutoutDia`) | Width and height of the rectangular cutout as mounted: the hole the body passes through. Not the window in the faceplate around a ribbon or AMT diaphragm. |
 | `mountDepth` | yes | Depth from the **rear face of the flange** (the surface that touches the baffle) to the **rearmost point** of the driver (magnet, vent bump, rear cap). Terminals that stick out sideways don't count; terminals pointing straight back do. |
 | `basketDia` | no, `cone` and `cylinder` only | Largest diameter of the part behind the flange: the basket of a cone driver, the body of a cylinder. Omit when it is not given; the app then uses `cutoutDia`. |
 | `bodyW`, `bodyH` | no, `box` only | Width and height of the body behind the flange. Omit when not given; the app then uses the cutout. |
@@ -101,7 +105,7 @@ diameter; rectangular parts (section 4.7) have a width and a height **as mounted
 | `magnetDepth` | no, cone only | Length of the motor along the axis, ending at the rearmost point. |
 | `displacementL` | no | Volume the driver takes up inside the box, **litres**. Only from a figure the datasheet labels as the driver's own (cabinet) displacement volume (section 4.6). |
 | `source` | no | Datasheet title and revision or date, so the numbers can be traced. |
-| `notes` | no (always write it) | Starts with the converter tag, e.g. `(ChatGPT) ` (section 1, step 5), then every assumption, estimate, conversion or conflict, in one or two short sentences. |
+| `notes` | no (always write it) | Starts with your own converter tag (section 1, step 5), then every assumption, estimate, conversion or conflict, in one or two short sentences. |
 
 What the app does with them: the flange decides baffle width and driver spacing; the basket (body) decides the
 inner width and the clearance to vents; `mountDepth` decides the box depth; the outline (basket, magnet) or
@@ -141,7 +145,9 @@ Look at where each depth dimension line starts. There are three common starting 
 Then:
 - If a depth starts at the **rear face of the flange**, use it as `mountDepth` as is.
 - If it starts at the **front face of the flange**, subtract the **flange thickness**
-  (the small dimension across the flange: `5`, `4,50`, `6.5`).
+  (the small dimension across the flange: `5`, `4,50`, `6.5`). Subtract only a dimension whose two ends are the
+  flange's own front and rear faces. A small dimension that also includes the dome, surround or a front lip (it
+  starts in front of the flange) is not the flange thickness.
 - If it starts at the **front of the surround / dust cap**, prefer another dimension that starts at the
   flange; if there is none, subtract the front protrusion and flange thickness when both are given.
 - If you cannot tell, or the thickness to subtract is not given, use the **larger** value and say so in
@@ -149,11 +155,17 @@ Then:
 - A table value named `Mounting Depth` normally means from the mounting surface; `Overall Depth` or
   `Total depth` normally includes the flange. Check against the drawing when there is one.
 
-### 4.4 Cutout not given
+### 4.4 Cutout not given, or smaller than the body
 Many drawings (SB Acoustics, Scan-Speak) don't state a cutout. Then use the **basket Ø (or tweeter body Ø)
 rounded up to a whole millimetre, plus 1 mm**, and write that in `notes`:
 `144.9 → 146`, `156 → 157`, `72 → 73`. If even the basket Ø is missing, measure it by scaling the
 drawing (4.5) and say so.
+
+- For a `box`, do this for the width and the height separately: body `40 × 72.4` → cutout `41 × 74`.
+- A cutout the datasheet gives is used as it is, without adding 1 mm.
+- **Test:** if a size you took for the cutout is smaller than the body in any direction, it is not the cutout.
+  It is usually the sound opening in the faceplate (the window around a ribbon or AMT diaphragm). Use a cutout
+  the datasheet gives elsewhere, or else the body + 1 mm as above.
 
 ### 4.5 Measuring by scaling the drawing
 **First look for a dimension**: magnet depth is sometimes dimensioned on the drawing (FaitalPRO: a vertical
@@ -183,10 +195,26 @@ Units: `0.47 l` → `0.47`; `470 cm³` → `0.47`; `2 dm^3` → `2.0` (1 dm³ = 
 ### 4.7 Rectangular flanges and bodies
 Square or rectangular faceplates (many tweeters, AMTs, ribbons) are entered as rectangles:
 - **Flange:** `flangeW` and `flangeH` instead of `flangeDia`; `flangeCornerR` when the drawing gives a corner
-  radius (`R5`), else leave it out (sharp corners: the safe side).
+  radius (`R5`), else leave it out (sharp corners: the safe side). A corner radius is at most half the
+  faceplate's shorter side. A radius of exactly half the shorter side gives semicircular ends (a stadium
+  shape): enter it. An `R` larger than that is the curve of a side (a square with bulging sides), not a
+  corner radius: then the faceplate is one of the other shapes below.
+- **Flange from the front view:** the faceplate's sizes come from the view of the front (the side with the
+  diaphragm, which faces the listener). A rear view shows the body, the terminals and the magnet: never the
+  faceplate.
 - **Body:** a rectangular body is `shape` `box`, with `cutoutW` and `cutoutH` instead of `cutoutDia`, and
-  `bodyW` / `bodyH` when the body behind the flange is smaller than the cutout. A round body behind a square
-  faceplate (a dome tweeter) stays `cylinder` with `cutoutDia` and `basketDia`; only its flange is rectangular.
+  `bodyW` / `bodyH` whenever the drawing gives the body's size (rear and side views). This holds behind a round
+  flange too: never enter a rectangular body as a `cylinder`, whose Ø would be smaller than the body across its
+  corners. A round body behind a square faceplate (a dome tweeter) stays `cylinder` with `cutoutDia` and
+  `basketDia`; only its flange is rectangular.
+- **Round or rectangular body:** a body is rectangular (`box`) when a view shows it with straight sides (often
+  the rear view), or when two views give it different sizes (a width in the rear view, a different height in
+  the side view): those two sizes are `bodyW` and `bodyH`. It is round only when no view shows it rectangular:
+  one width in a single side view is a diameter, not a square. A round body's Ø is the largest size any view
+  shows for it, never a value in between. A rectangular body behind a round flange must fit inside it: the
+  cutout's diagonal is less than the flange Ø.
+- **Never smaller:** every outline you enter (flange, cutout, body) must hold the real part in every direction.
+  When you approximate a shape, approximate it from outside.
 - **Width and height as mounted:** width across the baffle, height up and down. Take them as the datasheet's
   front view draws the driver. When it doesn't say, put the **longer side vertical** (as AMTs and ribbons
   are usually mounted) and say so in `notes`; the user can turn the driver in the app.
@@ -200,6 +228,9 @@ it is never smaller anywhere:
 - `flangeW` = the widest size across, horizontally as mounted; `flangeH` = the tallest size, vertically.
   Example: a round faceplate `Ø104.8` truncated to `82.6` across its flats, with the flats at the top and bottom
   (they let the tweeter sit closer to the woofer) → `flangeW` 104.8, `flangeH` 82.6.
+- A truncated circle's bounding rectangle is always its Ø one way and the distance across the flats the other,
+  never Ø × Ø. Call a faceplate truncated only when its outline in the front view has straight edges. Sizes in a
+  rear view (terminals, motor, brackets) never make a round faceplate truncated.
 - `flangeCornerR`: leave it out, unless the faceplate really is a rectangle whose corners are drawn as arcs with that
   radius. The round parts of a truncated circle or an oval are not corner radii: a radius taken from them would cut
   off parts of the real faceplate.
@@ -224,7 +255,8 @@ The shape decides how the app estimates the displacement when `displacementL` is
   cone.
 - `cylinder`: a **sealed back**, with no open space inside, so the whole body behind the flange counts as solid
   (100 % of the cylinder `basketDia` × `mountDepth`).
-- `box`: a sealed **rectangular** body, also solid (100 % of `bodyW` × `bodyH` × `mountDepth`).
+- `box`: a sealed **rectangular** body, also solid (100 % of `bodyW` × `bodyH` × `mountDepth`), whatever the
+  flange's shape.
 
 So a midrange with a closed back chamber is a `cylinder`, even though it has a cone. When the drawing doesn't
 show whether the back is open, look at the photos; if it is still unclear, use `cylinder` (the larger
@@ -275,6 +307,22 @@ cutout is given: see 4.4.
       `cutoutW` + `cutoutH` and no `cutoutDia`, `basketDia` or magnet fields.
 - [ ] A faceplate that is neither round nor rectangular is entered as its bounding rectangle, with no corner radius
       unless its corners really are drawn as arcs (section 4.7), and `notes` says so.
+- [ ] The flange sizes come from the front view, not the rear view (section 4.7).
+- [ ] Every outline holds the real part in every direction: no flange, cutout or body smaller than the drawing
+      shows. A rectangular body is a `box` (with `bodyW`, `bodyH`), never a `cylinder`.
+- [ ] Every size named in `notes` is also in its field: a body size you mention is in `basketDia` or
+      `bodyW` / `bodyH`, not only in the text.
+- [ ] The cutout is at least as large as the body in each direction, and it is the hole the body passes through,
+      not the sound opening in the faceplate. A cutout you made up is the body + 1 mm in each of W and H; a
+      given cutout has no 1 mm added (section 4.4).
+- [ ] A body is `box` when a view shows straight sides or two views give different sizes, and `cylinder` or
+      `cone` only when no view shows it rectangular; a round body's Ø is the largest size any view shows. A
+      rectangular cutout behind a round flange has a diagonal less than the flange Ø.
+- [ ] `flangeCornerR` ≤ half the faceplate's shorter side (exactly half: semicircular ends); a larger `R` is a
+      curved side (bounding rectangle, no corner radius).
+- [ ] A truncated round faceplate is Ø × across the flats, not Ø × Ø.
+- [ ] The flange thickness you subtracted from a depth spans the flange alone, not the dome or surround in front
+      of it.
 - [ ] `flangeDia` is not the bolt circle; `cutoutDia` is not a flush-mount recess.
 - [ ] `mountDepth` starts at the rear face of the flange (section 4.3).
 - [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.
@@ -282,7 +330,7 @@ cutout is given: see 4.4.
       rectangular body `box` (section 4.9).
 - [ ] `magnetDia` / `magnetDepth` only on `cone` drivers.
 - [ ] Every estimate, scaled value, conversion and conflict is in `notes`.
-- [ ] `notes` starts with the converter tag, e.g. `(ChatGPT) ` or `(Claude, Opus 5.5) `.
+- [ ] `notes` starts with your own converter tag: your name (and model version), not one copied from this document.
 
 ## 7. Worked examples
 
@@ -304,14 +352,19 @@ with `4,50` flange → 30.3. Cutout 72 → 73. `Cabinet Displacement Volume 0.13
 
 **Dayton Audio AMT3-4** (AMT tweeter). Faceplate `95 mm x 130 mm`, cutout `113 mm x 68 mm`, `Overall
 Depth` 26.5 with a 5 mm faceplate → 21.5. Shape `box`, long side vertical as drawn: `flangeW` 95, `flangeH` 130,
-`cutoutW` 68, `cutoutH` 113 (4.7). No corner radius given. Displacement from the body box
+`cutoutW` 68, `cutoutH` 113 (4.7), `flangeCornerR` 6 (`R6` at a corner). Displacement from the body box
 68 × 113 × 21.5 → 0.17 L.
 
 ## 8. VituixCAD driver file (.vxd)
 
 Also write the driver's Thiele/Small parameters as a **VituixCAD driver file**, so the same driver can be added to
-VituixCAD's Enclosure tool (its acoustic simulation) under the same name. One file may hold several drivers.
-If you can create files, offer it as `<manufacturer>-<model>.vxd`; otherwise reply with the XML in a second code block.
+VituixCAD's Enclosure tool (its acoustic simulation) under the same name. Put all drivers in one file.
+If you can create files, offer it as `<manufacturer>-<model>.vxd` (named like the driver file); otherwise reply with
+the XML in a second code block.
+
+Write a driver into it only when its datasheet gives at least `Re`, `fs`, `Qes` and `Qms`, and either `Vas` or both
+`Mms` and `Sd` (8.3 calculates the rest). Leave out a driver without them (many ribbons and AMTs list no T/S
+parameters) and say so in your answer. When no driver has them, write no .vxd.
 
 **For the user:** in VituixCAD's Enclosure tool (local database only), any of these works:
 - *Add new driver* → *Paste T/S parameters* with the XML copied as text (no file needed), check the values, OK.
