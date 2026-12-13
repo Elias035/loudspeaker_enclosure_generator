@@ -147,6 +147,8 @@ table.spec tr.group td { padding-top: 8px; border-top: 1px solid var(--line-soft
 table.spec.dims th:nth-child(2), table.spec.dims th:nth-child(3) { width: 96px; }
 
 svg.baffle { display: block; margin: 4px 0; }
+/* Drawn at its own pixel size, but never wider than the card: shrinks with it, keeping proportions. */
+svg.baffle.fit { max-width: 100%; height: auto; }
 svg.baffle .panel { fill: #4a3c2a; stroke: #b49c78; stroke-width: 1; vector-effect: non-scaling-stroke; }
 svg.baffle .inner { fill: #2a241c; stroke: #b49c78; stroke-dasharray: 4 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
 svg.baffle .innerline { fill: none; stroke: #b49c78; stroke-opacity: 0.6; stroke-dasharray: 4 3; stroke-width: 1; vector-effect: non-scaling-stroke; }

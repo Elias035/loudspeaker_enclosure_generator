@@ -354,7 +354,8 @@ dashed (hidden behind the baffle), tubes show in the side section. A tube agains
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
 reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value
-above; tooltip says which).
+above; tooltip says which). Its margins, the gap between the views and label offsets are fixed in screen pixels,
+so any box fits 420 × 380 px; in a narrower card the whole drawing shrinks (`svg.baffle.fit`), never overflows.
 
 **Saved designs** — empty on the first visit (the example project has none). Headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column. Saved designs are locked: Load opens one

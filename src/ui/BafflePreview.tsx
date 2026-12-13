@@ -23,14 +23,17 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   const ventCls = front ? 'vent' : 'vent hidden';
   const tubeRows = vent ? [...new Set(vent.centres.map((c) => c.y))] : [];
 
-  const maxH = 380;
-  const scale = Math.min(maxH / ext.h, 420 / (ext.w + ext.d + 60));
-  const pad = 36;
-  const gap = 70; // between front and side views, in mm (drawing units)
+  // Margins, the gap between the views and label offsets are screen pixels, so the box itself (in mm) takes the rest of
+  // the width: any width, height and depth then fit MAX_W × MAX_H. In a narrower card the whole drawing shrinks (CSS).
+  const [MAX_W, MAX_H, PAD, GAP] = [420, 380, 30, 60];
+  const scale = Math.min((MAX_H - 2 * PAD) / ext.h, (MAX_W - 2 * PAD - GAP) / (ext.w + ext.d));
+  const px = (v: number) => v / scale; // screen pixels in drawing units (mm)
+  const pad = px(PAD);
+  const gap = px(GAP); // between front and side views
   const vbW = ext.w + gap + ext.d + 2 * pad;
   const vbH = ext.h + 2 * pad;
   const sx = pad + ext.w + gap; // side-view origin
-  const fontSize = 11 / scale;
+  const fontSize = px(11);
   const deepest = p.drivers.length ? pos.reduce((a, b) => (b.driver.mountDepth > a.driver.mountDepth ? b : a)) : null;
   // Free space at the inner end of the (first row of) tube(s): towards the back for front vents, the front for rear.
   const ventGap =
@@ -42,7 +45,7 @@ export function BafflePreview({ project: p, box, vent }: Props) {
 
   return (
     <svg
-      className="baffle"
+      className="baffle fit"
       width={vbW * scale}
       height={vbH * scale}
       viewBox={`${-pad} ${-pad} ${vbW} ${vbH}`}
@@ -61,8 +64,8 @@ export function BafflePreview({ project: p, box, vent }: Props) {
             <OutlineShape o={cutoutOutline(driver)} x={x} y={y} className="cutout" />
             <line x1={x - 6} y1={y} x2={x + 6} y2={y} className="centre" />
             <line x1={x} y1={y - 6} x2={x} y2={y + 6} className="centre" />
-            <line x1={x + flange.w / 2} y1={y} x2={ext.w + 3} y2={y} className="leader" />
-            <text x={ext.w + 16} y={y + fontSize / 3} className="dim">
+            <line x1={x + flange.w / 2} y1={y} x2={ext.w + px(3)} y2={y} className="leader" />
+            <text x={ext.w + px(16)} y={y + fontSize / 3} className="dim">
               {r1(y)}
             </text>
           </g>
@@ -84,19 +87,19 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           </g>
         ),
       )}
-      <text x={ext.w / 2} y={-8} textAnchor="middle" className="dim">
+      <text x={ext.w / 2} y={-px(8)} textAnchor="middle" className="dim">
         W {r1(ext.w)}
       </text>
-      <text x={-8} y={ext.h / 2} textAnchor="middle" className="dim" transform={`rotate(-90 ${-8} ${ext.h / 2})`}>
+      <text x={-px(8)} y={ext.h / 2} textAnchor="middle" className="dim" transform={`rotate(-90 ${-px(8)} ${ext.h / 2})`}>
         H {r1(ext.h)}
       </text>
       {pos.length > 0 && (
         <g className="ordinate">
           <title>Driver centre distances from the top edge</title>
-          <line x1={ext.w + 8} y1={0} x2={ext.w + 8} y2={pos[pos.length - 1].y} />
-          <line x1={ext.w + 3} y1={0} x2={ext.w + 13} y2={0} />
+          <line x1={ext.w + px(8)} y1={0} x2={ext.w + px(8)} y2={pos[pos.length - 1].y} />
+          <line x1={ext.w + px(3)} y1={0} x2={ext.w + px(13)} y2={0} />
           {pos.map(({ driver, y }) => (
-            <line key={driver.id} x1={ext.w + 3} y1={y} x2={ext.w + 13} y2={y} />
+            <line key={driver.id} x1={ext.w + px(3)} y1={y} x2={ext.w + px(13)} y2={y} />
           ))}
         </g>
       )}
@@ -109,7 +112,7 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           const fh = flangeOutline(driver).h;
           return (
             <g key={driver.id}>
-              <rect x={-2} y={y - fh / 2} width={2} height={fh} className="flange" />
+              <rect x={-px(2)} y={y - fh / 2} width={px(2)} height={fh} className="flange" />
               <polygon points={outlinePoints(driver, y)} className="driverbody" />
             </g>
           );
@@ -135,7 +138,7 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           />
         )}
         {ventGap && <Gap {...ventGap} fontSize={fontSize} title="Vent back: free space at the tube's inner end" />}
-        <text x={ext.d / 2} y={-8} textAnchor="middle" className="dim">
+        <text x={ext.d / 2} y={-px(8)} textAnchor="middle" className="dim">
           D {r1(ext.d)}
         </text>
       </g>
