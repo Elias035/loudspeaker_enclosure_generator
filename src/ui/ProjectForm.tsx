@@ -300,7 +300,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}
               >
                 <option value="round">round</option>
-                <option value="rect">rectangular</option>
+                <option value="rect">rect.</option>
                 <option value="slot">slot</option>
               </select>
             </Row>

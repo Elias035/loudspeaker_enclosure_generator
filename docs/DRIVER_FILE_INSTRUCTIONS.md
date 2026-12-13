@@ -191,7 +191,23 @@ Square or rectangular faceplates (many tweeters, AMTs, ribbons) are entered as r
   front view draws the driver. When it doesn't say, put the **longer side vertical** (as AMTs and ribbons
   are usually mounted) and say so in `notes`; the user can turn the driver in the app.
 - Sizes given as `95 mm x 130 mm` don't say which is which: match them to the drawing.
-- Flanges with flats or ears: use the largest size across in each direction, and note it.
+
+**Other faceplate shapes.** The app models a flange only as a circle or a rectangle with rounded corners. Enter any
+other faceplate shape as its **bounding rectangle**: the smallest rectangle, square to the baffle, that holds the
+whole faceplate. This covers truncated round faceplates (a circle with one or two flat sides), flats, ears and tabs,
+squares with curved sides, ovals and polygons. The model may be larger than the real faceplate in some places, but
+it is never smaller anywhere:
+- `flangeW` = the widest size across, horizontally as mounted; `flangeH` = the tallest size, vertically.
+  Example: a round faceplate `Ø104.8` truncated to `82.6` across its flats, with the flats at the top and bottom
+  (they let the tweeter sit closer to the woofer) → `flangeW` 104.8, `flangeH` 82.6.
+- `flangeCornerR`: leave it out, unless the faceplate really is a rectangle whose corners are drawn as arcs with that
+  radius. The round parts of a truncated circle or an oval are not corner radii: a radius taken from them would cut
+  off parts of the real faceplate.
+- When a size across isn't dimensioned, use a dimension that bounds it (an overall diameter across the corners holds
+  the whole faceplate in both directions), or scale it from the drawing (4.5) and round **up**.
+- Write the real shape in `notes`, e.g. `truncated round faceplate Ø104.8, 82.6 across flats: entered as its bounding
+  rectangle`.
+- Only the flange is approximated. The cutout and body keep their own shape (round, or `box`).
 
 ### 4.8 Conflicts and several versions
 - If the table and the drawing disagree, use the **drawing** and mention the conflict in `notes`. This includes
@@ -257,6 +273,8 @@ cutout is given: see 4.4.
 - [ ] Rectangular: either `flangeDia` or `flangeW` + `flangeH`, never both; the cutout lies inside the flange;
       `bodyW` ≤ `cutoutW`, `bodyH` ≤ `cutoutH`; `flangeCornerR` ≤ half the flange's shorter side; a `box` has
       `cutoutW` + `cutoutH` and no `cutoutDia`, `basketDia` or magnet fields.
+- [ ] A faceplate that is neither round nor rectangular is entered as its bounding rectangle, with no corner radius
+      unless its corners really are drawn as arcs (section 4.7), and `notes` says so.
 - [ ] `flangeDia` is not the bolt circle; `cutoutDia` is not a flush-mount recess.
 - [ ] `mountDepth` starts at the rear face of the flange (section 4.3).
 - [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.

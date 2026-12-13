@@ -185,8 +185,8 @@ Reset to example / Initialize, each with a tooltip. Initialize loads the blank t
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
 dimmed summary (`cone · Ø 166 · 78 deep`, `box · 95 × 130 · 21.5 deep`: flange width × height), ↑ ↓ ✕. The
-fold opens the driver's definition (a new driver opens it): Shape (cone / cylinder / box) · Flange (round /
-rectangular; its unit column holds a quiet `↻` for a rectangular flange or a box, which turns the driver a quarter
+fold opens the driver's definition (a new driver opens it): Shape (cone / cylinder / box) · Flange (round / rect.;
+its unit column holds a quiet `↻` for a rectangular flange or a box, which turns the driver a quarter
 turn: every width and height swapped) · Flange Ø, or Flange width · Flange height · Corner radius (empty: sharp) ·
 Cutout Ø · Basket Ø (max inside) (`Body Ø` for a cylinder), or for a box Cutout width · Cutout height · Body width
 (max inside) · Body height (max inside) · Mounting depth · Magnet Ø · Magnet depth (cone only) · Displacement.
@@ -227,7 +227,7 @@ fold. All values have units.
   when linked: the count to build, each on the tuning curve; follows the file when it is first
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
-  hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rectangular / slot; no
+  hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rect. / slot; no
   auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only).
   A slot is one vent across the whole inside width, along the bottom panel (else the top): Number of vents
   shows 1, disabled, and Arrangement is hidden; the Vent diagram draws it under its shelf. Count, location and arrangement default to `auto`; their tooltips say how auto

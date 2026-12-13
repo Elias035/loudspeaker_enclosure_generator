@@ -105,7 +105,7 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
         >
           <select value={rect ? 'rect' : 'round'} title="Outline of the front flange (faceplate)" onChange={(e) => setFlange(e.target.value as FlangeKind)}>
             <option value="round">round</option>
-            <option value="rect">rectangular</option>
+            <option value="rect">rect.</option>
           </select>
         </Row>
         {rect ? (
