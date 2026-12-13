@@ -343,6 +343,7 @@ picked in Free parameters). Results are property tables (`table.spec`: fixed lab
 values with units), never run-on strings whose spacing shifts. Under a **Box measurements** heading (plain `h3`,
 right under the title): dimension table: dimension | Internal (muted) | External (mm), then a `▸ volume` fold
 (`details.fold`) with the volume breakdown; collapsed it reads gross · net; bass reflex adds a `+ Vent(s)` row.
+Volumes show at most 2 decimals (litres): fixed 2 in the breakdown, so the column aligns; rounded, without trailing zeros, in Saved designs.
 Its status (✓ or what doesn't fit) is at the top of the Constraints card, not repeated here; saving needs ✓. A fitting vent gets a **Vent measurements** section (`h3.section`), a table with one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall). Then, only when auto sizing or the

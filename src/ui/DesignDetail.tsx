@@ -95,7 +95,7 @@ export function DesignDetail({ project, result, diagnosis, onSave, locked }: Pro
                   + {d.name}
                   {d.estimated ? <span className="muted"> (estimated)</span> : ''}
                 </td>
-                <td className="numcell">{d.litres.toFixed(3)} L</td>
+                <td className="numcell">{d.litres.toFixed(2)} L</td>
               </tr>
             ))}
             <tr>
@@ -105,7 +105,7 @@ export function DesignDetail({ project, result, diagnosis, onSave, locked }: Pro
             {bassReflex && (
               <tr>
                 <td>+ {result?.vent && result.vent.arrangement !== 'single' ? 'Vents' : 'Vent'}</td>
-                <td className="numcell">{result?.vent ? `${vb.vents.toFixed(3)} L` : '—'}</td>
+                <td className="numcell">{result?.vent ? `${vb.vents.toFixed(2)} L` : '—'}</td>
               </tr>
             )}
             <tr className="total">

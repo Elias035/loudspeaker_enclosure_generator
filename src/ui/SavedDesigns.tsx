@@ -11,6 +11,7 @@ interface Props {
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
+const r2 = (v: number) => Math.round(v * 100) / 100;
 
 interface CompareRow {
   label: string;
@@ -23,7 +24,7 @@ interface CompareRow {
 const COMPARE_ROWS: CompareRow[] = [
   { label: 'Footprint', unit: 'cm²', value: (d) => r1((d.box.ext.w * d.box.ext.d) / 100) },
   { label: 'Baffle area', unit: 'cm²', value: (d) => r1((d.box.ext.w * d.box.ext.h) / 100) },
-  { label: 'Net volume', unit: 'L', value: (d) => d.project.netVolumeL },
+  { label: 'Net volume', unit: 'L', value: (d) => r2(d.project.netVolumeL) },
   { label: 'Panel / baffle', unit: 'mm', value: (d) => `${d.project.material.panel} / ${baffleOf(d.project.material)}` },
   { label: 'Drivers', unit: '', value: (d) => d.project.drivers.map((x) => x.name).join(', '), hideIfSame: true },
   { label: 'Vent', unit: '', value: (d) => (d.vent ? describeVent(d.vent) : ENCLOSURE_NAMES.closed), hideIfSame: true },
@@ -68,7 +69,7 @@ export function SavedDesigns({ saved, onLoad, onDelete }: Props) {
                 <td className="numcell">
                   {r1(d.box.ext.w)} × {r1(d.box.ext.h)} × {r1(d.box.ext.d)}
                 </td>
-                <td className="numcell gapl">{d.project.netVolumeL}</td>
+                <td className="numcell gapl">{r2(d.project.netVolumeL)}</td>
                 <td className="unit">L</td>
                 <td className="nowrap">
                   <button onClick={() => onLoad(d)} title="Restore this design's inputs and dimensions">
