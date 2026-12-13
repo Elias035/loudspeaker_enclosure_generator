@@ -21,8 +21,14 @@ import {
 
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
+type VxeRow = [string, string | [string, string]];
+
+/** Input as VituixCAD has it: the voltage and, beside it, the power to Re. */
+const input = (eg: number, pg?: number): VxeRow[1] =>
+  pg === undefined ? `${fmt(eg, 2)} V` : [`${fmt(eg, 2)} V`, `${fmt(pg, pg < 10 ? 2 : 1)} W`];
+
 /** What a VituixCAD file sets, one property per row (vent area per vent, as VituixCAD has it). */
-function vxeRows(v: VxeEnclosure): [string, string][] {
+function vxeRows(v: VxeEnclosure): VxeRow[] {
   const n = v.vent?.count ?? 0;
   return [
     ['Driver', `${v.driver.name}${v.driver.n > 1 ? `, ${v.driver.count}` : ''}`],
@@ -34,10 +40,10 @@ function vxeRows(v: VxeEnclosure): [string, string][] {
           ['Area', `${n > 1 ? `${n} × ` : ''}${fmt(v.vent.areaCm2)} cm²`],
           ['Length', `${fmt(v.vent.lengthCm * 10)} mm`],
           ['End correction', `${v.vent.endCorrection} × Ø`],
-        ] as [string, string][])
+        ] as VxeRow[])
       : []),
     ['Fb', `${fmt(v.fb)} Hz`],
-    ...(v.eg !== undefined ? ([['Input', `${fmt(v.eg, 2)} V`]] as [string, string][]) : []),
+    ...(v.eg !== undefined ? ([['Input', input(v.eg, v.pg)]] as VxeRow[]) : []),
   ];
 }
 

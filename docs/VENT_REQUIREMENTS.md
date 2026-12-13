@@ -216,7 +216,7 @@ free space at its end first); the Free parameters controls pick another.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
 - Design card, Vent table: location, section, area, length; when auto picked a different size or count, also a
-  separate group *Equivalents in VituixCAD (to get same Fb)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
+  separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
   VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
@@ -239,7 +239,7 @@ gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
 - Rectangular vents and slots use the Ø of a round vent with the same area for the end correction, as a round vent
-  in VituixCAD would, so the Equivalents in VituixCAD (to get same Fb) hold for them too. A flat slot's end correction and
+  in VituixCAD would, so the Equivalents in VituixCAD (to get same Fb and air velocity) hold for them too. A flat slot's end correction and
   friction differ: a slot against panels tunes a little lower than this predicts, and its flat airway gets noisy
   sooner. Measure Fb of the built box.
 - A slot (Shape: slot) is one vent across the whole inside width, along the bottom panel (else the top). The side

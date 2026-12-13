@@ -17,4 +17,9 @@ describe('built-in example files', () => {
     const r = ventModelFor(v, parseDriverDb(EXAMPLE_DRIVER_DB.text));
     expect(r).toEqual({ model: p.vent.model });
   });
+
+  it('have Power to Re = Eg² / total Re (2 × RS270-4 in series: 7.8 Ω)', () => {
+    expect(v.pg).toBe(50);
+    expect(v.eg! ** 2 / v.pg!).toBeCloseTo(2 * 3.9, 2);
+  });
 });

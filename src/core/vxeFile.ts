@@ -39,6 +39,8 @@ export interface VxeEnclosure {
   };
   /** Input voltage the file is set to (Eg), V, when present. Vent air velocity scales with it. */
   eg?: number;
+  /** Power to Re (Pg), W, when present: Eg² over the drivers' total Re as wired. VituixCAD keeps it in step with Eg. */
+  pg?: number;
   /**
    * Everything in the file that can change the vent's air velocity except the input level (driver, connection, box,
    * vent, losses, filters, …), as one string: when it changes, a VmaxR read earlier no longer applies.
@@ -170,6 +172,8 @@ export function parseVxe(text: string): VxeEnclosure {
     .join('|');
   const egText = f.get('txtEg');
   const eg = egText !== undefined && Number(egText) > 0 ? Number(egText) : undefined;
+  const pgText = f.get('txtPg');
+  const pg = pgText !== undefined && Number(pgText) > 0 ? Number(pgText) : undefined;
   const name = f.get('txtDrvName') || [f.get('DrvManufacturer'), f.get('DrvModel')].filter(Boolean).join(' ');
   const countText = f.get('cmbDriverCount') ?? '';
   const on = (k: string) => f.get(k) === 'True';
@@ -186,6 +190,7 @@ export function parseVxe(text: string): VxeEnclosure {
     ql,
     vent,
     ...(eg !== undefined ? { eg } : {}),
+    ...(pg !== undefined ? { pg } : {}),
     signature,
     driver: {
       name,

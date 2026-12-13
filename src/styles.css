@@ -138,6 +138,8 @@ details.collapsible[open] > summary { margin-bottom: 6px; }
 table.spec { table-layout: fixed; margin-bottom: 8px; }
 table.spec td:first-child { width: 110px; }
 table.spec.wide td:first-child { width: 150px; }
+/* Two values on one row (Input: V | W): the first in a narrow column */
+table.spec col.sub { width: 72px; }
 table.spec td .detail { color: #6e6e6e; }
 details.fold table.spec { margin: 6px 0 2px; font-size: 12px; }
 /* A group of rows that belongs apart (Design card: Equivalents in VituixCAD) */

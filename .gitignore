@@ -44,7 +44,4 @@ desktop.ini
 .claude/settings.local.json
 
 # User files
-scratchpad.md
-prompt_scratchpad.txt
-all_kinds_of_misc_junk/
-
+*scratchpad*

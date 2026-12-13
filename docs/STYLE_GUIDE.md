@@ -113,6 +113,8 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   `▸ diagram` holds a schematic of what that section's fields measure (`Diagram`); `▸ details` holds
   read-only background as a `table.spec` (what a linked file sets, how the vent velocity was found):
   information that helps checking, not the next decision. Prompts and problems stay visible outside it.
+  A row may hold two values of one property (Input: `19.75 V | 50 W`): the first in a narrow column, single values
+  spanning both.
 
 ### Diagrams
 - Fixed schematics, not to scale, so small values stay readable. Each dimension is labelled
@@ -202,7 +204,8 @@ the full name leads the tooltip, so the line never pushes `link .vxe` away) · `
 type, net volume and vent area, length and number. Their controls are hidden (type dropdown, Net
 volume, Number of vents, Vent length, Inner area), and a `▸ details` fold takes their place: a `table.spec` of
 what the file sets, one property per row (Driver · Type · Net volume · Vents · Area (per vent, as in
-VituixCAD) · Length · End correction · Fb · Input). When no driver name contains the file's driver model, a
+VituixCAD) · Length · End correction · Fb · Input: the voltage and the power to Re in two columns, the unit telling
+them apart, as VituixCAD's Eg and Pg). When no driver name contains the file's driver model, a
 visible `p.softwarn`: `no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
 with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
 file again), `Choose .vxe…` (no handle to the file here; also after `the example's file, built into the app (it
@@ -339,7 +342,7 @@ Its status (✓ or what doesn't fit) is at the top of the Constraints card, not 
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall). Then, only when auto sizing or the
 count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
-VituixCAD (to get same Fb)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
+VituixCAD (to get same Fb and air velocity)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
 control.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel

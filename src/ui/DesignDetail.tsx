@@ -171,7 +171,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
           {equivalents.length > 0 && (
             <tr className="group" title="The vent above as VituixCAD's Enclosure tool takes it (area per vent, length in cm): enter these there to check it. Fb stays the same.">
               <td colSpan={2} className="muted">
-                Equivalents in VituixCAD <span className="detail">(to get same Fb)</span>
+                Equivalents in VituixCAD <span className="detail">(to get same Fb and air velocity)</span>
               </td>
             </tr>
           )}

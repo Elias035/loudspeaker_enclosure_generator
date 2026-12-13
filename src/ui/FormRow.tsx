@@ -50,17 +50,42 @@ export function Fold({ label, children }: { label: string; children: ReactNode }
 /** Schematic under a section's fields. */
 export const Diagram = ({ children }: { children: ReactNode }) => <Fold label="diagram">{children}</Fold>;
 
-/** Read-only label | value rows (`table.spec`), e.g. what a file sets. Labels split `Main (detail)` like form rows. */
-export function SpecTable({ rows, className }: { rows: [string, ReactNode, string?][]; className?: string }) {
+/**
+ * Read-only label | value rows (`table.spec`), e.g. what a file sets. Labels split `Main (detail)` like form rows.
+ * A row may hold two values (e.g. one input as V and W): each gets its own column, the first a narrow one; single
+ * values span both.
+ */
+export function SpecTable({
+  rows,
+  className,
+}: {
+  rows: [string, ReactNode | [ReactNode, ReactNode], string?][];
+  className?: string;
+}) {
+  const split = rows.some(([, val]) => Array.isArray(val));
   return (
     <table className={['spec', className].filter(Boolean).join(' ')}>
+      {split && (
+        <colgroup>
+          <col />
+          <col className="sub" />
+          <col />
+        </colgroup>
+      )}
       <tbody>
         {rows.map(([k, val, title]) => (
           <tr key={k} title={title}>
             <td className="muted">
               <LabelText label={k} />
             </td>
-            <td>{val}</td>
+            {Array.isArray(val) ? (
+              <>
+                <td>{val[0]}</td>
+                <td>{val[1]}</td>
+              </>
+            ) : (
+              <td colSpan={split ? 2 : undefined}>{val}</td>
+            )}
           </tr>
         ))}
       </tbody>
