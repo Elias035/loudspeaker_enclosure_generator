@@ -8,6 +8,7 @@ each part's envelope × a fill factor.
 | Basket (cone) | truncated cone from the basket Ø at the flange to the magnet Ø | 0.25 |
 | Magnet (cone) | cylinder, magnet Ø × magnet depth | 0.9 |
 | Body (cylinder) | cylinder, body Ø × mounting depth | 1.0 |
+| Body (box) | box, body width × height × mounting depth | 1.0 (sealed, as a cylinder; not calibrated) |
 
 Missing magnet sizes default to 70 % of the basket Ø and 45 % of the mounting depth (medians of the data
 below: 0.59–0.88 and 0.38–0.49).

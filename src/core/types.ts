@@ -7,21 +7,42 @@ import type { Rules } from './rules';
  * Outline of the part behind the baffle front face. More kinds can follow (e.g. a measured profile).
  * - cylinder: one diameter all the way back (tweeters, or when only the outer size is known).
  * - cone: basket tapering from the basket Ø to the magnet, then the magnet as a cylinder.
+ * - box: one rectangle all the way back (AMTs, ribbons); its cutout is rectangular too.
  */
-export type DriverShapeKind = 'cylinder' | 'cone';
+export type DriverShapeKind = 'cylinder' | 'cone' | 'box';
 
+/** Front flange outline: round (flangeDia) or rectangular (flangeW × flangeH, corners rounded by flangeCornerR). */
+export type FlangeKind = 'round' | 'rect';
+
+/**
+ * Sizes of rectangular parts are width × height as mounted on the baffle (width horizontal). Read them through the
+ * accessors in driver.ts (flangeOutline, cutoutOutline, bodyOutline), not the fields.
+ */
 export interface Driver {
   id: string;
   name: string;
   /** Outline used for clearances to vents and the displacement estimate. Empty = cylinder. */
   shape?: DriverShapeKind;
-  /** Hole cut in the baffle. */
-  cutoutDia: number;
-  /** Outer diameter of the front flange (sits on the baffle's front face). */
-  flangeDia: number;
+  /** Empty = round. */
+  flange?: FlangeKind;
+  /** Round flange: outer diameter of the front flange (sits on the baffle's front face). */
+  flangeDia?: number;
+  /** Rectangular flange: width and height. */
+  flangeW?: number;
+  flangeH?: number;
+  /** Rectangular flange: corner radius. Empty = 0 (sharp corners). */
+  flangeCornerR?: number;
+  /** Cone or cylinder: hole cut in the baffle. */
+  cutoutDia?: number;
+  /** Box: rectangular hole cut in the baffle. */
+  cutoutW?: number;
+  cutoutH?: number;
+  /** Box: body width and height inside the box. Empty = the cutout. */
+  bodyW?: number;
+  bodyH?: number;
   /** Depth from the baffle's front face to the rearmost point of the driver. */
   mountDepth: number;
-  /** Largest diameter of the part inside the box (basket, or the whole body of a cylinder). Defaults to cutoutDia. */
+  /** Cone or cylinder: largest diameter of the part inside the box (basket, or the whole body of a cylinder). Defaults to cutoutDia. */
   basketDia?: number;
   /** Cone shape: magnet (motor) outer diameter. Estimated when omitted. */
   magnetDia?: number;

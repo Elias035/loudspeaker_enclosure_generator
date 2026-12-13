@@ -1,5 +1,6 @@
 import type { DimKey, DimRef, Material, Project } from './types';
-import { baffleRequirements, basketDia } from './layout';
+import { baffleRequirements } from './layout';
+import { bodyOutline, flangeOutline } from './driver';
 import { ventConfigs } from './vent';
 import { rule } from './rules';
 import { fixedDims } from './constraints';
@@ -68,8 +69,8 @@ export function computeRanges(p: Project): Ranges {
 
   if (p.drivers.length > 0) {
     const req = baffleRequirements(p.drivers, p.layout, m, p.clearances);
-    const widestFlange = maxBy(p.drivers, (d) => d.flangeDia);
-    const widestBasket = maxBy(p.drivers, basketDia);
+    const widestFlange = maxBy(p.drivers, (d) => flangeOutline(d).w);
+    const widestBasket = maxBy(p.drivers, (d) => bodyOutline(d).w);
     const deepest = maxBy(p.drivers, (d) => d.mountDepth);
     mins.w.push({
       value: req.minExtW - extOffset('w', m),

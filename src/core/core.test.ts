@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { baffleRequirements, driverPositions, pairKey, slotReserve } from './layout';
 import { computeRanges, extOffset } from './bounds';
 import { volumeBreakdown, driverDisplacement } from './volume';
-import { FILL, depthAtRadius, driverProfile, filledVolumeBehind } from './driver';
+import {
+  FILL,
+  bodyDepthNear,
+  bodyOutline,
+  cutoutOutline,
+  depthAtRadius,
+  driverProfile,
+  filledVolumeBehind,
+  flangeOutline,
+  outlineGap,
+  rotated,
+} from './driver';
 import { exactSolve, feasibleSet, internalLitres } from './solver';
 import { defaultVent } from './sample';
 import { initProject } from './init';
@@ -365,7 +376,7 @@ describe('vent', () => {
           expect(r.y1).toBeLessThanOrEqual(pt.ext.h - 18 + 1e-6);
           for (const d of driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, pt.ext.w, pt.ext.h)) {
             const dist = Math.hypot(Math.max(r.x0 - d.x, 0, d.x - r.x1), Math.max(r.y0 - d.y, 0, d.y - r.y1));
-            expect(dist).toBeGreaterThanOrEqual(d.driver.flangeDia / 2 + gap - 1e-6);
+            expect(dist).toBeGreaterThanOrEqual(d.driver.flangeDia! / 2 + gap - 1e-6);
           }
         }
         if (rects.length === 2) {
@@ -656,9 +667,9 @@ describe('slot vent', () => {
     const pl = placeVent(vp, int, cfg).placement!;
     const ext = { w: 236, h: 636 };
     const pos = driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, ext.w, ext.h, slotReserve(pl, vp.material));
-    const above = pos[0].y - pos[0].driver.flangeDia / 2;
+    const above = pos[0].y - pos[0].driver.flangeDia! / 2;
     const slotTop = ext.h - 18 - (pl.section.kind === 'rect' ? pl.section.h : 0);
-    const below = slotTop - (pos[1].y + pos[1].driver.flangeDia / 2);
+    const below = slotTop - (pos[1].y + pos[1].driver.flangeDia! / 2);
     expect(above).toBeCloseTo(below, 6);
     // Without the slot the drivers sit lower: centred on the whole baffle.
     expect(driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, ext.w, ext.h)[0].y).toBeGreaterThan(pos[0].y);
@@ -872,5 +883,106 @@ describe('rules', () => {
     const a = computeRanges({ ...p, rules: {} }).d.min.value;
     const b = computeRanges({ ...p, rules: { driverBackMin: 60 } }).d.min.value;
     expect(b - a).toBeCloseTo(40, 9);
+  });
+});
+
+describe('rectangular drivers', () => {
+  /** Dayton AMT3-4: 95 × 130 faceplate, 68 × 113 cutout and body, 21.5 deep behind the faceplate. */
+  const amt: Driver = {
+    id: 'amt',
+    name: 'AMT',
+    shape: 'box',
+    flange: 'rect',
+    flangeW: 95,
+    flangeH: 130,
+    cutoutW: 68,
+    cutoutH: 113,
+    mountDepth: 21.5,
+  };
+
+  it('outlines: a circle is a fully rounded square; corner radius at most half the short side', () => {
+    expect(flangeOutline(woofer)).toEqual({ w: 166, h: 166, r: 83 });
+    expect(flangeOutline(amt)).toEqual({ w: 95, h: 130, r: 0 });
+    expect(flangeOutline({ ...amt, flangeCornerR: 80 }).r).toBe(47.5);
+    expect(cutoutOutline(amt)).toEqual({ w: 68, h: 113, r: 0 });
+    expect(bodyOutline(amt)).toEqual({ w: 68, h: 113, r: 0 });
+    expect(bodyOutline({ ...amt, bodyW: 60 })).toMatchObject({ w: 60, h: 113 });
+    // A rectangular flange on a round body: the cutout and body stay round.
+    expect(cutoutOutline({ ...woofer, flange: 'rect', flangeW: 170, flangeH: 170 })).toEqual({ w: 145, h: 145, r: 72.5 });
+  });
+
+  it('a quarter turn swaps every width and height', () => {
+    const t = rotated({ ...amt, bodyW: 60, bodyH: 100 });
+    expect([flangeOutline(t).w, flangeOutline(t).h]).toEqual([130, 95]);
+    expect([cutoutOutline(t).w, cutoutOutline(t).h]).toEqual([113, 68]);
+    expect([bodyOutline(t).w, bodyOutline(t).h]).toEqual([100, 60]);
+    expect(rotated(rotated(amt))).toEqual(amt);
+  });
+
+  it('baffle width from the flange width, stack height from the flange height', () => {
+    const r = req([amt]);
+    expect(r.minExtW).toBe(95 + 2 * 25);
+    expect(r.minIntW).toBe(68 + 2 * 5);
+    expect(r.minExtH).toBe(30 + 130 + 30);
+    expect(req([rotated(amt)]).minExtW).toBe(130 + 2 * 25);
+    // AMT over the woofer: half the AMT's height + gap + half the woofer's flange.
+    expect(req([amt, woofer]).centreOffsets).toEqual([0, 65 + 10 + 83]);
+  });
+
+  it('a box body sets the internal width and the fit below the top panel', () => {
+    expect(req([{ ...amt, bodyW: 60 }]).minIntW).toBe(60 + 2 * 5);
+    // Tall body, small top margin: the body (not the flange) sets how far down the AMT sits.
+    const tall = { ...p, layout: { ...p.layout, marginTop: 0 } };
+    expect(req([amt], tall).firstCentreFromTop).toBe(18 + 5 + 113 / 2);
+  });
+
+  it('gap to a rectangle: straight sides, then the rounded corner', () => {
+    const sq = { w: 100, h: 100, r: 0 };
+    const beside = { x0: 60, y0: -5, x1: 70, y1: 5 };
+    const diagonal = { x0: 55, y0: 55, x1: 65, y1: 65 };
+    expect(outlineGap(sq, 0, 0, beside)).toBe(10);
+    expect(outlineGap({ ...sq, r: 20 }, 0, 0, beside)).toBe(10);
+    expect(outlineGap(sq, 0, 0, diagonal)).toBeCloseTo(Math.hypot(5, 5), 9);
+    expect(outlineGap({ ...sq, r: 20 }, 0, 0, diagonal)).toBeCloseTo(Math.hypot(25, 25) - 20, 9);
+    // A circle: distance to the centre less the radius.
+    expect(outlineGap({ w: 100, h: 100, r: 50 }, 0, 0, diagonal)).toBeCloseTo(Math.hypot(55, 55) - 50, 9);
+    // Overlapping: negative even with sharp corners, so a vent gap of 0 still keeps them apart.
+    expect(outlineGap(sq, 0, 0, { x0: 40, y0: 40, x1: 60, y1: 60 })).toBe(-10);
+    expect(outlineGap({ w: 100, h: 100, r: 50 }, 0, 0, { x0: 40, y0: -5, x1: 60, y1: 5 })).toBe(-10);
+  });
+
+  it('a box body blocks the full depth within the clearance, nothing beyond', () => {
+    // Body 68 × 113: its right side at x = 34.
+    expect(bodyDepthNear(amt, 0, 0, { x0: 38, y0: -10, x1: 60, y1: 10 }, 5)).toBe(21.5);
+    expect(bodyDepthNear(amt, 0, 0, { x0: 40, y0: -10, x1: 60, y1: 10 }, 5)).toBe(0);
+    // Round bodies as before: the outline's depth at the rectangle's distance less the clearance.
+    expect(bodyDepthNear(woofer, 0, 0, { x0: 70, y0: -10, x1: 90, y1: 10 }, 5)).toBe(depthAtRadius(woofer, 65));
+  });
+
+  it('box displacement: width × height × depth behind the baffle, solid', () => {
+    expect(filledVolumeBehind(amt, 18)).toBeCloseTo(68 * 113 * 3.5 * FILL.box, 6);
+    expect(driverDisplacement(amt, 0).litres).toBeCloseTo((68 * 113 * 21.5) / 1e6, 9);
+    expect(driverProfile(amt)).toEqual([{ z0: 0, z1: 21.5, r0: 56.5, r1: 56.5, fill: FILL.box }]);
+  });
+
+  it('front vents keep the vent gap from a rectangular flange', () => {
+    const drivers = [{ ...amt, flangeCornerR: 10, displacementL: 0.17 }, p.drivers[1]];
+    const vp = bassReflex({ location: 'front' }, { drivers });
+    const gap = vp.vent.flangeGap;
+    const res = feasibleSet(vp);
+    expect(res.points.length).toBeGreaterThan(0);
+    for (const pt of res.points.slice(0, 40)) {
+      const v = pt.vent!;
+      for (const c of v.centres) {
+        const r = { x0: c.x - v.outerW / 2, x1: c.x + v.outerW / 2, y0: c.y - v.outerH / 2, y1: c.y + v.outerH / 2 };
+        for (const d of driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, pt.ext.w, pt.ext.h))
+          expect(outlineGap(flangeOutline(d.driver), d.x, d.y, r)).toBeGreaterThanOrEqual(gap - 1e-6);
+      }
+    }
+  });
+
+  it('the tweeter is the smallest flange by its longer side', () => {
+    expect(tweeterOf([woofer, amt])?.id).toBe('amt');
+    expect(tweeterOf([amt, tweeter])?.id).toBe('t');
   });
 });

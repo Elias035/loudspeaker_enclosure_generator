@@ -1,11 +1,21 @@
 import { useState } from 'react';
-import type { Driver, DriverShapeKind } from '../core/types';
-import { basketDia, magnetDepth, magnetDia, shapeOf } from '../core/driver';
+import type { Driver, DriverShapeKind, FlangeKind } from '../core/types';
+import {
+  bodyOutline,
+  cutoutOutline,
+  flangeOutline,
+  isRectFlange,
+  magnetDepth,
+  magnetDia,
+  rotated,
+  shapeOf,
+  type Outline,
+} from '../core/driver';
 import { driverDisplacement } from '../core/volume';
 import { NumField } from './NumField';
 import { TextField } from './TextField';
 import { Diagram, Row } from './FormRow';
-import { DriverDiagram, type HotProps } from './Diagrams';
+import { DriverDiagram, DriverFront, type HotProps } from './Diagrams';
 import { newId } from './storage';
 import { DriverImport } from './DriverImport';
 
@@ -19,36 +29,58 @@ interface Props {
 const SHAPES: { kind: DriverShapeKind; label: string }[] = [
   { kind: 'cone', label: 'cone' },
   { kind: 'cylinder', label: 'cylinder' },
+  { kind: 'box', label: 'box' },
 ];
 
 const r = (v: number) => String(Math.round(v * 10) / 10);
 
+/** A footprint as text: `Ø 166` or `95 × 130` (width × height). */
+const size = (o: Outline) => (o.r * 2 >= Math.min(o.w, o.h) && o.w === o.h ? `Ø ${r(o.w)}` : `${r(o.w)} × ${r(o.h)}`);
+
 /** One line under the name: what the solver works with. */
-const summary = (d: Driver) =>
-  `${shapeOf(d) === 'cone' ? 'cone' : 'cylinder'} · Ø ${r(d.flangeDia)} · ${r(d.mountDepth)} deep`;
+const summary = (d: Driver) => `${shapeOf(d)} · ${size(flangeOutline(d))} · ${r(d.mountDepth)} deep`;
 
 /** Definition of one driver: outline fields with a linked diagram. */
 export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: number; onChange: (d: Driver) => void }) {
   const [hotId, setHot] = useState<string | null>(null);
   const hot: HotProps = { hot: hotId, onHot: setHot };
-  const cone = shapeOf(d) === 'cone';
+  const shape = shapeOf(d);
+  const cone = shape === 'cone';
+  const box = shape === 'box';
+  const rect = isRectFlange(d);
   const set = (k: keyof Driver, v: number | undefined) => onChange({ ...d, [k]: v });
-  const req = (k: 'flangeDia' | 'cutoutDia' | 'mountDepth') => (
-    <NumField value={d[k]} min={0} onChange={(v) => v !== undefined && set(k, v)} />
-  );
-  const opt = (k: 'basketDia' | 'magnetDia' | 'magnetDepth' | 'displacementL', auto: number, title: string, step?: number) => (
+  type Req = 'flangeDia' | 'flangeW' | 'flangeH' | 'cutoutDia' | 'cutoutW' | 'cutoutH' | 'mountDepth';
+  const req = (k: Req) => <NumField value={d[k]} min={0} onChange={(v) => v !== undefined && set(k, v)} />;
+  type Opt = 'basketDia' | 'magnetDia' | 'magnetDepth' | 'displacementL' | 'flangeCornerR' | 'bodyW' | 'bodyH';
+  const opt = (k: Opt, auto: number, title: string, step?: number) => (
     <NumField optional min={0} step={step} value={d[k]} placeholder={r(auto)} title={title} onChange={(v) => set(k, v)} />
   );
   const estimate = driverDisplacement({ ...d, displacementL: undefined }, baffle).litres;
+  const cutout = cutoutOutline(d);
+  const flange = flangeOutline(d);
+
+  // Switching kinds starts the new fields from the old size, so the driver keeps its footprint.
+  const setFlange = (k: FlangeKind) =>
+    onChange(
+      k === 'rect'
+        ? { ...d, flange: k, flangeW: d.flangeW ?? flange.w, flangeH: d.flangeH ?? flange.h }
+        : { ...d, flange: undefined, flangeDia: d.flangeDia ?? Math.max(flange.w, flange.h) },
+    );
+  const setShape = (k: DriverShapeKind) =>
+    onChange(
+      k === 'box'
+        ? { ...d, shape: k, cutoutW: d.cutoutW ?? cutout.w, cutoutH: d.cutoutH ?? cutout.h }
+        : { ...d, shape: k, cutoutDia: d.cutoutDia ?? Math.max(cutout.w, cutout.h) },
+    );
 
   return (
     <div className="drivereditor">
       <div className="form3">
         <Row label="Shape">
           <select
-            value={shapeOf(d)}
-            title="Cone: an open basket (mostly air) and a motor: woofers, open-back midranges. Cylinder: a sealed back, counted as solid: tweeters, compression drivers, closed-back midranges. Sets the displacement estimate."
-            onChange={(e) => onChange({ ...d, shape: e.target.value as DriverShapeKind })}
+            value={shape}
+            title="Cone: an open basket (mostly air) and a motor: woofers, open-back midranges. Cylinder: a sealed back, counted as solid: tweeters, compression drivers, closed-back midranges. Box: a sealed rectangular body and cutout: AMTs, ribbons. Sets the displacement estimate."
+            onChange={(e) => setShape(e.target.value as DriverShapeKind)}
           >
             {SHAPES.map((s) => (
               <option key={s.kind} value={s.kind}>
@@ -57,15 +89,67 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
             ))}
           </select>
         </Row>
-        <Row label="Flange Ø" unit="mm" dim="flangeDia" hot={hot}>
-          {req('flangeDia')}
+        <Row
+          label="Flange"
+          unit={
+            (rect || box) && (
+              <button
+                className="quiet"
+                title="Turn the driver a quarter turn on the baffle: swaps the widths and heights of flange, cutout and body"
+                onClick={() => onChange(rotated(d))}
+              >
+                ↻
+              </button>
+            )
+          }
+        >
+          <select value={rect ? 'rect' : 'round'} title="Outline of the front flange (faceplate)" onChange={(e) => setFlange(e.target.value as FlangeKind)}>
+            <option value="round">round</option>
+            <option value="rect">rectangular</option>
+          </select>
         </Row>
-        <Row label="Cutout Ø" unit="mm" dim="cutoutDia" hot={hot}>
-          {req('cutoutDia')}
-        </Row>
-        <Row label={cone ? 'Basket Ø (max inside)' : 'Body Ø (max inside)'} unit="mm" dim="basketDia" hot={hot}>
-          {opt('basketDia', d.cutoutDia, 'Empty: same as the cutout')}
-        </Row>
+        {rect ? (
+          <>
+            <Row label="Flange width" unit="mm" dim="flangeW" hot={hot}>
+              {req('flangeW')}
+            </Row>
+            <Row label="Flange height" unit="mm" dim="flangeH" hot={hot}>
+              {req('flangeH')}
+            </Row>
+            <Row label="Corner radius" unit="mm" dim="flangeCornerR" hot={hot}>
+              {opt('flangeCornerR', 0, 'Rounded corners of the flange. Empty: sharp corners.')}
+            </Row>
+          </>
+        ) : (
+          <Row label="Flange Ø" unit="mm" dim="flangeDia" hot={hot}>
+            {req('flangeDia')}
+          </Row>
+        )}
+        {box ? (
+          <>
+            <Row label="Cutout width" unit="mm" dim="cutoutW" hot={hot}>
+              {req('cutoutW')}
+            </Row>
+            <Row label="Cutout height" unit="mm" dim="cutoutH" hot={hot}>
+              {req('cutoutH')}
+            </Row>
+            <Row label="Body width (max inside)" unit="mm" dim="bodyW" hot={hot}>
+              {opt('bodyW', cutout.w, 'Empty: same as the cutout')}
+            </Row>
+            <Row label="Body height (max inside)" unit="mm" dim="bodyH" hot={hot}>
+              {opt('bodyH', cutout.h, 'Empty: same as the cutout')}
+            </Row>
+          </>
+        ) : (
+          <>
+            <Row label="Cutout Ø" unit="mm" dim="cutoutDia" hot={hot}>
+              {req('cutoutDia')}
+            </Row>
+            <Row label={cone ? 'Basket Ø (max inside)' : 'Body Ø (max inside)'} unit="mm" dim="basketDia" hot={hot}>
+              {opt('basketDia', cutout.w, 'Empty: same as the cutout')}
+            </Row>
+          </>
+        )}
         <Row label="Mounting depth" unit="mm" dim="mountDepth" hot={hot}>
           {req('mountDepth')}
         </Row>
@@ -84,6 +168,7 @@ export function DriverEditor({ d, baffle, onChange }: { d: Driver; baffle: numbe
         </Row>
       </div>
       <Diagram>
+        {(rect || box) && <DriverFront d={d} {...hot} />}
         <DriverDiagram d={d} baffle={baffle} {...hot} />
       </Diagram>
     </div>
@@ -134,7 +219,7 @@ export function DriverList({ drivers, baffle, onChange }: Props) {
                   ▸
                 </button>
                 <TextField className="name" value={d.name} onChange={(name) => update(i, { ...d, name })} />
-                <span className="drivermeta" title={`basket Ø ${r(basketDia(d))} mm`}>
+                <span className="drivermeta" title={`${shapeOf(d) === 'cone' ? 'basket' : 'body'} ${size(bodyOutline(d))} mm`}>
                   {summary(d)}
                 </span>
                 <span className="nowrap">

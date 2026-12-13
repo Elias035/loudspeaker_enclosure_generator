@@ -67,7 +67,8 @@ Do not add fields that are not listed in section 3: the app rejects unknown fiel
 ## 3. Fields
 
 All lengths in **millimetres**, measured as if the driver is **surface-mounted**: the flange sits on the
-front face of the baffle and the rest of the driver goes through a round hole into the box.
+front face of the baffle and the rest of the driver goes through a hole into the box. Round parts have a
+diameter; rectangular parts (section 4.7) have a width and a height **as mounted**.
 
 ```
           flange (sits on the baffle front)
@@ -87,18 +88,22 @@ front face of the baffle and the rest of the driver goes through a round hole in
 |---|---|---|
 | `manufacturer` | yes | Brand as printed, e.g. `Dayton Audio`, `SB Acoustics`, `Scan-Speak`. |
 | `model` | yes | Full model / part number as printed, e.g. `RS180-8`, `18W/8531G00`. |
-| `shape` | yes | `cone` **only** for cone drivers with an **open basket** (frame with windows) and a motor behind it: woofers, midwoofers, open-back midranges and full-range drivers. `cylinder` for drivers with a **sealed back**: dome tweeters, compression drivers, AMTs, ribbons and closed-back midranges. See section 4.9. |
-| `flangeDia` | yes | Outer diameter of the front flange (frame / faceplate): the area it covers on the baffle. Not the bolt circle. |
-| `cutoutDia` | yes | Diameter of the hole in the baffle for **surface** mounting. Not the recess for flush mounting. |
+| `shape` | yes | `cone` **only** for cone drivers with an **open basket** (frame with windows) and a motor behind it: woofers, midwoofers, open-back midranges and full-range drivers. `cylinder` for drivers with a **sealed round back**: dome tweeters, compression drivers and closed-back midranges. `box` for a **sealed rectangular body** with a rectangular cutout: AMTs, ribbons. See section 4.9. |
+| `flangeDia` | yes, for a round flange | Outer diameter of the front flange (frame / faceplate): the area it covers on the baffle. Not the bolt circle. |
+| `flangeW`, `flangeH` | yes, for a rectangular flange (instead of `flangeDia`) | Width and height of a rectangular faceplate as mounted (section 4.7). |
+| `flangeCornerR` | no, rectangular flange only | Corner radius of the faceplate, when the drawing gives it. Omit for sharp corners. |
+| `cutoutDia` | yes, for `cone` and `cylinder` | Diameter of the hole in the baffle for **surface** mounting. Not the recess for flush mounting. |
+| `cutoutW`, `cutoutH` | yes, for `box` (instead of `cutoutDia`) | Width and height of the rectangular cutout as mounted. |
 | `mountDepth` | yes | Depth from the **rear face of the flange** (the surface that touches the baffle) to the **rearmost point** of the driver (magnet, vent bump, rear cap). Terminals that stick out sideways don't count; terminals pointing straight back do. |
-| `basketDia` | no | Largest diameter of the part behind the flange: the basket of a cone driver, the body of a cylinder. Omit when it is not given; the app then uses `cutoutDia`. |
+| `basketDia` | no, `cone` and `cylinder` only | Largest diameter of the part behind the flange: the basket of a cone driver, the body of a cylinder. Omit when it is not given; the app then uses `cutoutDia`. |
+| `bodyW`, `bodyH` | no, `box` only | Width and height of the body behind the flange. Omit when not given; the app then uses the cutout. |
 | `magnetDia` | no, cone only | Outer diameter of the motor (magnet + plates, or the motor housing). |
 | `magnetDepth` | no, cone only | Length of the motor along the axis, ending at the rearmost point. |
 | `displacementL` | no | Volume the driver takes up inside the box, **litres**. Only from a figure the datasheet labels as the driver's own (cabinet) displacement volume (section 4.6). |
 | `source` | no | Datasheet title and revision or date, so the numbers can be traced. |
 | `notes` | no (always write it) | Starts with the converter tag, e.g. `(ChatGPT) ` (section 1, step 5), then every assumption, estimate, conversion or conflict, in one or two short sentences. |
 
-What the app does with them: the flange decides baffle width and driver spacing; the basket decides the
+What the app does with them: the flange decides baffle width and driver spacing; the basket (body) decides the
 inner width and the clearance to vents; `mountDepth` decides the box depth; the outline (basket, magnet) or
 `displacementL` is added to the box volume. Values that are too small make a box the driver does not fit
 in, so when unsure, round **up**.
@@ -175,16 +180,18 @@ These are **not** the driver's displacement; never put them in `displacementL`:
 
 Units: `0.47 l` → `0.47`; `470 cm³` → `0.47`; `2 dm^3` → `2.0` (1 dm³ = 1 L). When unsure, leave it out: the app estimates it from the outline.
 
-### 4.7 Non-round flanges and bodies
-The app treats every flange and body as round. For square or rectangular faceplates (many tweeters, AMTs,
-ribbons):
-- `flangeDia` = the **longer** side of the faceplate.
-- `cutoutDia` = the **longer** side of the cutout; `basketDia` = the longer side of the body.
-- `displacementL` (if not given) may be the box around the body behind the flange:
-  width × height × `mountDepth` / 1 000 000, rounded up to 0.01 L.
-- Write the real sizes in `notes`, e.g. `faceplate 95 × 130, cutout 68 × 113: entered as round, longer side`.
-
-Flanges with flats or ears: use the largest diameter across, and note it.
+### 4.7 Rectangular flanges and bodies
+Square or rectangular faceplates (many tweeters, AMTs, ribbons) are entered as rectangles:
+- **Flange:** `flangeW` and `flangeH` instead of `flangeDia`; `flangeCornerR` when the drawing gives a corner
+  radius (`R5`), else leave it out (sharp corners: the safe side).
+- **Body:** a rectangular body is `shape` `box`, with `cutoutW` and `cutoutH` instead of `cutoutDia`, and
+  `bodyW` / `bodyH` when the body behind the flange is smaller than the cutout. A round body behind a square
+  faceplate (a dome tweeter) stays `cylinder` with `cutoutDia` and `basketDia`; only its flange is rectangular.
+- **Width and height as mounted:** width across the baffle, height up and down. Take them as the datasheet's
+  front view draws the driver. When it doesn't say, put the **longer side vertical** (as AMTs and ribbons
+  are usually mounted) and say so in `notes`; the user can turn the driver in the app.
+- Sizes given as `95 mm x 130 mm` don't say which is which: match them to the drawing.
+- Flanges with flats or ears: use the largest size across in each direction, and note it.
 
 ### 4.8 Conflicts and several versions
 - If the table and the drawing disagree, use the **drawing** and mention the conflict in `notes`. This includes
@@ -194,13 +201,14 @@ Flanges with flats or ears: use the largest diameter across, and note it.
   the exact model requested; if they differ only electrically, they share dimensions.
 - If the requested model is not on the sheet, stop and say so instead of writing a file.
 
-### 4.9 Cone or cylinder
+### 4.9 Cone, cylinder or box
 The shape decides how the app estimates the displacement when `displacementL` is not given:
 - `cone`: an open basket, which is mostly air (counted as a quarter filled), plus a nearly solid motor. This is
   only right for a cone driver with an **open back**: you can see through the basket windows to the back of the
   cone.
 - `cylinder`: a **sealed back**, with no open space inside, so the whole body behind the flange counts as solid
   (100 % of the cylinder `basketDia` × `mountDepth`).
+- `box`: a sealed **rectangular** body, also solid (100 % of `bodyW` × `bodyH` × `mountDepth`).
 
 So a midrange with a closed back chamber is a `cylinder`, even though it has a cone. When the drawing doesn't
 show whether the back is open, look at the photos; if it is still unclear, use `cylinder` (the larger
@@ -212,7 +220,7 @@ estimate) and say so in `notes`.
 `cutoutDia`; `Overall Depth` includes the flange (see the drawing: the small dimension at the flange is
 its thickness), so `mountDepth = Overall Depth − flange thickness`. The side drawing gives basket and magnet
 Ø along the bottom. `Vd` is Sd × Xmax, not displacement. Rectangular faceplates (AMT, ribbons) are given
-as `95 mm x 130 mm`: see 4.7.
+as `95 mm x 130 mm`, without saying which is the width: see 4.7.
 
 **SB Acoustics.** Front view: flange `Ø171.0±0.4`, bolt circle `Ø159.0±0.10` (ignore), hole
 sizes `Ø8.5 (x4)`, `Ø4.3 (x4)` (ignore). Side view: basket Ø and magnet Ø on the right, flange thickness
@@ -246,10 +254,14 @@ cutout is given: see 4.4.
       roughly 160–190 mm, a 1" dome tweeter roughly 90–110 mm).
 - [ ] `cutoutDia` < `flangeDia`; `basketDia` ≤ `cutoutDia`; `magnetDia` ≤ `basketDia`;
       `magnetDepth` ≤ `mountDepth`.
+- [ ] Rectangular: either `flangeDia` or `flangeW` + `flangeH`, never both; the cutout lies inside the flange;
+      `bodyW` ≤ `cutoutW`, `bodyH` ≤ `cutoutH`; `flangeCornerR` ≤ half the flange's shorter side; a `box` has
+      `cutoutW` + `cutoutH` and no `cutoutDia`, `basketDia` or magnet fields.
 - [ ] `flangeDia` is not the bolt circle; `cutoutDia` is not a flush-mount recess.
 - [ ] `mountDepth` starts at the rear face of the flange (section 4.3).
 - [ ] `displacementL` is not Vd, Vas or a recommended box volume, and is in litres.
-- [ ] `shape` is `cone` only for an open-back cone driver; a sealed back is `cylinder` (section 4.9).
+- [ ] `shape` is `cone` only for an open-back cone driver; a sealed round back is `cylinder`, a sealed
+      rectangular body `box` (section 4.9).
 - [ ] `magnetDia` / `magnetDepth` only on `cone` drivers.
 - [ ] Every estimate, scaled value, conversion and conflict is in `notes`.
 - [ ] `notes` starts with the converter tag, e.g. `(ChatGPT) ` or `(Claude, Opus 5.5) `.
@@ -273,8 +285,9 @@ displacement: left out.
 with `4,50` flange → 30.3. Cutout 72 → 73. `Cabinet Displacement Volume 0.13 l`. Shape `cylinder`.
 
 **Dayton Audio AMT3-4** (AMT tweeter). Faceplate `95 mm x 130 mm`, cutout `113 mm x 68 mm`, `Overall
-Depth` 26.5 with a 5 mm faceplate → 21.5. Entered as round with the longer sides (4.7); displacement from the
-body box 68 × 113 × 21.5 → 0.17 L.
+Depth` 26.5 with a 5 mm faceplate → 21.5. Shape `box`, long side vertical as drawn: `flangeW` 95, `flangeH` 130,
+`cutoutW` 68, `cutoutH` 113 (4.7). No corner radius given. Displacement from the body box
+68 × 113 × 21.5 → 0.17 L.
 
 ## 8. VituixCAD driver file (.vxd)
 

@@ -8,12 +8,12 @@ export const flangeGap = (layout: Layout, a: Driver, b: Driver): number =>
   layout.pairGaps?.[pairKey(a, b)] ?? layout.gap;
 
 export { basketDia } from './driver';
-import { basketDia } from './driver';
+import { bodyOutline, flangeOutline } from './driver';
 
 export interface BaffleRequirements {
   /** Minimum external width set by flanges + side margins. */
   minExtW: number;
-  /** Minimum internal width set by baskets + clearance. */
+  /** Minimum internal width set by baskets (bodies) + clearance. */
   minIntW: number;
   /** Minimum external height set by the driver stack. */
   minExtH: number;
@@ -38,20 +38,21 @@ export function baffleRequirements(
   const off = Math.abs(layout.offsetX);
   const t = material.panel;
   const c = clearances.basket;
-  const minExtW = Math.max(...drivers.map((d) => d.flangeDia)) + 2 * layout.marginSide + 2 * off;
-  const minIntW = Math.max(...drivers.map(basketDia)) + 2 * c + 2 * off;
+  const flanges = drivers.map(flangeOutline);
+  const bodies = drivers.map(bodyOutline);
+  const minExtW = Math.max(...flanges.map((f) => f.w)) + 2 * layout.marginSide + 2 * off;
+  const minIntW = Math.max(...bodies.map((b) => b.w)) + 2 * c + 2 * off;
 
   const centreOffsets = [0];
   for (let i = 1; i < drivers.length; i++) {
-    const step = drivers[i - 1].flangeDia / 2 + flangeGap(layout, drivers[i - 1], drivers[i]) + drivers[i].flangeDia / 2;
+    const step = flanges[i - 1].h / 2 + flangeGap(layout, drivers[i - 1], drivers[i]) + flanges[i].h / 2;
     centreOffsets.push(centreOffsets[i - 1] + step);
   }
 
-  const first = drivers[0];
-  const last = drivers[drivers.length - 1];
-  const top = Math.max(layout.marginTop + first.flangeDia / 2, t + c + basketDia(first) / 2);
+  const n = drivers.length - 1;
+  const top = Math.max(layout.marginTop + flanges[0].h / 2, t + c + bodies[0].h / 2);
   const span = centreOffsets[centreOffsets.length - 1];
-  const bottom = Math.max(layout.marginBottom + last.flangeDia / 2, t + c + basketDia(last) / 2);
+  const bottom = Math.max(layout.marginBottom + flanges[n].h / 2, t + c + bodies[n].h / 2);
   return { minExtW, minIntW, minExtH: top + span + bottom, firstCentreFromTop: top, centreOffsets };
 }
 

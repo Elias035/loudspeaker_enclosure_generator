@@ -184,12 +184,17 @@ Reset to example / Initialize, each with a tooltip. Initialize loads the blank t
 `src/core/init.ts` (no drivers or constraints, values empty / auto / 0).
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
-dimmed summary (`cone · Ø 166 · 78 deep`), ↑ ↓ ✕. The fold opens the driver's definition
-(a new driver opens it): Shape (cone / cylinder) · Flange Ø · Cutout Ø · Basket Ø (max
-inside) (`Body Ø` for a cylinder) · Mounting depth · Magnet Ø · Magnet depth (cone only)
-· Displacement, with a linked diagram of the driver's outline to its own proportions (a
-cylinder's Body Ø is measured behind the body, keeping the left side for Flange and Cutout). Estimated values are empty
-fields whose placeholder shows the estimate.
+dimmed summary (`cone · Ø 166 · 78 deep`, `box · 95 × 130 · 21.5 deep`: flange width × height), ↑ ↓ ✕. The
+fold opens the driver's definition (a new driver opens it): Shape (cone / cylinder / box) · Flange (round /
+rectangular; its unit column holds a quiet `↻` for a rectangular flange or a box, which turns the driver a quarter
+turn: every width and height swapped) · Flange Ø, or Flange width · Flange height · Corner radius (empty: sharp) ·
+Cutout Ø · Basket Ø (max inside) (`Body Ø` for a cylinder), or for a box Cutout width · Cutout height · Body width
+(max inside) · Body height (max inside) · Mounting depth · Magnet Ø · Magnet depth (cone only) · Displacement.
+Switching flange or shape starts the new fields from the old size. Sizes of rectangular parts are width × height
+as mounted. The linked diagram is the driver's outline to its own proportions: a side section (rectangular parts
+show their height; a cylinder's Body Ø is measured behind the body, keeping the left side for Flange and Cutout),
+and above it, for a rectangular flange or a box, a front view (flange with its corners, cutout dashed, the box body
+behind it; widths across, heights down). Estimated values are empty fields whose placeholder shows the estimate.
 - **Import from datasheet** (collapsible, under `+ Add driver`): one dimmed line on how it works,
   `Copy AI instructions` (copies docs/DRIVER_FILE_INSTRUCTIONS.md) · `Open driver file…` (several files at once), a
   monospace paste box and `Add pasted drivers`. All or nothing: any problem adds no driver and lists every

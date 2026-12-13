@@ -1,6 +1,7 @@
 import { rule } from './rules';
 import type { Constraint, ConstraintMode, ConstraintQuantity, DimKey, Driver, FeasiblePoint, Project, RatioPreset } from './types';
 import { baffleRequirements, driverPositions, slotReserve } from './layout';
+import { flangeOutline } from './driver';
 
 /**
  * Dimension constraints: design decisions on the box's size and look (e.g. "minimize width", "tweeter height 950"),
@@ -46,9 +47,10 @@ export const RATIOS: Record<RatioPreset, { label: string; r: [number, number, nu
   golden: { label: '1 : 1.62 : 2.62 (golden)', r: [1, 1.618, 2.618] },
 };
 
-/** The tweeter: the driver with the smallest flange (the first one on a tie). */
+/** The tweeter: the driver with the smallest flange, by its longer side (the first one on a tie). */
+const flangeSize = (d: Driver): number => Math.max(flangeOutline(d).w, flangeOutline(d).h);
 export const tweeterOf = (drivers: Driver[]): Driver | undefined =>
-  drivers.reduce<Driver | undefined>((a, d) => (!a || d.flangeDia < a.flangeDia ? d : a), undefined);
+  drivers.reduce<Driver | undefined>((a, d) => (!a || flangeSize(d) < flangeSize(a) ? d : a), undefined);
 
 /** How far the sorted inner dimensions are from the ratio, % (largest log deviation after scaling). */
 function ratioDeviation(pt: FeasiblePoint, preset: RatioPreset): number {

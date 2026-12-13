@@ -45,6 +45,32 @@ describe('driver file', () => {
     expect(p.some((s) => s.includes('"mountDepth" must be a number'))).toBe(true);
   });
 
+  it('reads a rectangular flange and a box body', () => {
+    const amt = { manufacturer: 'Acme', model: 'AMT', shape: 'box', flangeW: 95, flangeH: 130, flangeCornerR: 4, cutoutW: 68, cutoutH: 113, mountDepth: 21.5 };
+    const [d] = parseDriverFile(file([amt]), id);
+    expect(d.driver).toMatchObject({ shape: 'box', flange: 'rect', flangeW: 95, flangeH: 130, flangeCornerR: 4, cutoutW: 68, cutoutH: 113 });
+    expect('flangeDia' in d.driver).toBe(false);
+    // A square faceplate on a round dome tweeter.
+    const dome = { ...woofer, shape: 'cylinder', flangeDia: undefined, flangeW: 104, flangeH: 104, cutoutDia: 75 };
+    expect(parseDriverFile(file([dome]), id)[0].driver).toMatchObject({ flange: 'rect', flangeW: 104, cutoutDia: 75 });
+  });
+
+  it('rejects mixed or missing rectangle fields', () => {
+    const amt = { manufacturer: 'Acme', model: 'AMT', shape: 'box', flangeW: 95, flangeH: 130, cutoutW: 68, cutoutH: 113, mountDepth: 21.5 };
+    expect(problems(file([{ ...amt, flangeDia: 130 }])).join()).toMatch(/not both/);
+    expect(problems(file([{ ...amt, flangeH: undefined }])).join()).toMatch(/both "flangeW" and "flangeH"/);
+    expect(problems(file([{ ...amt, cutoutW: undefined }])).join()).toMatch(/needs "cutoutW" and "cutoutH"/);
+    expect(problems(file([{ ...amt, cutoutDia: 68 }])).join()).toMatch(/"cutoutDia" is for shape/);
+    expect(problems(file([{ ...woofer, cutoutW: 68 }])).join()).toMatch(/"cutoutW" is for shape "box"/);
+    expect(problems(file([{ ...woofer, flangeCornerR: 5 }])).join()).toMatch(/rectangular flange/);
+    expect(problems(file([{ ...amt, cutoutH: 130 }])).join()).toMatch(/flange covers/);
+    expect(problems(file([{ ...amt, bodyW: 70 }])).join()).toMatch(/pass through/);
+    expect(problems(file([{ ...amt, flangeCornerR: 50 }])).join()).toMatch(/half the flange/);
+    // A box cutout in a round flange must fit inside the circle: 68 × 113 has a 131.9 diagonal.
+    expect(problems(file([{ ...amt, flangeW: undefined, flangeH: undefined, flangeDia: 130 }])).join()).toMatch(/flange covers/);
+    expect(problems(file([{ ...amt, displacementL: 0.5 }])).join()).toMatch(/box around/);
+  });
+
   it('catches datasheet mix-ups', () => {
     // Inches instead of mm.
     expect(problems(file([{ ...woofer, flangeDia: 6.7, cutoutDia: 5.7, mountDepth: 3 }])).join()).toMatch(/inches/);

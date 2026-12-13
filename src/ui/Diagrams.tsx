@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Driver, VentSpec, VerticalAlign } from '../core/types';
-import { basketDia, magnetDepth, magnetDia, profileOutline, shapeOf } from '../core/driver';
+import { bodyOutline, cutoutOutline, flangeOutline, isRectFlange, magnetDepth, magnetDia, profileOutline, shapeOf } from '../core/driver';
 
 /**
  * Fixed schematics (not to scale) explaining what each Enclosure-card field measures.
@@ -404,24 +404,35 @@ export function VentSide(h: HotProps) {
 /** Positive value, or the fallback (empty or 0 fields while a driver is being entered). */
 const posOr = (v: number | undefined, fallback: number) => (v !== undefined && Number.isFinite(v) && v > 0 ? v : fallback);
 
+/** Typical sizes drawn until a driver's flange, cutout and depth are all entered. */
+const TYPICAL: Partial<Driver> = { flangeDia: 166, flangeW: 166, flangeH: 166, cutoutDia: 145, cutoutW: 145, cutoutH: 145, mountDepth: 78 };
+
+/** The driver to draw: itself once flange, cutout and depth are entered, else a typical one of the same kinds. */
+function drawable(driver: Driver): Driver {
+  const f = flangeOutline(driver);
+  const c = cutoutOutline(driver);
+  const complete = [f.w, f.h, c.w, c.h, driver.mountDepth].every((v) => posOr(v, 0) > 0);
+  return complete ? driver : { ...driver, ...TYPICAL, bodyW: undefined, bodyH: undefined, basketDia: undefined };
+}
+
 /**
  * Driver definition, side section through the baffle (cut away), drawn to the driver's own proportions: the outline
- * the solver uses (driverProfile), scaled to fit. Flange thickness is not a field and is drawn fixed. Dimension ids
- * are the Driver field names.
+ * the solver uses (driverProfile), scaled to fit. Rectangular parts show their height. Flange thickness is not a
+ * field and is drawn fixed. Dimension ids are the Driver field names.
  */
 export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Driver; baffle: number }) {
-  // Until flange, cutout and depth are all entered, show a typical driver of this shape instead.
-  const complete = [driver.flangeDia, driver.cutoutDia, driver.mountDepth].every((v) => posOr(v, 0) > 0);
-  const d: Driver = complete ? driver : { ...driver, flangeDia: 166, cutoutDia: 145, mountDepth: 78 };
+  const d = drawable(driver);
   const cone = shapeOf(d) === 'cone';
+  const box = shapeOf(d) === 'box';
+  const rect = isRectFlange(d);
   const x0 = 150; // baffle front face
   const cy = 110; // driver axis
   const ft = 6; // flange thickness, px
   const extra = 20; // baffle beyond the flange
   const col = 336; // label column right of the driver
-  const F = posOr(d.flangeDia, 1) / 2;
-  const C = posOr(d.cutoutDia, 1) / 2;
-  const B = posOr(basketDia(d), C * 2) / 2;
+  const F = posOr(flangeOutline(d).h, 1) / 2;
+  const C = posOr(cutoutOutline(d).h, 1) / 2;
+  const B = posOr(bodyOutline(d).h, C * 2) / 2;
   const D = posOr(d.mountDepth, 0);
   const b = posOr(baffle, 18);
   // Fit the largest diameter into 160 px and the depth into 170 px, whichever is tighter.
@@ -455,8 +466,8 @@ export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Drive
       </text>
       <Dim
         {...h}
-        id="flangeDia"
-        label="Flange Ø"
+        id={rect ? 'flangeH' : 'flangeDia'}
+        label={rect ? 'Flange height' : 'Flange Ø'}
         x1={xFlange}
         y1={cy - yF}
         x2={xFlange}
@@ -471,8 +482,8 @@ export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Drive
       />
       <Dim
         {...h}
-        id="cutoutDia"
-        label="Cutout Ø"
+        id={box ? 'cutoutH' : 'cutoutDia'}
+        label={box ? 'Cutout height' : 'Cutout Ø'}
         x1={xCutout}
         y1={cy - yC}
         x2={xCutout}
@@ -491,8 +502,8 @@ export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Drive
         // A cylinder's body is the same Ø all the way back: measure it behind the driver, away from the flange dims.
         <Dim
           {...h}
-          id="basketDia"
-          label="Body Ø"
+          id={box ? 'bodyH' : 'basketDia'}
+          label={box ? 'Body height' : 'Body Ø'}
           x1={xR + 14}
           y1={cy - yB}
           x2={xR + 14}
@@ -550,6 +561,166 @@ export function DriverDiagram({ d: driver, baffle, ...h }: HotProps & { d: Drive
             ]}
           />
         </>
+      )}
+    </Svg>
+  );
+}
+
+/**
+ * Driver front view, for a rectangular flange or body: the flange (rounded corners as set), the cutout dashed and the
+ * body behind it, drawn to the driver's proportions. Widths across, heights down; the side section gives the depths.
+ */
+export function DriverFront({ d: driver, ...h }: HotProps & { d: Driver }) {
+  const d = drawable(driver);
+  const rect = isRectFlange(d);
+  const box = shapeOf(d) === 'box';
+  const f = flangeOutline(d);
+  const c = cutoutOutline(d);
+  const b = bodyOutline(d);
+  const cx = 200;
+  const cy = 112;
+  const s = Math.min(150 / Math.max(f.h, c.h, 1), 190 / Math.max(f.w, c.w, 1));
+  const fw = (f.w * s) / 2;
+  const fh = (f.h * s) / 2;
+  const fr = f.r * s;
+  const cw = (c.w * s) / 2;
+  const ch = (c.h * s) / 2;
+  const bw = (b.w * s) / 2;
+  const bh = (b.h * s) / 2;
+  const xL = cx - fw - 14;
+  const xR = cx + fw + 14;
+  const yT = cy - fh - 12;
+  const yB = cy + fh + 14;
+  // Corner radius: from the top-right corner's arc centre out to the arc, at 45°.
+  const ac = { x: cx + fw - fr, y: cy - fh + fr };
+  const k = fr * Math.SQRT1_2;
+  return (
+    <Svg vb="20 -14 400 272" label="Driver outline, front view">
+      {box && <rect className="driverbody" x={cx - bw} y={cy - bh} width={2 * bw} height={2 * bh} />}
+      <rect className="flange" x={cx - fw} y={cy - fh} width={2 * fw} height={2 * fh} rx={fr} ry={fr} />
+      <rect className="cutout" x={cx - cw} y={cy - ch} width={2 * cw} height={2 * ch} rx={c.r * s} ry={c.r * s} />
+      {rect ? (
+        <>
+          <Dim
+            {...h}
+            id="flangeW"
+            label="Flange width"
+            x1={cx - fw}
+            y1={yT}
+            x2={cx + fw}
+            y2={yT}
+            lx={cx}
+            ly={yT - 6}
+            anchor="middle"
+            ext={[
+              [cx - fw, cy - fh + fr, cx - fw, yT - 4],
+              [cx + fw, cy - fh + fr, cx + fw, yT - 4],
+            ]}
+          />
+          <Dim
+            {...h}
+            id="flangeH"
+            label="Flange height"
+            x1={xL}
+            y1={cy - fh}
+            x2={xL}
+            y2={cy + fh}
+            lx={xL - 6}
+            ly={cy + 4}
+            anchor="end"
+            ext={[
+              [cx - fw + fr, cy - fh, xL - 4, cy - fh],
+              [cx - fw + fr, cy + fh, xL - 4, cy + fh],
+            ]}
+          />
+          {fr > 0 && (
+            <Dim {...h} id="flangeCornerR" label="Corner radius" x1={ac.x} y1={ac.y} x2={ac.x + k} y2={ac.y - k} lx={xR + 8} ly={cy - fh - 4} />
+          )}
+        </>
+      ) : (
+        <Dim
+          {...h}
+          id="flangeDia"
+          label="Flange Ø"
+          x1={xL}
+          y1={cy - fh}
+          x2={xL}
+          y2={cy + fh}
+          lx={xL - 6}
+          ly={cy + 4}
+          anchor="end"
+          ext={[
+            [cx, cy - fh, xL - 4, cy - fh],
+            [cx, cy + fh, xL - 4, cy + fh],
+          ]}
+        />
+      )}
+      {box ? (
+        <>
+          <Dim
+            {...h}
+            id="cutoutW"
+            label="Cutout width"
+            x1={cx - cw}
+            y1={yB}
+            x2={cx + cw}
+            y2={yB}
+            lx={cx}
+            ly={yB + 16}
+            anchor="middle"
+            ext={[
+              [cx - cw, cy + ch, cx - cw, yB + 4],
+              [cx + cw, cy + ch, cx + cw, yB + 4],
+            ]}
+          />
+          <Dim
+            {...h}
+            id="cutoutH"
+            label="Cutout height"
+            x1={xR}
+            y1={cy - ch}
+            x2={xR}
+            y2={cy + ch}
+            lx={xR + 6}
+            ly={cy + 4}
+            ext={[
+              [cx + cw, cy - ch, xR + 4, cy - ch],
+              [cx + cw, cy + ch, xR + 4, cy + ch],
+            ]}
+          />
+          <Dim
+            {...h}
+            id="bodyW"
+            label="Body width"
+            x1={cx - bw}
+            y1={yB + 30}
+            x2={cx + bw}
+            y2={yB + 30}
+            lx={cx}
+            ly={yB + 46}
+            anchor="middle"
+            ext={[
+              [cx - bw, cy + bh, cx - bw, yB + 34],
+              [cx + bw, cy + bh, cx + bw, yB + 34],
+            ]}
+          />
+        </>
+      ) : (
+        <Dim
+          {...h}
+          id="cutoutDia"
+          label="Cutout Ø"
+          x1={xR}
+          y1={cy - ch}
+          x2={xR}
+          y2={cy + ch}
+          lx={xR + 6}
+          ly={cy + 4}
+          ext={[
+            [cx, cy - ch, xR + 4, cy - ch],
+            [cx, cy + ch, xR + 4, cy + ch],
+          ]}
+        />
       )}
     </Svg>
   );

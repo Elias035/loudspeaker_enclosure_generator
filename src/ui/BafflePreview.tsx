@@ -1,6 +1,6 @@
 import type { Box, Driver, Project, VentPlacement } from '../core/types';
 import { driverPositions, slotReserve } from '../core/layout';
-import { profileOutline } from '../core/driver';
+import { cutoutOutline, flangeOutline, profileOutline, type Outline } from '../core/driver';
 import { boreRect } from '../core/vent';
 import { baffleOf } from '../core/bounds';
 
@@ -53,18 +53,21 @@ export function BafflePreview({ project: p, box, vent }: Props) {
       {/* Front view */}
       <rect x={0} y={0} width={ext.w} height={ext.h} className="panel" />
       <rect x={t} y={t} width={ext.w - 2 * t} height={ext.h - 2 * t} className="inner" />
-      {pos.map(({ driver, x, y }) => (
-        <g key={driver.id}>
-          <circle cx={x} cy={y} r={driver.flangeDia / 2} className="flange" />
-          <circle cx={x} cy={y} r={driver.cutoutDia / 2} className="cutout" />
-          <line x1={x - 6} y1={y} x2={x + 6} y2={y} className="centre" />
-          <line x1={x} y1={y - 6} x2={x} y2={y + 6} className="centre" />
-          <line x1={x + driver.flangeDia / 2} y1={y} x2={ext.w + 3} y2={y} className="leader" />
-          <text x={ext.w + 16} y={y + fontSize / 3} className="dim">
-            {r1(y)}
-          </text>
-        </g>
-      ))}
+      {pos.map(({ driver, x, y }) => {
+        const flange = flangeOutline(driver);
+        return (
+          <g key={driver.id}>
+            <OutlineShape o={flange} x={x} y={y} className="flange" />
+            <OutlineShape o={cutoutOutline(driver)} x={x} y={y} className="cutout" />
+            <line x1={x - 6} y1={y} x2={x + 6} y2={y} className="centre" />
+            <line x1={x} y1={y - 6} x2={x} y2={y + 6} className="centre" />
+            <line x1={x + flange.w / 2} y1={y} x2={ext.w + 3} y2={y} className="leader" />
+            <text x={ext.w + 16} y={y + fontSize / 3} className="dim">
+              {r1(y)}
+            </text>
+          </g>
+        );
+      })}
       {vent?.centres.map(({ x, y }, i) =>
         vent.section.kind === 'round' ? (
           <g key={`v${i}`} className={ventCls}>
@@ -103,9 +106,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
         <rect x={0} y={0} width={ext.d} height={ext.h} className="panel" />
         <rect x={tb} y={t} width={ext.d - tb - t} height={ext.h - 2 * t} className="inner" />
         {pos.map(({ driver, y }) => {
+          const fh = flangeOutline(driver).h;
           return (
             <g key={driver.id}>
-              <rect x={-2} y={y - driver.flangeDia / 2} width={2} height={driver.flangeDia} className="flange" />
+              <rect x={-2} y={y - fh / 2} width={2} height={fh} className="flange" />
               <polygon points={outlinePoints(driver, y)} className="driverbody" />
             </g>
           );
@@ -137,6 +141,11 @@ export function BafflePreview({ project: p, box, vent }: Props) {
       </g>
     </svg>
   );
+}
+
+/** A flange or cutout seen from the front, centred at (x, y): a rounded rectangle (a circle when round). */
+export function OutlineShape({ o, x, y, className }: { o: Outline; x: number; y: number; className?: string }) {
+  return <rect x={x - o.w / 2} y={y - o.h / 2} width={o.w} height={o.h} rx={o.r} ry={o.r} className={className} />;
 }
 
 /** A free-space dimension in the side section: a line between two depths with end ticks, its length above it. */

@@ -9,8 +9,8 @@ import type {
   VentSection,
   VentSpec,
 } from './types';
-import { depthAtRadius } from './driver';
-import { basketDia, slotReserve, stackPositions } from './layout';
+import { bodyDepthNear, bodyOutline, flangeOutline, outlineGap, rectGap, type Rect } from './driver';
+import { slotReserve, stackPositions } from './layout';
 import { baffleOf, rectVentWall, roundVentWall } from './bounds';
 import { rule } from './rules';
 import { ventCounts, ventSizing, type VentSize } from './ventTuning';
@@ -270,12 +270,6 @@ export function boxWithVent(p: Project, cfg: VentConfig, grossL: number, solve: 
   return box;
 }
 
-interface Rect {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
 
 /** Row footprint and tube offsets (top-left corners) within the row. */
 function rowOf(
@@ -304,16 +298,6 @@ function clearOfPanels(rects: Rect[], open: (PanelSide | null)[], ext: Dims, t: 
       open[i] === side || (slot && (side === 'left' || side === 'right')) ? Math.abs(gaps[side]) < EPS : gaps[side] >= sc - EPS,
     );
   });
-}
-
-/** Distance from a point to a rectangle (0 inside). */
-function rectDist(r: Rect, x: number, y: number): number {
-  return Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.y0 - y, 0, y - r.y1));
-}
-
-/** Gap between two rectangles (0 when they touch or overlap). */
-function rectGap(a: Rect, b: Rect): number {
-  return Math.hypot(Math.max(a.x0 - b.x1, 0, b.x0 - a.x1), Math.max(a.y0 - b.y1, 0, b.y0 - a.y1));
 }
 
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && a.y0 < b.y1 - EPS && b.y0 < a.y1 - EPS;
@@ -345,17 +329,16 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
   if (oh > int.h + EPS) return { issue: `front vent: height needs ≥ ${fmt(oh + 2 * t)}` };
 
   const reserve = slotReserve({ slot: cfg.slot, location: 'front', open: [cfg.against === 'top' ? 'top' : 'bottom'], section: cfg.shape.section }, m);
-  const drivers = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h, reserve).drivers.map((d) => ({
-    ...d,
-    r: d.driver.flangeDia / 2,
-  }));
+  const drivers = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h, reserve).drivers.map((d) => {
+    const flange = flangeOutline(d.driver);
+    return { ...d, flange, rx: flange.w / 2, ry: flange.h / 2 };
+  });
 
   const valid = (r: Rect): boolean => {
     if (r.x0 < t - EPS || r.x1 > ext.w - t + EPS || r.y0 < t - EPS || r.y1 > ext.h - t + EPS) return false;
     for (const d of drivers) {
-      const rho = rectDist(r, d.x, d.y);
-      if (rho < d.r + gap - EPS) return false;
-      if (depthAtRadius(d.driver, rho - c + EPS) - tb > EPS) return false;
+      if (outlineGap(d.flange, d.x, d.y, r) < gap - EPS) return false;
+      if (bodyDepthNear(d.driver, d.x, d.y, r, c - EPS) - tb > EPS) return false;
     }
     return true;
   };
@@ -365,17 +348,17 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
   const xs = new Set<number>([ext.w / 2, t + ow / 2, ext.w - t - ow / 2, t + sc + ow / 2, ext.w - t - sc - ow / 2]);
   const ys = new Set<number>([ext.h / 2, t + oh / 2, ext.h - t - oh / 2, t + sc + oh / 2, ext.h - t - sc - oh / 2]);
   for (const d of drivers) {
-    const xl = d.x - d.r - gap - ow / 2;
-    const xr = d.x + d.r + gap + ow / 2;
-    xs.add(xl).add(xr).add((t + d.x - d.r) / 2).add((d.x + d.r + ext.w - t) / 2);
-    ys.add(d.y).add(d.y - d.r - gap - oh / 2).add(d.y + d.r + gap + oh / 2);
+    const xl = d.x - d.rx - gap - ow / 2;
+    const xr = d.x + d.rx + gap + ow / 2;
+    xs.add(xl).add(xr).add((t + d.x - d.rx) / 2).add((d.x + d.rx + ext.w - t) / 2);
+    ys.add(d.y).add(d.y - d.ry - gap - oh / 2).add(d.y + d.ry + gap + oh / 2);
   }
   const byY = [...drivers].sort((a, b) => a.y - b.y);
   if (byY.length) {
-    ys.add((t + byY[0].y - byY[0].r) / 2);
+    ys.add((t + byY[0].y - byY[0].ry) / 2);
     const last = byY[byY.length - 1];
-    ys.add((last.y + last.r + ext.h - t) / 2);
-    for (let i = 1; i < byY.length; i++) ys.add((byY[i - 1].y + byY[i - 1].r + byY[i].y - byY[i].r) / 2);
+    ys.add((last.y + last.ry + ext.h - t) / 2);
+    for (let i = 1; i < byY.length; i++) ys.add((byY[i - 1].y + byY[i - 1].ry + byY[i].y - byY[i].ry) / 2);
   }
 
   if (centreOnly) {
@@ -499,8 +482,10 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
 
   const sp = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h);
   const bands = sp.drivers.map(({ driver, x, y }) => {
-    const r = basketDia(driver) / 2 + c;
-    return { driver, x, y, rect: { x0: x - r, y0: y - r, x1: x + r, y1: y + r } };
+    const b = bodyOutline(driver);
+    const rx = b.w / 2 + c;
+    const ry = b.h / 2 + c;
+    return { driver, x, y, rect: { x0: x - rx, y0: y - ry, x1: x + rx, y1: y + ry } };
   });
 
   const xl = t + sc;
@@ -567,8 +552,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
       // A tube must clear the driver's outline (grown by the basket clearance) where it reaches the tube.
       for (const b of bands) {
         for (const rc of rects) {
-          const rho = Math.hypot(Math.max(rc.x0 - b.x, 0, b.x - rc.x1), Math.max(rc.y0 - b.y, 0, b.y - rc.y1));
-          obstacle = Math.max(obstacle, depthAtRadius(b.driver, rho - c + EPS) - tb);
+          obstacle = Math.max(obstacle, bodyDepthNear(b.driver, b.x, b.y, rc, c - EPS) - tb);
         }
       }
       const need = cfg.insideLength + cfg.endGap + obstacle;
