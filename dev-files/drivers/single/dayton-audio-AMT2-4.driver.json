@@ -1,0 +1,18 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "AMT2-4",
+      "shape": "cylinder",
+      "flangeDia": 90,
+      "cutoutDia": 66,
+      "mountDepth": 23.5,
+      "basketDia": 65,
+      "displacementL": null,
+      "source": "Dayton Audio AMT2-4 Air Motion Transformer Tweeter 4 Ohm datasheet",
+      "notes": "(Claude, Opus 5.5) Round Ø90 faceplate; the body shows one width (65) in one view only, so it is round. Cutout not given: body Ø65 + 1 mm. Depth 28.5 from the flange front minus 5 faceplate = 23.5. All-round control case for the AMT drivers."
+    }
+  ]
+}

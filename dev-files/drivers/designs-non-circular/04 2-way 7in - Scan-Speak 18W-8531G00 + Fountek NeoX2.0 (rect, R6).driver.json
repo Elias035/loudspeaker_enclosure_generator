@@ -1,0 +1,36 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Scan-Speak",
+      "model": "18W/8531G00",
+      "shape": "cone",
+      "flangeDia": 182.2,
+      "cutoutDia": 157,
+      "mountDepth": 77.4,
+      "basketDia": 156,
+      "magnetDia": 110,
+      "magnetDepth": 33,
+      "displacementL": 0.47,
+      "source": "18W/8531G00 datasheet, updated January 7, 2021",
+      "notes": "(Claude) Cutout not given: basket Ø 156 + 1 mm. Magnet depth scaled from the side drawing."
+    },
+    {
+      "manufacturer": "Fountek",
+      "model": "NeoX2.0",
+      "shape": "box",
+      "flangeW": 69,
+      "flangeH": 113.5,
+      "flangeCornerR": 6,
+      "cutoutW": 58,
+      "cutoutH": 97,
+      "bodyW": 57,
+      "bodyH": 96,
+      "mountDepth": 78.55,
+      "displacementL": null,
+      "source": "Fountek NeoX2.0 ribbon tweeter datasheet",
+      "notes": "(Claude, Opus 5.5) Faceplate 69 × 113.5 with R6 corners, portrait as drawn. Body 57 × 96 from the rear view; cutout not given: body + 1 mm each way. Depth 82.05 from the flange front minus 3.5 flange = 78.55."
+    }
+  ]
+}

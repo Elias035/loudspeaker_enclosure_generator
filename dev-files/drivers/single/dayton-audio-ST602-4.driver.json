@@ -1,0 +1,19 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "ST602-4",
+      "shape": "cylinder",
+      "flangeW": 91,
+      "flangeH": 91,
+      "cutoutDia": 71,
+      "mountDepth": 43.6,
+      "basketDia": 70,
+      "displacementL": null,
+      "source": "Dayton Audio ST602-4 bullet tweeter with square frame datasheet",
+      "notes": "(Claude, Opus 5.5) Square frame with curved sides (R50), Ø91 across the corners and no side length given: entered as its bounding rectangle 91 × 91, no corner radius. Round sealed body Ø70; cutout not given: + 1 mm. Depth 43.6 from the flange rear (51 includes the flange and front lip)."
+    }
+  ]
+}

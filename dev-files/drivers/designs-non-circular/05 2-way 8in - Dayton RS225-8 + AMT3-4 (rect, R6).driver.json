@@ -1,0 +1,32 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS225-8",
+      "shape": "cone",
+      "flangeDia": 223,
+      "cutoutDia": 184,
+      "mountDepth": 84,
+      "basketDia": 184,
+      "magnetDia": 120,
+      "source": "RS225-8 specification sheet (295-356)",
+      "notes": "(Claude) Overall depth 89 minus 5 mm flange gives mountDepth 84. Magnet diameter read from the drawing's 120 mm dimension. Magnet depth not given on the sheet, so left to the default. Vd 149.7 cm³ is cone displacement, not used."
+    },
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "AMT3-4",
+      "shape": "box",
+      "flangeW": 95,
+      "flangeH": 130,
+      "flangeCornerR": 6,
+      "cutoutW": 68,
+      "cutoutH": 113,
+      "mountDepth": 21.5,
+      "displacementL": 0.17,
+      "source": "AMT3-4 spec sheet (275-093)",
+      "notes": "(Claude) Faceplate 95 × 130 and cutout 68 × 113, long side vertical as drawn; body taken as the cutout. Depth 26.5 minus 5 mm faceplate. Displacement = body box 68 × 113 × 21.5. Faceplate corners R6."
+    }
+  ]
+}

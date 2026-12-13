@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Fountek",
+      "model": "NeoCD1.0",
+      "shape": "box",
+      "flangeDia": 100,
+      "cutoutW": 56,
+      "cutoutH": 67,
+      "bodyW": 55,
+      "bodyH": 66,
+      "mountDepth": 66,
+      "displacementL": null,
+      "source": "Fountek NeoCD1.0 true ribbon tweeter datasheet",
+      "notes": "(Claude, Opus 5.5) The photo shows a square plate but the drawing gives Ø100: the drawing is used. Rectangular body 55.0 wide (rear view) × 66.0 high (side view); cutout not given: body + 1 mm each way. 24 is the terminal spacing, 60.8 the hole pattern. Depth 70 from the flange front minus 4.0 flange = 66."
+    }
+  ]
+}

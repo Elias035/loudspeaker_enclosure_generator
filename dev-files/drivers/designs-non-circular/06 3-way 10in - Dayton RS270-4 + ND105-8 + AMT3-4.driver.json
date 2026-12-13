@@ -1,0 +1,48 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "RS270-4",
+      "shape": "cone",
+      "flangeDia": 272,
+      "cutoutDia": 237,
+      "mountDepth": 107.5,
+      "basketDia": 236,
+      "magnetDia": 120,
+      "magnetDepth": 25,
+      "displacementL": null,
+      "source": "Dayton Audio RS270-4 specifications (295-382)",
+      "notes": "(Claude, Opus 5.5) Depth 113 from the flange front minus 5.5 flange = 107.5. Ø258 on the front view is the bolt circle (Ø5.3 the holes). Cutout not given: basket Ø 236 + 1 mm. Magnet Ø 120 and depth 25 dimensioned on the drawing. Vd 207.8 cm³ is cone displacement, not used."
+    },
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "ND105-8",
+      "shape": "cone",
+      "flangeDia": 120,
+      "cutoutDia": 93,
+      "mountDepth": 57,
+      "basketDia": 93,
+      "magnetDia": 42.2,
+      "magnetDepth": 27.6,
+      "displacementL": null,
+      "source": "Dayton Audio ND105-8 spec sheet (290-214)",
+      "notes": "(Claude, Opus 5.5) Flange is round Ø105 with four ears: entered as 120 across the ears; 108.5 is the bolt circle. Cutout not on the sheet: 93 (3.66 in) from Parts Express' listing, same as the basket. Depth 67 starts at the surround, so 57 (from the flange) is used; it may include the flange thickness, which is not given."
+    },
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "AMT3-4",
+      "shape": "box",
+      "flangeW": 95,
+      "flangeH": 130,
+      "flangeCornerR": 6,
+      "cutoutW": 68,
+      "cutoutH": 113,
+      "mountDepth": 21.5,
+      "displacementL": 0.17,
+      "source": "AMT3-4 spec sheet (275-093)",
+      "notes": "(Claude) Faceplate 95 × 130 and cutout 68 × 113, long side vertical as drawn; body taken as the cutout. Depth 26.5 minus 5 mm faceplate. Displacement = body box 68 × 113 × 21.5. Faceplate corners R6."
+    }
+  ]
+}

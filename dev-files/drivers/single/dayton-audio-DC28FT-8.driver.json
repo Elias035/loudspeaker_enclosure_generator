@@ -1,0 +1,19 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "DC28FT-8",
+      "shape": "cylinder",
+      "flangeW": 84,
+      "flangeH": 110,
+      "cutoutDia": 75,
+      "mountDepth": 36,
+      "basketDia": 74,
+      "displacementL": null,
+      "source": "Dayton Audio DC28FT-8 1-1/8\" silk dome truncated tweeter datasheet",
+      "notes": "(Claude, Opus 5.5) Truncated round faceplate Ø110, 84 across the flats (at the sides as drawn): entered as its bounding rectangle 84 × 110, no corner radius; turn it (↻) to put the flats at the top and bottom. 99 is a mounting-hole diagonal. Round body Ø74; cutout not given: + 1 mm. Depth 40 from the flange front minus 4 flange = 36 (8 includes the dome)."
+    }
+  ]
+}
