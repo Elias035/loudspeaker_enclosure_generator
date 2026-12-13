@@ -277,7 +277,7 @@ section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
 title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`
-(Search step, Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal), Vent velocity
+(Search step, Driver back (min), Vent back (min), Vent back (ideal), Vent air velocity (max), Vent air velocity (ideal), Vent velocity
 in band, Vent velocity slope below f3): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A toggle rule (`kind: 'toggle'`) is
 a checkbox in the value column, the reason as its tooltip; set back to its default it counts as unchanged. A rule

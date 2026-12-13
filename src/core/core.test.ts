@@ -356,6 +356,21 @@ describe('vent', () => {
     expect(fit.placement!.centres[0].y - 28).toBeGreaterThanOrEqual(227 + 77.5 - 1e-9);
   });
 
+  it('rear vent: free space at the tube end counts up to Vent back (ideal), then the more central position wins', () => {
+    const at = (ideal: number) => {
+      const vp = bassReflex({}, { rules: { ventBackMin: 1, ventBackIdeal: ideal } });
+      const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
+      return placeVent(vp, { w: 184, h: 564, d: 300 }, cfg).placement!;
+    };
+    // Ø 50 tube: centred (y 300) it ends 158 mm short of the woofer behind it, below the woofer 218 mm.
+    const centred = at(3); // ideal 150 mm: 158 is enough
+    expect(centred.centres[0].y).toBeCloseTo(300, 0);
+    expect(centred.endClearance).toBeCloseTo(158, 6);
+    const most = at(10); // ideal 500 mm: always the most space
+    expect(most.endClearance).toBeCloseTo(218, 6);
+    expect(most.centres[0].y).toBeGreaterThan(300);
+  });
+
   it('front tubes keep the vent gap from every flange and from each other, inside the panels', () => {
     for (const vp of [
       bassReflex({ location: 'front' }),

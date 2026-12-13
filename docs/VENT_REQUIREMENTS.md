@@ -206,8 +206,9 @@ pipe that fits) and a ⚠ line
 says so. The 5 sizes above are only what the search tries in each box.
 
 **Fit is the only hard limit.** Free space behind the vent and the drivers is a hard minimum only (Rules); the
-Design card's side view shows what a design gets. Each box keeps the largest, fewest, roundest vent that fits (most
-free space at its end first); the Free parameters controls pick another.
+Design card's side view shows what a design gets. Each box keeps the largest, fewest, roundest vent that fits; among
+its positions, the most free space at its end, counted up to Vent back (ideal) (Rules, 3 × D_h), then the one
+nearest the panel centre. The Free parameters controls pick another vent.
 
 **Outputs.**
 - Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the auto range (area,

@@ -78,6 +78,13 @@ export const sectionRatio = (section: VentSection): number => hydraulicDia(secti
 /** Least free space at a tube's inner end (hard limit): rule ventBackMin × hydraulic Ø. */
 export const ventEndGap = (section: VentSection, p: Pick<Project, 'rules'>): number => rule(p, 'ventBackMin') * hydraulicDia(section);
 
+/**
+ * Free space at a tube's inner end as placement prefers it: more counts only up to rule ventBackIdeal × hydraulic Ø,
+ * beyond that positions are equal and the most central wins.
+ */
+const endScore = (endClearance: number, section: VentSection, p: Pick<Project, 'rules'>): number =>
+  Math.min(endClearance, rule(p, 'ventBackIdeal') * hydraulicDia(section));
+
 /** Thickness of the panel a vent at `location` is mounted in. */
 const panelAt = (p: Project, location: VentLocation): number => (location === 'front' ? baffleOf(p.material) : p.material.panel);
 
@@ -536,7 +543,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
   if (cfg.against === 'top') ysUse = [t];
   if (cfg.against === 'bottom') ysUse = [ext.h - t - row.h];
 
-  let best: { pl: VentPlacement; co: number } | null = null;
+  let best: { pl: VentPlacement; co: number; end: number } | null = null;
   let leastNeed = Infinity;
   for (const xc of xsUse) {
     const r = xc.tubes ? { ...row, tubes: xc.tubes } : row;
@@ -560,8 +567,9 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
       if (int.d < need - EPS) continue;
       const pl = finish(rects, obstacle);
       const co = centreOffset(rects, ext);
-      // Most free space at the tube end first, then nearest the panel centre.
-      if (!best || lexLess([-pl.endClearance, co], [-best.pl.endClearance, best.co])) best = { pl, co };
+      // Most free space at the tube end (up to the ideal) first, then nearest the panel centre.
+      const end = endScore(pl.endClearance, cfg.shape.section, p);
+      if (!best || lexLess([-end, co], [-best.end, best.co])) best = { pl, co, end };
     }
   }
   if (best) return { placement: best.pl };
@@ -595,7 +603,7 @@ export interface VentChoice {
 
 /**
  * The best fitting placement of each preference group, most preferred group first. Within a group:
- * front → side by side → stacked → apart → most free space at the tube end → nearest the panel centre.
+ * front → side by side → stacked → apart → most free space at the tube end (up to the ideal) → nearest the panel centre.
  */
 function* groupBests(
   configs: VentConfig[],
@@ -618,7 +626,8 @@ function* groupBests(
       if (!placement) continue;
       const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
       const co = Math.max(...placement.centres.map((c) => Math.hypot(c.x - ext.w / 2, c.y - ext.h / 2)));
-      const key = [...head, -placement.endClearance, co];
+      // A slot's section depends on the box width (as placed).
+      const key = [...head, -endScore(placement.endClearance, atWidth(p, cfg, int.w).shape.section, p), co];
       if (!best || lexLess(key, best.key)) best = { cfg, int, placement, key };
     }
     if (best) yield best;
