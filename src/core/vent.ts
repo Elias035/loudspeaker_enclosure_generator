@@ -439,8 +439,12 @@ export interface VentFit {
 
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
-/** Try to place one configuration in a box with the given internal dimensions. */
-export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
+/**
+ * Try to place one configuration in a box with the given internal dimensions. `onlyFit`: the caller only needs to know
+ * whether it fits (the search), so a rear vent too long for the box gives up before trying positions; its issue then
+ * doesn't say whether a driver is in the way too.
+ */
+export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = false): VentFit {
   const cfg = atWidth(p, cfg0, int.w);
   const m = p.material;
   const t = m.panel;
@@ -486,6 +490,9 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
   const scH = (a === 'top' || a === 'bottom' ? 1 : 2) * sc;
   if (row.w > int.w - scW + EPS) return { issue: `${where}: width needs ≥ ${fmt(row.w + scW + 2 * t)}` };
   if (row.h > int.h - scH + EPS) return { issue: `${where}: height needs ≥ ${fmt(row.h + scH + 2 * t)}` };
+  // Too long even with no driver behind it: no position can fit.
+  const bareNeed = cfg.insideLength + cfg.endGap;
+  if (onlyFit && int.d < bareNeed - EPS) return { issue: `${where}: depth needs ≥ ${extD(bareNeed)}` };
 
   const sp = stackPositions(p.drivers, p.layout, m, p.clearances, ext.w, ext.h);
   const bands = sp.drivers.map(({ driver, x, y }) => {
@@ -562,7 +569,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
           obstacle = Math.max(obstacle, bodyDepthNear(b.driver, b.x, b.y, rc, c - EPS) - tb);
         }
       }
-      const need = cfg.insideLength + cfg.endGap + obstacle;
+      const need = bareNeed + obstacle;
       leastNeed = Math.min(leastNeed, need);
       if (int.d < need - EPS) continue;
       const pl = finish(rects, obstacle);
@@ -574,7 +581,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig): VentFit {
   }
   if (best) return { placement: best.pl };
   if (leastNeed === Infinity) return { issue: `${where}: no position keeps the vent side clearance` };
-  const hasDriverBehind = leastNeed > cfg.insideLength + cfg.endGap + EPS;
+  const hasDriverBehind = leastNeed > bareNeed + EPS;
   return {
     issue: `${where}: depth needs ≥ ${extD(leastNeed)}${hasDriverBehind ? ' (driver in the way)' : ''}`,
   };
@@ -622,7 +629,7 @@ function* groupBests(
       if (best && lexLess(best.key.slice(0, 2), head)) continue;
       const int = intFor(cfg);
       if (!int) continue;
-      const { placement } = placeVent(p, int, cfg);
+      const { placement } = placeVent(p, int, cfg, true);
       if (!placement) continue;
       const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
       const co = Math.max(...placement.centres.map((c) => Math.hypot(c.x - ext.w / 2, c.y - ext.h / 2)));

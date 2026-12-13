@@ -371,6 +371,23 @@ describe('vent', () => {
     expect(most.centres[0].y).toBeGreaterThan(300);
   });
 
+  it('the search shortcut (onlyFit) places every vent exactly as the full check does', () => {
+    const vp = bassReflex({ shape: 'rect', areaCm2: 64, maxAspect: 4, count: 'auto', location: 'auto', arrangement: 'auto' }, { rules: { ventBackMin: 1 } });
+    let fits = 0;
+    let skipped = 0;
+    for (const d of [100, 140, 180, 240, 320])
+      for (const cfg of ventConfigs(vp)) {
+        const int = { w: 184, h: 564, d };
+        const full = placeVent(vp, int, cfg);
+        const quick = placeVent(vp, int, cfg, true);
+        expect(quick.placement).toEqual(full.placement);
+        if (full.placement) fits++;
+        if (quick.issue !== full.issue) skipped++;
+      }
+    expect(fits).toBeGreaterThan(0);
+    expect(skipped).toBeGreaterThan(0); // some rear vents gave up early
+  });
+
   it('front tubes keep the vent gap from every flange and from each other, inside the panels', () => {
     for (const vp of [
       bassReflex({ location: 'front' }),
