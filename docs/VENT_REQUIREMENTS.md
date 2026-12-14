@@ -78,7 +78,7 @@ output is already falling and little is played. With the rule on, velocity at f 
 |---|---|---|
 | low | up to 20 m/s (≈ 6 % of c) | hi-fi, quality first |
 | medium | 20–25 m/s | general use |
-| medium-high (pale yellow) | 25–30 m/s | general use |
+| medium-high (olive yellow) | 25–30 m/s | general use |
 | high (amber) | 30–40 m/s (≈ 9–12 % of c) | PA / SPL first |
 | extreme (red) | above 40 m/s | nothing |
 
