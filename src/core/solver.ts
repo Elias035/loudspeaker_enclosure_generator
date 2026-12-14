@@ -343,11 +343,13 @@ const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
 
 /**
  * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
- * (aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits.
+ * (aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits. The pick's
+ * Vent height and side only say where it goes among the spots that fit.
  */
 function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, asked?: VentPick): VentChoice | null {
   const pick = pickFor(p, asked);
   if (!pick) return chooseVent(configs, p, intFor);
+  const pos = { height: pick.height, side: pick.side };
   const sized = pickedSizes(p, pick);
   const sizedConfigs = sized ? ventConfigs(p, sized) : null;
   // Without the picked size, the sizes nearest it come first.
@@ -359,11 +361,11 @@ function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfi
   const keeps = (base: VentConfig[], use: PickPart[]) => base.filter((c) => use.every((a) => a === 'size' || matchesPick(c, pick, a)));
   for (let n = parts.length; n >= 0; n--) {
     const use = parts.slice(0, n);
-    const ch = chooseVent(keeps(use.includes('size') ? sizedConfigs! : configs, use), p, intFor);
+    const ch = chooseVent(keeps(use.includes('size') ? sizedConfigs! : configs, use), p, intFor, pos);
     if (ch) return ch;
     // A continuous size that doesn't fit: the largest smaller size on the curve that does (fit gets harder with size).
     if (use.includes('size') && pick.pipeOd === undefined && pick.areaCm2 !== undefined) {
-      const near = largestFitting(p, pick.areaCm2, (a) => chooseVent(keeps(ventConfigs(p, sizesAt(p, a)), use), p, intFor));
+      const near = largestFitting(p, pick.areaCm2, (a) => chooseVent(keeps(ventConfigs(p, sizesAt(p, a)), use), p, intFor, pos));
       if (near) return near;
     }
   }

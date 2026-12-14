@@ -28,13 +28,14 @@ import {
   ventDisplacementL,
   ventEndGap,
   ventInsideLength,
+  ventHeightRange,
   ventShapes,
 } from './vent';
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
-import { pickOf } from './freedoms';
+import { freedoms, pickOf } from './freedoms';
 import { roundedEndsLength } from './ventEnds';
 import { vituixcadVent } from '../ui/ventText';
-import type { Constraint, DimKey, Driver, Project, VentPlacement, VentSpec } from './types';
+import type { Constraint, DimKey, Driver, Project, VentPick, VentPlacement, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
 const tweeter: Driver = { id: 't', name: 'T', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 };
@@ -833,6 +834,83 @@ describe('symmetry', () => {
     expect(r.ventIssues).toEqual([]);
     const [a, b] = r.vent!.centres;
     expect(a.x + b.x).toBeCloseTo(300, 6);
+  });
+});
+
+describe('vent height and side', () => {
+  const vp = bassReflex({}, { rules: { ventBackMin: 1 } });
+  const front = bassReflex({ location: 'front' }, { rules: { ventBackMin: 1 } });
+  const rearCfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
+  const frontCfg = ventConfigs(front)[0];
+  const height = (pl: VentPlacement, extH: number) => extH - pl.centres.reduce((a, c) => a + c.y, 0) / pl.centres.length;
+
+  it('rear: at the set height on the centre line, or as near as the panels allow', () => {
+    const int = { w: 184, h: 564, d: 400 };
+    for (const h of [100, 250, 480]) {
+      const pl = placeVent(vp, int, rearCfg, false, { height: h }).placement!;
+      expect(height(pl, 600)).toBeCloseTo(h, 6);
+      expect(pl.centres[0].x).toBeCloseTo(110, 6);
+    }
+    // Ø56 outside inside 18 mm panels: 46 … 554.
+    expect(height(placeVent(vp, int, rearCfg, false, { height: 0 }).placement!, 600)).toBeCloseTo(46, 6);
+    expect(height(placeVent(vp, int, rearCfg, false, { height: 600 }).placement!, 600)).toBeCloseTo(554, 6);
+    const pl = placeVent(vp, int, rearCfg).placement!;
+    expect(ventHeightRange(pl, 600, 18)).toEqual({ lo: expect.closeTo(46, 6), hi: expect.closeTo(554, 6) });
+  });
+
+  it('rear pair: its middle at the set height', () => {
+    const pair = bassReflex({ count: 2, areaCm2: 2 * A50, location: 'rear', arrangement: 'stacked' }, { rules: { ventBackMin: 1 } });
+    const cfg = ventConfigs(pair).find((c) => c.arrangement === 'stacked')!;
+    const pl = placeVent(pair, { w: 184, h: 564, d: 400 }, cfg, false, { height: 200 }).placement!;
+    expect(height(pl, 600)).toBeCloseTo(200, 6);
+  });
+
+  it('front: a set height behind a driver goes to the nearest spot clear of it', () => {
+    const int = { w: 184, h: 564, d: 300 };
+    const [, wf] = driverPositions(front.drivers, front.layout, front.material, front.clearances, 220, 600);
+    const low = placeVent(front, int, frontCfg, false, { height: 100 }).placement!;
+    expect(height(low, 600)).toBeCloseTo(100, 6);
+    // At the woofer's centre the centre line is taken and the baffle too narrow beside it: just below its flange.
+    const pl = placeVent(front, int, frontCfg, false, { height: 600 - wf.y }).placement!;
+    expect(pl.centres[0].x).toBeCloseTo(110, 6);
+    expect(pl.centres[0].y - 28).toBeCloseTo(wf.y + 83 + 10, 6);
+  });
+
+  it('off the centre line: left by default, its mirror image when asked for the right', () => {
+    const int = { w: 400, h: 564, d: 300 };
+    const [, wf] = driverPositions(front.drivers, front.layout, front.material, front.clearances, 436, 600);
+    const at = { height: 600 - wf.y };
+    const left = placeVent(front, int, frontCfg, false, at).placement!;
+    const right = placeVent(front, int, frontCfg, false, { ...at, side: 'right' }).placement!;
+    expect(left.centres[0].y).toBeCloseTo(wf.y, 6);
+    expect(left.centres[0].x).toBeLessThan(218);
+    expect(right.centres[0].x).toBeCloseTo(436 - left.centres[0].x, 6);
+    expect(right.centres[0].y).toBeCloseTo(left.centres[0].y, 6);
+  });
+
+  it('free parameters: Vent height a slider; the side free only when the mirror image is just as good', () => {
+    const fp = bassReflex({ location: 'front' }, { rules: { ventBackMin: 1 }, netVolumeL: 40 });
+    const result = feasibleSet(fp);
+    const given = { w: 436, h: 600 };
+    const row = (pick?: VentPick) => {
+      const exact = exactSolve(fp, given, pick)!;
+      return freedoms({ project: fp, result, steps: [], exact, given, pick }).find((f) => f.key === 'ventPosition')!;
+    };
+    const centred = row();
+    expect(centred.name).toBe('Vent height');
+    expect(centred.status.kind).toBe('free');
+    expect(centred.side).toBeUndefined();
+    const [, wf] = driverPositions(fp.drivers, fp.layout, fp.material, fp.clearances, 436, 600);
+    const off = row({ height: 600 - wf.y });
+    expect(off.value).toBeCloseTo(600 - wf.y, 6);
+    expect(off.side).toBe('left');
+    expect(row({ height: 600 - wf.y, side: 'right' }).side).toBe('right');
+  });
+
+  it('the height and side stay when another part of the pick changes', () => {
+    const pl = placeVent(vp, { w: 184, h: 564, d: 400 }, rearCfg).placement!;
+    expect(pickOf(pl, { height: 120, side: 'right' })).toMatchObject({ height: 120, side: 'right', location: 'rear' });
+    expect(pickOf(pl)).not.toHaveProperty('height');
   });
 });
 

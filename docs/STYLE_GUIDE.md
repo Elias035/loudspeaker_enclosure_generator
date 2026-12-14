@@ -322,7 +322,10 @@ performance goals: the Vent size row in Free parameters shows air velocity and f
   (`.freedoms`): Width · Height · Depth · Driver position (fixed by the setting; with auto,
   two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
   and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
-  Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Vent position. A DOF that
+  Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Vent height (a slider,
+  box bottom to the vent centre, over the heights between the bottom and top panels: the vent goes as near as it fits,
+  the blue dot showing where; a slot: `fixed: slot: along the bottom panel`; when the vent sits off the centre line and
+  its mirror image is just as good, a **Right** checkbox right of the slider, as Snap Ø, moves it to the right). A DOF that
   something else decides has a dimmed name and `fixed: <what>` in the control cell (`fixed:` is a hanging label:
 a reason that wraps lines up with its own first line) (the `=`
   constraint such as `Height = 1000`, the filter step that left one value such as `Width: minimize` or

@@ -221,7 +221,9 @@ Diagram 3-8), and the tuning shift there is under 1.5 %; closer, losses rise qui
 Steady flow is the worst case for a vent, so the loss column is conservative; D_eq ≥ D_h gives flat vents a margin; a
 driver is a smaller obstacle than a panel, so treating it as one is conservative too. Each box keeps the largest,
 fewest, roundest vent that fits; among its positions, every one that keeps Vent back (min) is as good, and the one
-nearest the panel centre wins. The Free parameters controls pick another vent.
+nearest the panel centre wins. The Free parameters controls pick another vent. Vent height (Free parameters) moves it:
+the vent goes as near that height as it fits, on the centre line first; off the centre line with a mirror image just as
+good, on the left unless Right is ticked. Neither ever changes which vent fits.
 
 **Outputs.**
 - Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the auto range (area,

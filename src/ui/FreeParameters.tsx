@@ -33,7 +33,7 @@ const DIMS: DimKey[] = ['w', 'h', 'd'];
  * control. Moving a control picks another design that fits; nothing is stored in the project.
  */
 export function FreeParameters({ project, result, steps, exact, given, pick, onProjectChange, onPickBox, onVentPick, onShift }: Props) {
-  const inp: FreedomInput = useMemo(() => ({ project, result, steps, exact, given }), [project, result, steps, exact, given]);
+  const inp: FreedomInput = useMemo(() => ({ project, result, steps, exact, given, pick }), [project, result, steps, exact, given, pick]);
   const list = useMemo(() => freedoms(inp), [inp]);
   if (!exact || result.points.length === 0) return null;
   // Tweeter height and tweeter to top are one DOF (the driver position): counted once.
@@ -86,7 +86,8 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
   const s = f.status;
   const isDim = f.key === 'w' || f.key === 'h' || f.key === 'd';
   const isTweeter = f.key === 'twHeight' || f.key === 'twTop';
-  const value = f.value === undefined ? '' : isDim || isTweeter ? `${r1(f.value)} mm` : f.key === 'ventSize' ? `${r1(f.value)} cm²` : '';
+  const isMm = isDim || isTweeter || f.key === 'ventPosition';
+  const value = f.value === undefined ? '' : isMm ? `${r1(f.value)} mm` : f.key === 'ventSize' ? `${r1(f.value)} cm²` : '';
   let control;
   // `fixed:` as a hanging label: a reason that wraps lines up with its own first line, not under `fixed:`.
   if (s.kind === 'fixed')
@@ -110,9 +111,21 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
           onChange={(v) => onTweeter(f.key as 'twHeight' | 'twTop', v)}
         />
       );
+    else if (f.key === 'ventPosition')
+      control = (
+        <Slider
+          min={s.lo}
+          max={s.hi}
+          step={s.step}
+          value={f.value ?? s.lo}
+          set={pick?.height}
+          title="Vent height, box bottom to the vent centre (a pair: the middle between them): the vent goes as near it as it fits, on the centre line first"
+          onChange={(v) => onVentPick({ ...pick, height: v })}
+        />
+      );
     else if (vent) control = <SizeSlider f={f} vent={vent} pick={pick} onVentPick={onVentPick} />;
   } else if (s.kind === 'choice' && vent) {
-    const set = (x: string) => x !== s.current && onVentPick(withPart(pickOf(vent), s.part, x));
+    const set = (x: string) => x !== s.current && onVentPick(withPart(pickOf(vent, pick), s.part, x));
     // Snap Ø: the pipe picked last, when it doesn't fit this box (the nearest that fits is on).
     const picked = s.part === 'size' && pick?.lead === 'size' && pick.pipeOd !== undefined ? String(pick.pipeOd) : undefined;
     control =
@@ -146,6 +159,13 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
       <span className="withsnap">
         {control}
         <SnapToggle project={project} onProjectChange={onProjectChange} />
+      </span>
+    );
+  if (f.side)
+    control = (
+      <span className="withsnap">
+        {control}
+        <SideToggle side={f.side} onSide={(right) => onVentPick({ ...pick, side: right ? 'right' : undefined })} />
       </span>
     );
   return (
@@ -186,6 +206,19 @@ function SnapToggle({ project: p, onProjectChange }: { project: Project; onProje
         onChange={(e) => onProjectChange({ ...p, vent: { ...p.vent, snapRound: e.target.checked || undefined } })}
       />
       Snap Ø
+    </label>
+  );
+}
+
+/** Next to Vent height when the vent is off the centre line and its mirror image is just as good: which side it takes. */
+function SideToggle({ side, onSide }: { side: 'left' | 'right'; onSide: (right: boolean) => void }) {
+  return (
+    <label
+      className="snap"
+      title="The vent sits off the centre line and its mirror image fits just as well: put it on the right instead of the left."
+    >
+      <input type="checkbox" checked={side === 'right'} onChange={(e) => onSide(e.target.checked)} />
+      Right
     </label>
   );
 }
@@ -243,7 +276,7 @@ function StopSlider({ stops, value, title, onChange }: { stops: number[]; value?
 function SizeSlider({ f, vent, pick, onVentPick }: { f: Freedom; vent: VentPlacement; pick?: VentPick; onVentPick: (pick: VentPick) => void }) {
   const s = f.status;
   if (s.kind !== 'free') return null;
-  const { pipeOd: _p, areaCm2: _a, ...rest } = pickOf(vent);
+  const { pipeOd: _p, areaCm2: _a, ...rest } = pickOf(vent, pick);
   return (
     <Slider
       min={s.lo}

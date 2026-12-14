@@ -2,8 +2,8 @@ import { rule } from './rules';
 import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
 import { activeConstraints, constraintLabel, spareHeight, tweeterOf, type ConstraintStep } from './constraints';
 import { baffleRequirements, withShift } from './layout';
-import { pickPartFits, type ExactResult, type FeasibleResult, type PickPart } from './solver';
-import { ASPECT_LADDER, ventArrangements } from './vent';
+import { exactSolve, pickPartFits, type ExactResult, type FeasibleResult, type PickPart } from './solver';
+import { ASPECT_LADDER, ventArrangements, ventHeight, ventHeightRange } from './vent';
 import { ventSizing } from './ventTuning';
 
 /**
@@ -38,6 +38,11 @@ export interface Freedom {
   /** The selected design's value, when it has one (dimensions mm, vent size cm²). */
   value?: number;
   status: FreedomStatus;
+  /**
+   * Vent height: the vent is off the centre line and its mirror image is just as good, so the side is free too: the
+   * side it is on.
+   */
+  side?: 'left' | 'right';
 }
 
 /** Still free: a slider, or a choice with more than one option that fits. */
@@ -47,10 +52,15 @@ export const isFree = (f: Freedom): boolean =>
 const DIMS: DimKey[] = ['w', 'h', 'd'];
 const DIM_NAME: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' };
 
-/** The pick that describes a placed vent: its size (or pipe), count, location, arrangement and aspect. */
-export function pickOf(v: VentPlacement): VentPick {
+/**
+ * The pick that describes a placed vent: its size (or pipe), count, location, arrangement and aspect; with `keep`,
+ * also that pick's Vent height and side (where the vent goes stays when another part changes).
+ */
+export function pickOf(v: VentPlacement, keep?: VentPick): VentPick {
   const count = v.centres.length as 1 | 2;
   return {
+    ...(keep?.height !== undefined ? { height: keep.height } : {}),
+    ...(keep?.side ? { side: keep.side } : {}),
     ...(v.pipe ? { pipeOd: v.pipe.od } : { areaCm2: v.areaCm2 }),
     count,
     location: v.location,
@@ -94,6 +104,8 @@ export interface FreedomInput {
   exact: ExactResult | null;
   /** The two external dimensions the selected design was solved from. */
   given: Partial<Dims>;
+  /** The vent picked for it (its Vent height and side say where the vent goes). */
+  pick?: VentPick;
 }
 
 /** Indices of the designs the constraints keep. */
@@ -255,17 +267,45 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
         : { key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'square (Max squeeze 1 : 1)' } },
     );
   }
-  out.push({
-    key: 'ventPosition',
-    name: 'Vent position',
-    status: {
-      kind: 'fixed',
-      by: v.slot
-        ? `slot: along the ${v.open[0]} panel${v.open[0] === 'top' ? ' (no room at the bottom)' : ''}`
-        : 'auto: nearest the centre that keeps Vent back (min)',
-    },
-  });
+  out.push(heightFreedom(inp, v));
   return out;
+}
+
+/**
+ * Vent height: a slider over the heights the tubes could take between the bottom and top panels (the vent goes as
+ * near as it fits). A slot runs along its panel.
+ */
+function heightFreedom(inp: FreedomInput, v: VentPlacement): Freedom {
+  const base = { key: 'ventPosition' as const, name: 'Vent height' };
+  if (v.slot) {
+    const by = `slot: along the ${v.open[0]} panel${v.open[0] === 'top' ? ' (no room at the bottom)' : ''}`;
+    return { ...base, status: { kind: 'fixed', by } };
+  }
+  const ext = inp.exact!.box.ext;
+  const value = ventHeight(v.centres, ext.h);
+  const { lo, hi } = ventHeightRange(v, ext.h, inp.project.material.panel);
+  const side = freeSide(inp, v);
+  const status: FreedomStatus = hi - lo >= 1 ? { kind: 'free', lo, hi, step: 1 } : { kind: 'fixed', by: 'no room to move' };
+  return { ...base, value, status, ...(side ? { side } : {}) };
+}
+
+/** Which side of the centre line tubes with these centres are on (undefined: centred). */
+const sideOf = (centres: { x: number }[], extW: number): 'left' | 'right' | undefined => {
+  const off = centres.reduce((a, c) => a + c.x, 0) / centres.length - extW / 2;
+  return Math.abs(off) < 1e-3 ? undefined : off < 0 ? 'left' : 'right';
+};
+
+/**
+ * The vent's side when the side is free: off the centre line, and preferring the other side puts it there (its
+ * mirror image is just as good). One more solve of the selected box.
+ */
+function freeSide(inp: FreedomInput, v: VentPlacement): 'left' | 'right' | undefined {
+  const extW = inp.exact!.box.ext.w;
+  const cur = sideOf(v.centres, extW);
+  if (!cur) return undefined;
+  const other = cur === 'left' ? 'right' : 'left';
+  const alt = exactSolve(inp.project, inp.given, { ...inp.pick, side: other }, inp.exact!.shift)?.vent;
+  return alt && sideOf(alt.centres, extW) === other ? cur : undefined;
 }
 
 /**
