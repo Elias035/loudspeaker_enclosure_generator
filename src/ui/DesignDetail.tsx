@@ -156,7 +156,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       'Length',
       added > 0.05 ? (
         <>
-          {Math.round(v.length)} mm <span className="detail">+{r1(added)} mm for flared ends</span>
+          {Math.round(v.length)} mm <span className="detail">overall, flares included ({Math.round(v.sharpLength)} mm with sharp ends)</span>
           {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
         </>
       ) : (

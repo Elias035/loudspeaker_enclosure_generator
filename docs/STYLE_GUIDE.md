@@ -354,7 +354,7 @@ right under the title): dimension table: dimension | Internal (muted) | External
 Volumes show at most 2 decimals (litres): fixed 2 in the breakdown, so the column aligns; rounded, without trailing zeros, in Saved designs.
 Its status (✓ or what doesn't fit) is at the top of the Constraints card, not repeated here; saving needs ✓. A fitting vent gets a **Vent measurements** section (`h3.section`), a table with one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
-(`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `+6.2 mm for flared ends` after it, the
+(`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `overall, flares included (145 mm with sharp ends)` after it, the
 reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `flare beyond the computed
 range: approximate`) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
 `▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)

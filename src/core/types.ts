@@ -211,6 +211,14 @@ export interface VentPick {
   aspect?: number;
   /** The part the user changed last: kept before all others. */
   lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect';
+  /**
+   * Where the vent goes (placement preferences, never part of fitting: they choose among the spots that fit).
+   * Vent height: box bottom (external) to the vent centre (a pair: the mean of its centres), mm; the vent goes as near
+   * it as it can, on the centre line first. Unset: nearest the panel centre.
+   */
+  height?: number;
+  /** Off the centre line with a mirror-image spot just as good: the side it takes (unset: left). */
+  side?: 'left' | 'right';
 }
 
 /**

@@ -229,8 +229,8 @@ nearest the panel centre wins. The Free parameters controls pick another vent.
   the fields above it.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
-- Design card, Vent table: location, section, area, length (with flared ends, the length to build and
-  `+x mm for flared ends`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
+- Design card, Vent table: location, section, area, length (with flared ends, the overall length to build, panel face to inner lip,
+  and `overall, flares included (x mm with sharp ends)`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
   picked a different size or count, under that a
   `▸ equivalents in VituixCAD (to get same Fb and air velocity)` fold: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
   (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
