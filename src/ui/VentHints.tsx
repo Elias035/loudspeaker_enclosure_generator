@@ -5,7 +5,7 @@ import { velocityState, velocityUse } from '../core/ventTuning';
 export const F1_HINT =
   "First pipe resonance: the vent passes midrange from inside the box as a peak here. Keep it well above the woofer's low-pass, by more the shallower the filter.";
 
-const GUIDE = 'Up to 20 m/s low (hi-fi), 20–30 medium (general use), 30–40 high (PA / SPL), above 40 extreme.';
+const GUIDE = 'Up to 20 m/s low (hi-fi), 20–25 medium (general use), 25–30 medium-high, 30–40 high (PA / SPL), above 40 extreme.';
 const PEAK_HINT = `Peak air velocity at max input, over all frequencies (VituixCAD's VmaxR). ${GUIDE}`;
 const IN_BAND_HINT = `Air velocity at max input, in band: velocity below f3 counts less (Rules: Vent velocity in band), so bass that is hardly played doesn't size the vent. The peak over all frequencies is under Vent → details (Enclosure card). ${GUIDE}`;
 

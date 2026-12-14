@@ -52,6 +52,7 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 | `--good` | `#3ccf55` | "✓ everything fits" |
 | `--bad` | `#ff6b5e` | Invalid input border, problems |
 | `--warn` | `#e0b341` | Soft warnings (`p.softwarn`, `⚠` prefix): a valid choice with a cost, e.g. a slow search |
+| `--caution` | `#d6d06a` | A level one step short of a warning (`.hint-caution`: vent velocity `(medium-high)`); pale yellow, less red than `--warn` |
 | `--missing` | `#b8955a` | A value that can't be shown because an input is missing (`.hint-missing`: `velocity unknown`); muted amber, quieter than `--warn` |
 | `--vent` | `#5fd0c0` | Vents in the baffle preview |
 | (dimmed) | `#6e6e6e` | Placeholders, values equal in a comparison |
@@ -337,7 +338,7 @@ a reason that wraps lines up with its own first line) (the `=`
   `f₁ 529 Hz`; the velocity says which one it is: `peak` (over all frequencies, VituixCAD's VmaxR) or
   `in band` (the vent model with Rules: Vent velocity in band). The vent's section and length are not repeated
   here: they are in the Design card. The level in brackets is green for low
-  (≤ 20 m/s), plain for medium (≤ 30), amber for high (≤ 40), red for
+  (≤ 20 m/s), plain for medium (≤ 25), pale yellow for medium-high (≤ 30, `.hint-caution`), amber for high (≤ 40), red for
   extreme above it (`velocityUse`; fixed levels, not the Rules); tooltips explain
   velocity and f₁. Auto vent settings get a segmented chooser. Vent rows appear only when a
   vent fits.

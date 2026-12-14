@@ -12,6 +12,7 @@
   --accent: #338ced;
   --bad: #ff6b5e;
   --good: #3ccf55;
+  --caution: #d6d06a;
   --warn: #e0b341;
   --missing: #b8955a;
   --vent: #5fd0c0;
@@ -84,6 +85,7 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .small { font-size: 12px; }
 .ok { color: var(--good); font-weight: 600; }
 .hint-ok { color: var(--good); }
+.hint-caution { color: var(--caution); }
 .hint-warn { color: var(--warn); }
 .hint-bad { color: var(--bad); }
 .hint-missing { color: var(--missing); }

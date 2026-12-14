@@ -19,7 +19,7 @@ The enclosure generator keeps Fb and offers every vent size on the same tuning c
 
 | # | Quantity | In the app |
 |---|---|---|
-| 1 | Air velocity | a hint next to the Vent size slider: the value and how high it is (low, medium, high, extreme) |
+| 1 | Air velocity | a hint next to the Vent size slider: the value and how high it is (low, medium, medium-high, high, extreme) |
 | 2 | Vent resonance | a hint next to the Vent size slider: f₁; keep it well above the woofer's low-pass |
 | 3 | Fit | required: the vent fits in the box with the drivers (placement, clearances, depth; see the Rules card) |
 
@@ -77,8 +77,9 @@ output is already falling and little is played. With the rule on, velocity at f 
 | Level | Air velocity | Suits |
 |---|---|---|
 | low | up to 20 m/s (≈ 6 % of c) | hi-fi, quality first |
-| medium | 20–30 m/s | general use |
-| high | 30–40 m/s (≈ 9–12 % of c) | PA / SPL first |
+| medium | 20–25 m/s | general use |
+| medium-high (pale yellow) | 25–30 m/s | general use |
+| high (amber) | 30–40 m/s (≈ 9–12 % of c) | PA / SPL first |
 | extreme (red) | above 40 m/s | nothing |
 
 **Range.** Below **Vent air velocity (ideal)** (Rules; default 17.2 m/s, VituixCAD's turbulence warning

@@ -134,7 +134,10 @@ describe('vent sizing', () => {
   });
 
   it('velocity hints: how high each velocity is', () => {
-    expect([10, 20, 25, 30, 35, 40, 45].map((v) => velocityUse(v).label)).toEqual(['low', 'low', 'medium', 'medium', 'high', 'high', 'extreme']);
+    expect([10, 20, 25, 27, 30, 35, 40, 45].map((v) => velocityUse(v).label)).toEqual(
+      ['low', 'low', 'medium', 'medium-high', 'medium-high', 'high', 'high', 'extreme'],
+    );
+    expect(velocityUse(27).tone).toBe('caution');
     expect(velocityUse(45).tone).toBe('bad');
   });
 
