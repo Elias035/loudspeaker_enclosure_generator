@@ -230,8 +230,8 @@ nearest the panel centre wins. The Free parameters controls pick another vent.
   model counts velocity below f3 less.
 - Design card, Vent table: location, section, area, length (with flared ends, the length to build and
   `+x mm for flared ends`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
-  picked a different size or count, then a
-  separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
+  picked a different size or count, under that a
+  `▸ equivalents in VituixCAD (to get same Fb and air velocity)` fold: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
   (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 

@@ -37,11 +37,11 @@ export function Row({ label, children, unit, dim, hot, inactive }: RowProps) {
 }
 
 /** A small lowercase fold at the end of a section (`▸ diagram`, `▸ details`): folded until the user opens it. */
-export function Fold({ label, children }: { label: string; children: ReactNode }) {
+export function Fold({ label, title, children }: { label: ReactNode; title?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{label}</summary>
+      <summary title={title}>{label}</summary>
       {children}
     </details>
   );

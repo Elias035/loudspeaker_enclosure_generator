@@ -357,10 +357,10 @@ reason as the row's tooltip, and beyond the computed range a `.softwarn` line un
 range: approximate`) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
 `▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)
 `at the set input` / `above 9.8 V` · Jet reaches (estimate) `back panel, above 29 V` (or `front panel`, `driver`);
-tooltips say what each is and that the jet is unverified. Then, only when auto sizing or the
-count differs from the vent as set, a table of its own with a separate group (`tr.group`: divider and a caption row) **Equivalents in
-VituixCAD (to get same Fb and air velocity)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
-control.
+tooltips say what each is and that the jet is unverified. Right under it, only when auto sizing or the count
+differs from the vent as set, a `▸ equivalents in VituixCAD` fold (dimmed `(to get same Fb and air velocity)` after
+the label, `table.spec.wide`): Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air
+velocity and f₁ are not repeated here: they are hints at the Vent size control.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A flared vent shows its opening's outer edge
 in the front view (an outline, the airway's size + 2 × the radius) and, in the side section, its airway rounded over

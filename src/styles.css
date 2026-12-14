@@ -147,8 +147,6 @@ table.spec.wide td:first-child { width: 150px; }
 table.spec col.sub { width: 72px; }
 table.spec td .detail { color: #6e6e6e; }
 details.fold table.spec { margin: 6px 0 2px; font-size: 12px; }
-/* A group of rows that belongs apart (Design card: Equivalents in VituixCAD) */
-table.spec tr.group td { padding-top: 8px; border-top: 1px solid var(--line-soft); }
 table.spec.dims th:nth-child(2), table.spec.dims th:nth-child(3) { width: 96px; }
 
 svg.baffle { display: block; margin: 4px 0; }

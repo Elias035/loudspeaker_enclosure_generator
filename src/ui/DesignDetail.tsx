@@ -170,7 +170,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
       : []),
   ];
-  // What to enter in VituixCAD for the same Fb, in its own units: a group of its own, not part of what to build.
+  // What to enter in VituixCAD for the same Fb, in its own units: a fold of its own, not part of what to build.
   const equivalents: [string, string][] = vx
     ? [
         ['Vents', String(vx.count)],
@@ -208,21 +208,16 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
         </Fold>
       )}
       {equivalents.length > 0 && (
-        <table className="spec">
-          <tbody>
-            <tr className="group" title="The vent above as VituixCAD's Enclosure tool takes it (area per vent, length in cm): enter these there to check it. Fb stays the same.">
-              <td colSpan={2} className="muted">
-                Equivalents in VituixCAD <span className="detail">(to get same Fb and air velocity)</span>
-              </td>
-            </tr>
-            {equivalents.map(([k, val]) => (
-              <tr key={`vx-${k}`}>
-                <td className="muted">{k}</td>
-                <td>{val}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Fold
+          label={
+            <>
+              equivalents in VituixCAD <span className="summary-hint">(to get same Fb and air velocity)</span>
+            </>
+          }
+          title="The vent above as VituixCAD's Enclosure tool takes it (area per vent, length in cm): enter these there to check it. Fb stays the same."
+        >
+          <SpecTable className="wide" rows={equivalents} />
+        </Fold>
       )}
     </>
   );
