@@ -229,7 +229,9 @@ fold. All values have units.
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rect. / slot; no
-  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only).
+  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only) · Outer end radius ·
+  Inner end radius (`mm`, placeholder `0` = sharp; disabled for a slot, tooltip `Not supported for slots`; drawn as a
+  roundover at the baffle face and a flare at the inner end in the Vent diagram's side section).
   A slot is one vent across the whole inside width, along the bottom panel (else the top): Number of vents
   shows 1, disabled, and Arrangement is hidden; the Vent diagram draws it under its shelf. Count, location and arrangement default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
@@ -277,7 +279,7 @@ section.
 
 **Rules** — last card of the inputs column, `details.card.cardfold`, closed by default; the
 title shows a dimmed `n changed` when any rule is set. One row per rule from `RULES`
-(Search step, Driver back (min), Vent back (min), Vent back (ideal), Vent air velocity (max), Vent air velocity (ideal), Vent velocity
+(Search step, Driver back (min), Vent back (min), Vent air velocity (max), Vent air velocity (ideal), Vent velocity
 in band, Vent velocity slope below f3): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A toggle rule (`kind: 'toggle'`) is
 a checkbox in the value column, the reason as its tooltip; set back to its default it counts as unchanged. A rule
@@ -348,7 +350,11 @@ right under the title): dimension table: dimension | Internal (muted) | External
 Volumes show at most 2 decimals (litres): fixed 2 in the breakdown, so the column aligns; rounded, without trailing zeros, in Saved designs.
 Its status (✓ or what doesn't fit) is at the top of the Constraints card, not repeated here; saving needs ✓. A fitting vent gets a **Vent measurements** section (`h3.section`), a table with one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
-(`2 × 42.9 cm²`) · Length · Against (a tube using a panel as a wall). Then, only when auto sizing or the
+(`2 × 42.9 cm²`) · Length (the length to build; with rounded ends a dimmed `+6.2 mm for rounded ends` after it, the
+reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `rounded end beyond the computed
+range: approximate`) · Against (a tube using a panel as a wall) · Jet (estimate) (`forms above 9.8 V, reaches the
+back panel above 15 V`, or `at the set input`; tooltip: what it is and that it is unverified; only when the stroke is
+known). Then, only when auto sizing or the
 count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
 VituixCAD (to get same Fb and air velocity)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
 control.

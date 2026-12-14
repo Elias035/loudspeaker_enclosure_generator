@@ -163,11 +163,31 @@ export function simulate(m: VentModel): ModelResult {
  * the velocity that matters when the band below the corner is played at a falling level. 0 dB/oct: the plain peak.
  */
 export function countedVelocity(r: ModelResult, cornerHz: number, slopeDbOct: number): { velocity: number; hz: number } {
-  const n = slopeDbOct / (20 * Math.log10(2));
+  const w = inBandWeight(cornerHz, slopeDbOct);
   let best = { velocity: 0, hz: cornerHz };
   for (const p of r.points) {
-    const v = p.velocity * (p.hz >= cornerHz ? 1 : Math.pow(p.hz / cornerHz, n));
+    const v = p.velocity * w(p.hz);
     if (v > best.velocity) best = { velocity: v, hz: p.hz };
+  }
+  return best;
+}
+
+/** Weight of a frequency below `cornerHz`, falling by `slopeDbOct` (1 at and above the corner). */
+const inBandWeight = (cornerHz: number, slopeDbOct: number) => {
+  const n = slopeDbOct / (20 * Math.log10(2));
+  return (hz: number) => (hz >= cornerHz ? 1 : Math.pow(hz / cornerHz, n));
+};
+
+/**
+ * Largest stroke of the air in the vent, weighted like `countedVelocity`: the slug pushed out per half-cycle travels
+ * L₀ = 2ξ = v / (π·f), with v the peak velocity. mm, and where it is (Hz).
+ */
+export function countedStroke(r: ModelResult, cornerHz: number, slopeDbOct: number): { stroke: number; hz: number } {
+  const w = inBandWeight(cornerHz, slopeDbOct);
+  let best = { stroke: 0, hz: cornerHz };
+  for (const p of r.points) {
+    const stroke = ((p.velocity * w(p.hz)) / (Math.PI * p.hz)) * 1000;
+    if (stroke > best.stroke) best = { stroke, hz: p.hz };
   }
   return best;
 }

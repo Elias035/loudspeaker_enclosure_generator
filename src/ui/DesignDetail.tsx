@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { DimKey, Project } from '../core/types';
 import type { ExactResult } from '../core/solver';
 import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES } from '../core/bounds';
 import { BafflePreview } from './BafflePreview';
-import { ventSize, vituixcadVent } from './ventText';
+import { jetText, ventSize, vituixcadVent } from './ventText';
 import { pipeInner, pipeLabel } from '../core/pipes';
 import type { VentPlacement } from '../core/types';
+import { jetHint } from '../core/ventJet';
+import { LabelText } from './Diagrams';
 
 interface Props {
   project: Project;
@@ -131,6 +133,10 @@ export function DesignDetail({ project, result, diagnosis, onSave, locked }: Pro
 
 const ARRANGEMENT: Record<VentPlacement['arrangement'], string> = { single: '', side: 'side by side', stacked: 'stacked', apart: 'apart' };
 
+/** Tooltip of the jet hint. */
+const JET_HINT =
+  'Air leaving the vent’s inner end into the box forms a jet above this input, and reaches the surface in front of it above the second. Estimate from synthetic-jet research, not verified on loudspeaker vents. The jet’s energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.';
+
 /**
  * The chosen vent, one property per row: what to build, and what to enter in VituixCAD when it differs from the vent
  * as set. Air velocity and f₁ are hints at the Vent size control (Free parameters), not repeated here.
@@ -139,15 +145,31 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
   const n = v.centres.length;
   const against = [...new Set(v.open.filter(Boolean))];
   const vx = vituixcadVent(v, project.vent);
-  const rows: [string, string][] = [
+  const added = v.length - v.sharpLength;
+  const jet = jetHint(project, v);
+  const rows: [string, ReactNode, string?][] = [
     ['Location', v.location === 'front' ? 'Front' : 'Rear'],
     ...(n > 1 ? ([['Vents', `2, ${ARRANGEMENT[v.arrangement]}`]] as [string, string][]) : []),
     ['Section', v.pipe ? `${pipeLabel(v.pipe)}, inner Ø ${r1(pipeInner(v.pipe))} mm` : `${v.slot ? 'slot, ' : ''}${ventSize(v)} mm`],
     ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
-    ['Length', `${Math.round(v.length)} mm`],
+    [
+      'Length',
+      added > 0.05 ? (
+        <>
+          {Math.round(v.length)} mm <span className="detail">+{r1(added)} mm for rounded ends</span>
+          {v.endsApprox && <div className="softwarn">rounded end beyond the computed range: approximate</div>}
+        </>
+      ) : (
+        `${Math.round(v.length)} mm`
+      ),
+      added > 0.05
+        ? `Built from the panel face to the inner lip. Rounded ends count for less effective length, so the vent is ${r1(added)} mm longer than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`
+        : undefined,
+    ],
     ...(against.length
       ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
       : []),
+    ...(jet ? ([['Jet (estimate)', jetText(jet), JET_HINT]] as [string, string, string][]) : []),
   ];
   // What to enter in VituixCAD for the same Fb, in its own units: a group of its own, not part of what to build.
   const equivalents: [string, string][] = vx
@@ -162,9 +184,11 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       <h3 className="section">Vent measurements</h3>
       <table className="spec">
         <tbody>
-          {rows.map(([k, val]) => (
-            <tr key={k}>
-              <td className="muted">{k}</td>
+          {rows.map(([k, val, title]) => (
+            <tr key={k} title={title}>
+              <td className="muted">
+                <LabelText label={k} />
+              </td>
               <td>{val}</td>
             </tr>
           ))}

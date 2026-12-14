@@ -337,11 +337,43 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 />
               </Row>
             )}
+            <Row label="Outer end radius" unit="mm" dim="vent.endRadiusOuter" hot={hot}>
+              <NumField
+                optional
+                min={0}
+                step={0.1}
+                value={V.endRadiusOuter}
+                placeholder="0"
+                disabled={slot}
+                title={
+                  slot
+                    ? 'Not supported for slots'
+                    : "A quarter-round on the edge of the vent opening at the face of the panel it is mounted in (a router roundover, or a flared port flange). Empty or 0: sharp. The vent is built longer by as much as the rounded end takes off its effective length, so Fb stays as in VituixCAD; the opening on the panel grows by the radius on each side. A rectangular tube uses a panel as one of its walls only when the radius fits in that panel's thickness."
+                }
+                onChange={(v) => setVent({ endRadiusOuter: v })}
+              />
+            </Row>
+            <Row label="Inner end radius" unit="mm" dim="vent.endRadiusInner" hot={hot}>
+              <NumField
+                optional
+                min={0}
+                step={0.1}
+                value={V.endRadiusInner}
+                placeholder="0"
+                disabled={slot}
+                title={
+                  slot
+                    ? 'Not supported for slots'
+                    : "A quarter-round flare at the tube's inner end, turning outward (a flared port end, or a rounded tube end). Empty or 0: sharp. The vent is built longer by as much as the rounded end takes off its effective length, so Fb stays as in VituixCAD; the lip keeps the clearances at the inner end, and Vent back (min) is measured from it."
+                }
+                onChange={(v) => setVent({ endRadiusInner: v })}
+              />
+            </Row>
           </div>
           <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel}>
             <Diagram>
               <VentFront vent={V} {...hot} />
-              <VentSide {...hot} />
+              <VentSide rounded={!slot} {...hot} />
             </Diagram>
           </VentRequirements>
         </details>

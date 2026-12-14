@@ -205,7 +205,7 @@ table.saved td.unit, table.compare td.unit { color: var(--ink-2); font-size: 13p
 table.compare tr.same td { color: #6e6e6e; }
 
 /* Vents in the baffle preview */
-svg.baffle .vent rect, svg.baffle .vent circle, svg.baffle rect.vent {
+svg.baffle .vent rect, svg.baffle .vent circle, svg.baffle .vent path, svg.baffle rect.vent {
   fill: var(--vent); fill-opacity: 0.18; stroke: var(--vent); stroke-width: 1; vector-effect: non-scaling-stroke;
 }
 svg.baffle .vent .bore { fill: var(--page); fill-opacity: 0.7; }

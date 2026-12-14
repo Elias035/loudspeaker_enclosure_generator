@@ -137,7 +137,13 @@ export function BafflePreview({ project: p, box, vent }: Props) {
             title={`Driver back: ${deepest.driver.name} to the back panel`}
           />
         )}
-        {ventGap && <Gap {...ventGap} fontSize={fontSize} title="Vent back: free space at the tube's inner end" />}
+        {ventGap && vent && (
+          <Gap
+            {...ventGap}
+            fontSize={fontSize}
+            title={`Vent back: free space at the tube's inner end, to the ${vent.endFaces === 'driver' ? 'driver' : front ? 'back panel' : 'baffle'}`}
+          />
+        )}
         <text x={ext.d / 2} y={-px(8)} textAnchor="middle" className="dim">
           D {r1(ext.d)}
         </text>

@@ -262,7 +262,7 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
       kind: 'fixed',
       by: v.slot
         ? `slot: along the ${v.open[0]} panel${v.open[0] === 'top' ? ' (no room at the bottom)' : ''}`
-        : 'auto: most free space at the tube end, then nearest the centre',
+        : 'auto: nearest the centre that keeps Vent back (min)',
     },
   });
   return out;

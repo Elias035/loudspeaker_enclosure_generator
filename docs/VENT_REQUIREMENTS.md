@@ -69,8 +69,8 @@ output is already falling and little is played. With the rule on, velocity at f 
   "chuffs". This is audible on music with bass at Fb.
 - *Compression:* flow losses rise with velocity squared, so at high levels the vent delivers less than the linear
   model predicts and the response near Fb sags. It also detunes slightly.
-- Flared or radiused ends tolerate a higher velocity than sharp ends. The app's vents are plain tubes, so it treats
-  them the same.
+- Flared or rounded ends tolerate a higher velocity than sharp ends, but how much depends on the use and the data for
+  vent-sized pipes is thin, so the limits don't credit them. Rounded ends only change the length to build (section 6).
 
 **Hint.** Under the Vent size control (Free parameters) the velocity shows with how high it is, after this guide:
 
@@ -165,7 +165,8 @@ Fit then decides within that range.
 ## 5. What the app does
 
 **Inputs** (Enclosure card, bass reflex, section *Vent*): Driver data (VituixCAD) when linked, VmaxR (VituixCAD; computed when the vent model applies) and Vent size; the two
-velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it).
+velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it) and the
+Outer and Inner end radius (section 6).
 
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
 ones entered by hand. With Number of vents `auto`, hand-entered area and length are for one vent. It fixes the tuning
@@ -205,9 +206,21 @@ pipe that fits) and a ⚠ line
 says so. The 5 sizes above are only what the search tries in each box.
 
 **Fit is the only hard limit.** Free space behind the vent and the drivers is a hard minimum only (Rules); the
-Design card's side view shows what a design gets. Each box keeps the largest, fewest, roundest vent that fits; among
-its positions, the most free space at its end, counted up to Vent back (ideal) (Rules, 3 × D_h), then the one
-nearest the panel centre. The Free parameters controls pick another vent.
+Design card's side view shows what a design gets. **Vent back (min)**, 1 × D_eq (the Ø of a round vent with the same
+area), is the least free space in front of a tube's inner end, to a panel or a driver, measured from the lip of a
+rounded inner end. Measured steady-flow data show no added inlet loss from a plate 1 Ø or more away (Idelchik,
+Diagram 3-8), and the tuning shift there is under 1.5 %; closer, losses rise quickly:
+
+| Gap ÷ D | Added inlet loss σ₁ (steady flow, gap ÷ D_h) | Fb shift, round tube facing a large panel (computed) |
+|---|---|---|
+| 0.2 | 1.60 | −2 to −8 % |
+| 0.5 | 0.25 | −0.8 to −3.4 % (long to stubby vent) |
+| 1.0 | 0 | −0.4 to −1.5 % |
+
+Steady flow is the worst case for a vent, so the loss column is conservative; D_eq ≥ D_h gives flat vents a margin; a
+driver is a smaller obstacle than a panel, so treating it as one is conservative too. Each box keeps the largest,
+fewest, roundest vent that fits; among its positions, every one that keeps Vent back (min) is as good, and the one
+nearest the panel centre wins. The Free parameters controls pick another vent.
 
 **Outputs.**
 - Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the auto range (area,
@@ -215,9 +228,10 @@ nearest the panel centre. The Free parameters controls pick another vent.
   the fields above it.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
-- Design card, Vent table: location, section, area, length; when auto picked a different size or count, also a
-  separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`. Enter those in
-  VituixCAD to confirm the response and VmaxR.
+- Design card, Vent table: location, section, area, length (with rounded ends, the length to build and
+  `+x mm for rounded ends`), the jet hint (section 7); when auto picked a different size or count, also a
+  separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
+  (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
 
 **Worked example** (the built-in example: VituixCAD's default vent and VmaxR 25.1 m/s at 100 W, the default
@@ -234,7 +248,63 @@ With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), �
 **Checked against VituixCAD** (2026-12-11): RS225-8, 50 L bass reflex. Several suggested vents entered in VituixCAD
 gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
 
-## 6. Assumptions and limits of this draft
+## 6. Rounded and flared ends
+
+The app builds what VituixCAD's .vxe describes. VituixCAD models a straight tube with sharp ends; a rounded end
+counts for less effective length, so the app builds the vent longer, keeping the .vxe's L_eff = L + k·D₁. Fb and f₁
+then stay as VituixCAD predicts, and *Equivalents in VituixCAD* keeps showing the straight-tube length. Effects below
+about 3 % in Fb are not modelled: net volume ±5 % (±2.5 % in Fb), room temperature ±10 °C (±1.7 %) and the cut
+(±0.5 %) are larger. Rule of thumb for any length change: ΔFb/Fb ≈ −ΔL / (2·L_eff).
+
+**Inputs** (Enclosure card, *Vent*; mm, empty or 0 = sharp; not for slots):
+- *Outer end radius*: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in
+  (a router roundover or a flared port flange). The panel acts as a flange.
+- *Inner end radius*: a quarter-round flare at the tube's inner end, turning outward.
+
+**Compensation.** For each rounded end, against a sharp end at the same overall length (to the panel face, or to
+the inner lip): **ΔL = f · a · T(r / a)** (negative), with a = D/2 (round) or D_h/2 (rectangular), f = 1 (round) or
+1 + 0.75 · (1 − short/long) (rectangular, 1 for a square to 1.75 for a flat vent), and T from potential-flow tables
+(src/core/ventEnds.ts): *flanged* for the outer end, *free* (a thin-walled flare) for the inner end, interpolated
+linearly. Beyond the tables (r/a > 2 outside, > 4 inside) the last segment is extended and the Design card says
+`rounded end beyond the computed range: approximate`. The length to build is **L_build = L_curve − ΔL_outer −
+ΔL_inner**; the inside length, the displacement and the fit use it. Velocities and their limits are unchanged (same
+throat area). Example: 12.7 mm on both ends of the example's 80 × 80 vent adds 6.2 mm; left out, Fb would rise 1.7 %.
+
+**Fit.** The opening at the panel face grows to Ø D + 2r (rectangular: each side by r); it keeps the vent gap to the
+driver flanges and to the other tube, and stays on the panel. The inner lip is D + 2r + 2·wall (rectangular: grown
+by r + wall); it keeps the vent side clearance from the panels and clears the drivers, and Vent back (min) is measured
+from it. On a panel a rectangular tube uses as its wall, neither grows (a flare can't turn into the panel), and the
+tube may use a panel only when the outer radius fits in its thickness. The flare's material and the wood a roundover
+removes are ignored (well under 0.1 L).
+
+**Accuracy.** Round vents: potential flow (low-frequency, linear), about ±0.005a; a free bellmouth of r = 4a gives
+2.33a against 2.32a measured (Selamet et al.). A thick-walled tube with a rounded inner edge lies between the free and
+the flanged table: the free one is within about 1–2 mm for r = 12.7 mm on Ø90. Rectangular vents interpolate between
+the round case and a computed 2D slot; not verified for finite rectangles.
+
+## 7. Jet at the inner end (hint)
+
+Information only: it never rejects a vent or changes the solver's choice, and it is an unverified estimate. The air in
+the vent oscillates with an amplitude ξ = v / (2πf); the slug pushed out of the inner end per half-cycle travels the
+stroke **L₀ = 2ξ = v / (π·f)**.
+- With the vent model: the largest v(f)·w(f) / (π·f), w the same in-band weighting as the counted velocity (1 with
+  *Vent velocity in band* off), at the set input.
+- With a typed VmaxR: L₀ ≈ VmaxR / (π·Fb), with Fb from the linked file; not linked, no hint.
+- Other sizes on the tuning curve: L₀ scales like the velocity, L₀_ref · S_ref / S.
+
+From the jet formation criterion of Holman et al. (AIAA J. 43(10), 2005), L₀ / (π·d) > K:
+- a jet forms when L₀ > 0.50 · d for round vents (d = Ø) and rectangular vents with aspect < 3 (d = D_h), K = 0.16;
+  and when L₀ > π · w for flatter vents (aspect ≥ 3) and slots, w the short side, K = 1 (the onset; an earlier paper
+  by the same group gives K ≈ 2);
+- it reaches the surface in front of the inner end (back panel, front panel or driver) when L₀ > the free space
+  there.
+
+The model is linear, so each threshold is an input level, V = Eg × threshold / L₀. The Design card's Vent table shows
+`forms above 9.8 V, reaches the back panel above 15 V`, or `at the set input` for a level already passed. Example: a
+Ø90 vent at 17 m/s and 30 Hz has L₀ = 180 mm: a jet forms (L₀ > 45 mm) and reaches a panel 1.5 D (135 mm) away. The
+jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.
+
+## 8. Assumptions and limits of this draft
 
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
@@ -248,7 +318,11 @@ gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
   shelf, × inside length) with it. A front slot takes a band of the baffle (its opening and the panel edge beyond
   it): Driver position centre centres the drivers on the rest. Tweeter height / Tweeter to top = with centre and a
   front slot is refused (the band depends on the width); Driver position auto handles them.
-- A tube's end near a panel lowers Fb a little. Vent back (min) in Rules limits this, but the effect isn't modelled.
+- A tube's end 1 Ø (equal-area) or more from a panel or driver shifts Fb by under 1.5 % and adds no measurable loss;
+  Vent back (min) enforces it. Also below the 3 % threshold and not modelled: a side panel beside a round tube
+  (≤ 1.3 %), a slim box around the inner end (+1 to +3 %), exact end corrections per end type (< 1 %, and they would
+  break the match with VituixCAD's k), and a rectangular opening's shape (≈ 0.7 %). Slot vents keep their own caveat
+  above.
 - Higher pipe resonances (2 f₁, …) and box modes are not checked.
 - c is fixed at 343 m/s (20 °C).
 - A size range that is very narrow is tried as one size. The 5 sizes are a search resolution, not a rule.

@@ -7,7 +7,6 @@ import type { Project } from './types';
 export type RuleId =
   | 'driverBackMin'
   | 'ventBackMin'
-  | 'ventBackIdeal'
   | 'ventVelocityMax'
   | 'ventVelocityIdeal'
   | 'ventVelocityInBand'
@@ -48,18 +47,9 @@ export const RULES: Record<RuleId, RuleDef> = {
   },
   ventBackMin: {
     label: 'Vent back (min)',
-    unit: '× D_h',
-    default: 1.5,
-    why: "The usual rule of thumb is at least one vent Ø free behind the tube's inner end; 1.5 keeps a margin over it. At D_h/4 the end opening (perimeter × gap) only equals the tube's area; at D_h it is four times the area, so the end neither throttles the flow nor shifts Fb much. D_h = 4 · area / perimeter (round: Ø).",
-    min: 0,
-    max: 10,
-    step: 0.05,
-  },
-  ventBackIdeal: {
-    label: 'Vent back (ideal)',
-    unit: '× D_h',
-    default: 3,
-    why: "Where a driver sits behind the vent, its position is chosen for free space at the tube's inner end up to this much, then for being nearest the panel centre: more space than this gains nothing worth moving the vent off-centre. At 3 D_h the end opening is 12 times the tube's area and a panel's pull on Fb has long faded (it fades within about one Ø). Set it to the max to always prefer the most space; at or below the min, the most central position that fits wins.",
+    unit: '× D_eq',
+    default: 1,
+    why: "Hard minimum free space in front of a tube's inner end, to a panel or a driver, in vent Ø (a rectangular vent: the Ø of a round vent with the same area). Measured steady-flow data show no added inlet loss from a plate 1 Ø or more away (Idelchik), and the tuning shift there is under 1.5 %. Closer, losses rise quickly: +0.25 × the dynamic pressure at ½ Ø.",
     min: 0,
     max: 10,
     step: 0.05,

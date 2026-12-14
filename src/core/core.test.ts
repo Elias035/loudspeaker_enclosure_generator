@@ -32,6 +32,8 @@ import {
 } from './vent';
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
 import { pickOf } from './freedoms';
+import { roundedEndsLength } from './ventEnds';
+import { vituixcadVent } from '../ui/ventText';
 import type { Constraint, DimKey, Driver, Project, VentPlacement, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
@@ -305,18 +307,19 @@ describe('vent', () => {
     expect(groups[groups.length - 1][0].aspect).toBe(3);
   });
 
-  it('free space at the tube end: rule ventBackMin (1.5) × hydraulic Ø', () => {
+  it('free space at the tube end: rule ventBackMin (1) × equal-area Ø', () => {
     const none = { rules: {} };
-    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(75, 9);
-    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(72, 9);
-    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(90, 9);
+    expect(ventEndGap({ kind: 'round', dia: 50 }, none)).toBeCloseTo(50, 9);
+    // 3600 mm² either way: the same Ø 67.7 for a flat and a square vent
+    expect(ventEndGap({ kind: 'rect', w: 120, h: 30 }, none)).toBeCloseTo(Math.sqrt((4 * 3600) / Math.PI), 9);
+    expect(ventEndGap({ kind: 'rect', w: 60, h: 60 }, none)).toBeCloseTo(Math.sqrt((4 * 3600) / Math.PI), 9);
     expect(ventEndGap({ kind: 'round', dia: 50 }, { rules: { ventBackMin: 2 } })).toBeCloseTo(100, 9);
   });
 
   it('depth minimum comes from the vent length + the end gap', () => {
     const r = computeRanges(bassReflex({ length: 300 }));
-    // inside length 300 − 18 (front and rear alike) + 1.5 × Ø 50
-    expect(r.d.min.value).toBeCloseTo(282 + 75, 9);
+    // inside length 300 − 18 (front and rear alike) + 1 × Ø 50
+    expect(r.d.min.value).toBeCloseTo(282 + 50, 9);
     const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
     expect(r2.d.min.value).toBeCloseTo(282 + 100, 9);
     expect(r.d.min.label).toBe('vent length');
@@ -356,19 +359,14 @@ describe('vent', () => {
     expect(fit.placement!.centres[0].y - 28).toBeGreaterThanOrEqual(227 + 77.5 - 1e-9);
   });
 
-  it('rear vent: free space at the tube end counts up to Vent back (ideal), then the more central position wins', () => {
-    const at = (ideal: number) => {
-      const vp = bassReflex({}, { rules: { ventBackMin: 1, ventBackIdeal: ideal } });
-      const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
-      return placeVent(vp, { w: 184, h: 564, d: 300 }, cfg).placement!;
-    };
-    // Ø 50 tube: centred (y 300) it ends 158 mm short of the woofer behind it, below the woofer 218 mm.
-    const centred = at(3); // ideal 150 mm: 158 is enough
-    expect(centred.centres[0].y).toBeCloseTo(300, 0);
-    expect(centred.endClearance).toBeCloseTo(158, 6);
-    const most = at(10); // ideal 500 mm: always the most space
-    expect(most.endClearance).toBeCloseTo(218, 6);
-    expect(most.centres[0].y).toBeGreaterThan(300);
+  it('rear vent: any position that keeps Vent back (min) will do, the most central wins', () => {
+    const vp = bassReflex({}, { rules: { ventBackMin: 1 } });
+    const cfg = ventConfigs(vp).find((c) => c.location === 'rear')!;
+    // Ø 50 tube: centred (y 300) it ends 158 mm short of the woofer in front of it; below the woofer it would get 218 mm.
+    const pl = placeVent(vp, { w: 184, h: 564, d: 300 }, cfg).placement!;
+    expect(pl.centres[0].y).toBeCloseTo(300, 0);
+    expect(pl.endClearance).toBeCloseTo(158, 6);
+    expect(pl.endFaces).toBe('driver');
   });
 
   it('the search shortcut (onlyFit) places every vent exactly as the full check does', () => {
@@ -440,9 +438,65 @@ describe('vent', () => {
   });
 
   it('rect vent stays square when it can', () => {
-    // deep enough for the square's end gap (82 + 1 × 80)
-    const r = exactSolve(bassReflex({ shape: 'rect', areaCm2: 64 }, { rules: { ventBackMin: 1 } }), { w: 220, h: 470 })!;
+    // deep enough for the square's end gap (82 + 0.9 × Ø 90.3)
+    const r = exactSolve(bassReflex({ shape: 'rect', areaCm2: 64 }, { rules: { ventBackMin: 0.9 } }), { w: 220, h: 470 })!;
     expect(r.vent?.aspect).toBe(1);
+  });
+
+  it('rounded ends: built longer by the compensation, VituixCAD keeps the straight tube', () => {
+    const sharp = ventConfigs(bassReflex({ location: 'rear' }))[0];
+    const vp = bassReflex({ location: 'rear', endRadiusOuter: 10, endRadiusInner: 5 });
+    const cfg = ventConfigs(vp)[0];
+    const added = roundedEndsLength({ kind: 'round', dia: 50 }, 10, 5).added;
+    expect(added).toBeGreaterThan(0);
+    expect(cfg.size.length).toBeCloseTo(sharp.length, 9);
+    expect(cfg.length).toBeCloseTo(sharp.length + added, 9);
+    expect(cfg.insideLength).toBeCloseTo(cfg.length - 18, 9);
+    expect(cfg.displacementL).toBeGreaterThan(sharp.displacementL);
+    // the opening reaches 10 − 3 beyond the tube wall, the lip 5
+    expect(cfg.faceGrow).toBeCloseTo(7, 9);
+    expect(cfg.lipGrow).toBe(5);
+    const pl = placeVent(vp, { w: 184, h: 564, d: 400 }, cfg).placement!;
+    expect(pl.length).toBeCloseTo(cfg.length, 9);
+    expect(pl.sharpLength).toBeCloseTo(100, 9);
+    expect(vituixcadVent(pl, vp.vent)).toBeNull();
+    // slots don't take rounded ends
+    const slot = ventConfigs(bassReflex({ shape: 'slot', endRadiusOuter: 10, endRadiusInner: 5 }))[0];
+    expect(slot.length).toBe(100);
+    expect(slot.faceGrow + slot.lipGrow).toBe(0);
+  });
+
+  it('rounded inner end: its lip keeps the vent side clearance', () => {
+    const fits = (w: number, endRadiusInner?: number) => {
+      const vp = bassReflex({ location: 'rear', endRadiusInner }, { clearances: { basket: 5, ventSide: 10 } });
+      const cfg = ventConfigs(vp)[0];
+      return !!placeVent(vp, { w, h: 564, d: 400 }, cfg).placement;
+    };
+    // Ø 50 tube, 56 outside: 10 to each side panel, from the lip 12 wider on each side
+    expect(fits(76)).toBe(true);
+    expect(fits(76, 12)).toBe(false);
+    expect(fits(99.9, 12)).toBe(false);
+    expect(fits(100, 12)).toBe(true);
+  });
+
+  it('rounded outer end: the opening on the baffle keeps the gap to the flanges', () => {
+    const vp = bassReflex({ location: 'front', endRadiusOuter: 20 }, { symmetric: true });
+    const r = exactSolve(vp, { w: 220, h: 450 })!;
+    const v = r.vent!;
+    expect(r.ventIssues).toEqual([]);
+    const c = v.centres[0];
+    const grow = 20 - 3;
+    const face = { x0: c.x - v.outerW / 2 - grow, x1: c.x + v.outerW / 2 + grow, y0: c.y - v.outerH / 2 - grow, y1: c.y + v.outerH / 2 + grow };
+    for (const d of driverPositions(vp.drivers, vp.layout, vp.material, vp.clearances, 220, 450)) {
+      const dist = Math.hypot(Math.max(face.x0 - d.x, 0, d.x - face.x1), Math.max(face.y0 - d.y, 0, d.y - face.y1));
+      expect(dist).toBeGreaterThanOrEqual(d.driver.flangeDia! / 2 + vp.vent.flangeGap - 1e-6);
+    }
+  });
+
+  it('a rectangular tube uses a panel as its wall only when the outer radius fits in the panel', () => {
+    const against = (r: number) => ventConfigs(bassReflex({ shape: 'rect', areaCm2: 64, endRadiusOuter: r })).some((c) => c.against);
+    expect(against(18)).toBe(true);
+    expect(against(19)).toBe(false);
   });
 
   it('rect vent squeezes when the square does not fit, never beyond max aspect', () => {

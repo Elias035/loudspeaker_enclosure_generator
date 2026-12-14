@@ -12,6 +12,7 @@ interface Props {
   placeholder?: string;
   /** Unit shown after the field, e.g. 'mm'. */
   unit?: string;
+  disabled?: boolean;
 }
 
 const show = (v: number | undefined) => (v === undefined ? '' : String(v));
@@ -21,7 +22,7 @@ const show = (v: number | undefined) => (v === undefined ? '' : String(v));
  * on blur or Enter. Escape, or invalid text, goes back to the last committed value.
  * Nothing upstream recalculates while the user types.
  */
-export function NumField({ value, onChange, optional, step, min, width = 72, title, placeholder, unit }: Props) {
+export function NumField({ value, onChange, optional, step, min, width = 72, title, placeholder, unit, disabled }: Props) {
   const [text, setText] = useState(show(value));
 
   // A new value from outside (load, reset, another control) replaces the text.
@@ -59,6 +60,7 @@ export function NumField({ value, onChange, optional, step, min, width = 72, tit
       min={min}
       title={title}
       placeholder={placeholder}
+      disabled={disabled}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={onKeyDown}

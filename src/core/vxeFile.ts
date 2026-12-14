@@ -214,7 +214,7 @@ export function vxeIssue(v: VxeEnclosure): string | null {
 
 /**
  * Merges a VituixCAD enclosure into the project: type, net volume and, for bass reflex, the vent's total area,
- * length and count (as the vent as set), end correction, input voltage and acoustic signature (for the air velocity). Everything else (drivers, panels, vent shape and placement) is kept.
+ * length and count (as the vent as set), end correction, Fb, input voltage and acoustic signature (for the air velocity). Everything else (drivers, panels, vent shape and placement) is kept.
  * `firstImport`: the file was just chosen; the number of vents to build follows the file's.
  * Throws VxeFileError when the file has more vents than the app supports.
  */
@@ -234,6 +234,7 @@ export function applyVxe(p: Project, v: VxeEnclosure, firstImport = false): Proj
       ...(firstImport ? { count: n } : {}),
       endCorrection: v.vent.endCorrection,
       fileSig: v.signature,
+      fb: v.fb,
       ...(v.eg !== undefined ? { inputV: v.eg } : {}),
     };
   }

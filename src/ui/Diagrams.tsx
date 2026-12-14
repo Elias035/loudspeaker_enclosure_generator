@@ -384,8 +384,24 @@ function SlotFront(h: HotProps) {
   );
 }
 
-/** Side section: the tube through the baffle, running back towards the rear panel. */
-export function VentSide(h: HotProps) {
+/**
+ * Side section: the tube through the baffle, running back towards the rear panel. `rounded`: with its rounded ends,
+ * a roundover at the baffle face and a flare at the inner end (not for slots).
+ */
+export function VentSide({ rounded, ...h }: HotProps & { rounded?: boolean }) {
+  const [x0, x1] = [100, 250]; // baffle face, inner end
+  const [yo, yb, yb2, yo2] = [33, 37, 59, 63]; // tube outside and bore, top and bottom
+  const w = yb - yo; // tube wall
+  const ro = rounded ? 10 : 0; // outer end radius
+  const ri = rounded ? 14 : 0; // inner end radius
+  // Outside of the tube: straight, then (rounded) turning outward with the bore at the inner end.
+  const tube = rounded
+    ? `M ${x0} ${yo} H ${x1 - ri} A ${ri - w} ${ri - w} 0 0 0 ${x1 - w} ${yb - ri} H ${x1} V ${yb2 + ri} H ${x1 - w} A ${ri - w} ${ri - w} 0 0 0 ${x1 - ri} ${yo2} H ${x0} Z`
+    : `M ${x0} ${yo} H ${x1} V ${yo2} H ${x0} Z`;
+  // The airway: rounded over at the face, flared at the inner end.
+  const bore = rounded
+    ? `M ${x0} ${yb - ro} A ${ro} ${ro} 0 0 0 ${x0 + ro} ${yb} H ${x1 - ri} A ${ri} ${ri} 0 0 0 ${x1} ${yb - ri} V ${yb2 + ri} A ${ri} ${ri} 0 0 0 ${x1 - ri} ${yb2} H ${x0 + ro} A ${ro} ${ro} 0 0 0 ${x0} ${yb2 + ro} Z`
+    : `M ${x0} ${yb} H ${x1} V ${yb2} H ${x0} Z`;
   return (
     <Svg vb="70 0 420 96" label="Vent, side section of the bottom of the box">
       <rect className="panel" x={100} y={-2} width={12} height={94} />
@@ -393,10 +409,44 @@ export function VentSide(h: HotProps) {
       <rect className="panel" x={308} y={-2} width={12} height={94} />
       <rect className="inner" x={112} y={-2} width={196} height={86} />
       <g className="vent">
-        <rect x={100} y={33} width={150} height={30} />
-        <rect className="bore" x={100} y={37} width={150} height={22} />
+        <path d={tube} />
+        <path className="bore" d={bore} />
       </g>
-      <Dim {...h} id="vent.length" label="Length" x1={100} y1={24} x2={250} y2={24} lx={330} ly={22} ext={[[250, 33, 250, 20]]} />
+      <Dim {...h} id="vent.length" label="Length" x1={x0} y1={18} x2={x1} y2={18} lx={330} ly={16} ext={[[x1, yb - ri, x1, 14]]} />
+      {rounded && (
+        <>
+          <Dim
+            {...h}
+            id="vent.endRadiusInner"
+            label="Inner end radius"
+            x1={x1 - ri}
+            y1={79}
+            x2={x1}
+            y2={79}
+            lx={330}
+            ly={44}
+            ext={[
+              [x1 - ri, yo2, x1 - ri, 82],
+              [x1, yb2 + ri, x1, 82],
+            ]}
+          />
+          <Dim
+            {...h}
+            id="vent.endRadiusOuter"
+            label="Outer end radius"
+            x1={92}
+            y1={yb2}
+            x2={92}
+            y2={yb2 + ro}
+            lx={330}
+            ly={72}
+            ext={[
+              [x0 + ro, yb2, 88, yb2],
+              [x0, yb2 + ro, 88, yb2 + ro],
+            ]}
+          />
+        </>
+      )}
     </Svg>
   );
 }

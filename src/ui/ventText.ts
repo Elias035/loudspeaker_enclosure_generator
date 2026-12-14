@@ -1,6 +1,7 @@
 import type { VentPlacement, VentSpec } from '../core/types';
 import { refCount } from '../core/ventTuning';
 import { pipeInner, pipeLabel } from '../core/pipes';
+import type { JetHint } from '../core/ventJet';
 
 const r0 = (v: number) => Math.round(v).toString();
 
@@ -43,11 +44,20 @@ export const ventPerformance = (pl: VentPlacement): string =>
     .join(', ');
 
 /**
- * The placed vent as VituixCAD takes it (number of vents, area per vent, length in cm), when it differs from the vent
- * as set (auto size, or another count), else null.
+ * The placed vent as VituixCAD takes it (number of vents, area per vent, length in cm: the straight, sharp-ended tube
+ * with the same effective length), when it differs from the vent as set (auto size, or another count), else null.
  */
 export function vituixcadVent(pl: VentPlacement, spec: VentSpec): { count: number; areaCm2: number; lengthCm: number } | null {
   const count = pl.centres.length;
-  if (Math.abs(pl.areaCm2 - spec.areaCm2) < 0.05 && Math.abs(pl.length - spec.length) < 0.5 && count === refCount(spec)) return null;
-  return { count, areaCm2: pl.areaCm2 / count, lengthCm: pl.length / 10 };
+  if (Math.abs(pl.areaCm2 - spec.areaCm2) < 0.05 && Math.abs(pl.sharpLength - spec.length) < 0.5 && count === refCount(spec)) return null;
+  return { count, areaCm2: pl.areaCm2 / count, lengthCm: pl.sharpLength / 10 };
+}
+
+/** A voltage, two figures: `9.8 V`, `15 V`. */
+const volts = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} V`;
+
+/** `forms above 9.8 V, reaches the back panel above 15 V` (or `at the set input` for a threshold already passed). */
+export function jetText(j: JetHint): string {
+  const at = (v: number) => (v <= j.inputV * (1 + 1e-9) ? 'at the set input' : `above ${volts(v)}`);
+  return `forms ${at(j.formsV)}, reaches the ${j.surface} ${at(j.reachesV)}`;
 }

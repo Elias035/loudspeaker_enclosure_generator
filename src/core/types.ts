@@ -178,6 +178,16 @@ export interface VentSpec {
   model?: VentModel;
   /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
   snapRound?: boolean;
+  /**
+   * Rounded outer end, mm: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in
+   * (a router roundover or a flared port flange). Empty or 0: sharp. Not for slots. The app makes the vent longer so
+   * that Fb stays as VituixCAD predicts (see ventEnds.ts).
+   */
+  endRadiusOuter?: number;
+  /** Rounded inner end, mm: a quarter-round flare at the tube's inner end, turning outward. Empty or 0: sharp. Not for slots. */
+  endRadiusInner?: number;
+  /** Fb from the linked file, Hz. Used only while linked (the jet hint with a typed VmaxR). */
+  fb?: number;
 }
 
 /** A standard pipe: outer Ø and wall as sold, mm. */
@@ -330,12 +340,21 @@ export interface VentPlacement {
   centres: { x: number; y: number }[];
   /** Per tube: the panel that forms one wall of its airway (no tube wall there), or null. */
   open: (PanelSide | null)[];
-  /** Physical tube length (incl. panel). */
+  /** Physical tube length to build (incl. panel), from the panel face to the inner lip. */
   length: number;
+  /**
+   * Length of the straight, sharp-ended tube with the same effective length: the length on the tuning curve, what
+   * VituixCAD takes. Equal to `length` unless an end is rounded.
+   */
+  sharpLength: number;
+  /** A rounded end is beyond the computed range: the length added for it is approximate. */
+  endsApprox?: true;
   /** Tube length inside the box. */
   insideLength: number;
-  /** Free space at the inner end (to the opposite panel or a driver behind/in front of it). */
+  /** Free space at the inner end, from the lip (to the opposite panel or a driver behind/in front of it). */
   endClearance: number;
+  /** What the inner end faces at `endClearance`: the opposite panel, or a driver. */
+  endFaces: 'panel' | 'driver';
   /** Volume the tubes take inside the box, litres (all vents). */
   displacementL: number;
   /** Total inner area of the vent(s), cm². */

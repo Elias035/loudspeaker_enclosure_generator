@@ -1,6 +1,6 @@
 # Plan: vent back rule, jet hint and rounded vent ends
 
-Status: decided, ready to implement (2026-12-14). Folded vents are not part of this plan (see the wishlist).
+Status: implemented on branch `vent-rules` (2026-12-14). Folded vents are not part of this plan (see the wishlist).
 
 Background and sources: [VENT_RESEARCH.md](../VENT_RESEARCH.md) (literature) and the research doc's sections
 *Computed checks* and *Method and verification*. They are not needed to implement this plan; every number needed is
