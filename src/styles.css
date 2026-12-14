@@ -85,6 +85,7 @@ th { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap
 .ok { color: var(--good); font-weight: 600; }
 .hint-ok { color: var(--good); }
 .hint-warn { color: var(--warn); }
+.hint-bad { color: var(--bad); }
 .hint-missing { color: var(--missing); }
 
 .driverlist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }

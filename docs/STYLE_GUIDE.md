@@ -329,11 +329,12 @@ a reason that wraps lines up with its own first line) (the `=`
   pipes that don't fit the box dimmed and disabled, each with area, length, velocity and f₁ as
   tooltip. Snap Ø is the one project setting in this section (it is about which
   sizes exist, not which one is picked). Under the control a dimmed line of hints in two fixed
-  columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `17.2 m/s peak (quiet)` |
+  columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `17.2 m/s peak (low)` |
   `f₁ 529 Hz`; the velocity says which one it is: `peak` (over all frequencies, VituixCAD's VmaxR) or
   `in band` (the vent model with Rules: Vent velocity in band). The vent's section and length are not repeated
-  here: they are in the Design card. The use in brackets is green for quiet /
-  hi-fi, plain for general, amber for PA / SPL and too fast (`velocityUse`); tooltips explain
+  here: they are in the Design card. The level in brackets is green for low
+  (≤ 20 m/s), plain for medium (≤ 30), amber for high (≤ Rules: Vent air velocity (max)), red for
+  extreme above it (`velocityUse`); tooltips explain
   velocity and f₁. Auto vent settings get a segmented chooser. Vent rows appear only when a
   vent fits.
   There is no results list: when the designs the constraints keep change and the selected one

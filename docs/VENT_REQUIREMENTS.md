@@ -19,7 +19,7 @@ The enclosure generator keeps Fb and offers every vent size on the same tuning c
 
 | # | Quantity | In the app |
 |---|---|---|
-| 1 | Air velocity | a hint next to the Vent size slider: the value and what it suits (quiet, hi-fi, general, PA / SPL) |
+| 1 | Air velocity | a hint next to the Vent size slider: the value and how high it is (low, medium, high, extreme) |
 | 2 | Vent resonance | a hint next to the Vent size slider: f₁; keep it well above the woofer's low-pass |
 | 3 | Fit | required: the vent fits in the box with the drivers (placement, clearances, depth; see the Rules card) |
 
@@ -72,15 +72,14 @@ output is already falling and little is played. With the rule on, velocity at f 
 - Flared or radiused ends tolerate a higher velocity than sharp ends. The app's vents are plain tubes, so it treats
   them the same.
 
-**Hint.** Under the Vent size control (Free parameters) the velocity shows with what it suits, after this guide:
+**Hint.** Under the Vent size control (Free parameters) the velocity shows with how high it is, after this guide:
 
-| Use | Air velocity |
-|---|---|
-| Hi-fi, quality first | 15–20 m/s (≈ 4–6 % of c) |
-| General | 20–30 m/s |
-| PA / SPL first | 30–40 m/s (≈ 9–12 % of c) |
-
-Up to the ideal it reads *quiet*, above the max *too fast*.
+| Level | Air velocity | Suits |
+|---|---|---|
+| low | up to 20 m/s (≈ 6 % of c) | hi-fi, quality first |
+| medium | 20–30 m/s | general use |
+| high | 30–40 m/s (≈ 9–12 % of c) | PA / SPL first |
+| extreme (red) | above the max (Rules) | nothing |
 
 **Range.** Below **Vent air velocity (ideal)** (Rules; default 17.2 m/s, VituixCAD's turbulence warning
 threshold, 5 % of c) a vent is practically free of noise and compression, so a larger vent gains nothing: it sets
@@ -227,7 +226,7 @@ Rules):
 | | Area | Length | Velocity | f₁ |
 |---|---|---|---|---|
 | As set | 64 cm² | 156 mm | 25.1 m/s (general) | 772 Hz |
-| S_lo (max 40 m/s) | 40.2 cm² | 87 mm | 40.0 m/s (PA / SPL) | 1231 Hz |
+| S_lo (max 40 m/s) | 40.2 cm² | 87 mm | 40.0 m/s (high) | 1231 Hz |
 | S_hi (ideal 17.2 m/s) | 93.4 cm² | 244 mm | 17.2 m/s (quiet) | 529 Hz |
 
 With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), Ø110 and Ø125 (the next one up).

@@ -133,9 +133,10 @@ describe('vent sizing', () => {
     expect(custom.range!.lo).toBeCloseTo((25.1 * 64) / 20, 9);
   });
 
-  it('velocity hints: what each velocity suits', () => {
+  it('velocity hints: how high each velocity is', () => {
     const p = base();
-    expect([10, 17.2, 19, 25, 35, 45].map((v) => velocityUse(p, v).label)).toEqual(['quiet', 'quiet', 'hi-fi', 'general', 'PA / SPL', 'too fast']);
+    expect([10, 20, 25, 30, 35, 40, 45].map((v) => velocityUse(p, v).label)).toEqual(['low', 'low', 'medium', 'medium', 'high', 'high', 'extreme']);
+    expect(velocityUse(p, 45).tone).toBe('bad');
   });
 
   it('count auto: both counts at the same area share f₁ and velocity; the count as set keeps its length', () => {

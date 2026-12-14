@@ -142,13 +142,12 @@ export interface VentSizing {
 
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
-/** What a peak air velocity suits (the guide in docs/VENT_REQUIREMENTS.md), and whether to worry about it. */
-export function velocityUse(p: Pick<Project, 'rules'>, v: number): { label: string; tone: 'ok' | 'plain' | 'warn' } {
-  if (v <= rule(p, 'ventVelocityIdeal') + EPS) return { label: 'quiet', tone: 'ok' };
-  if (v <= 20 + EPS) return { label: 'hi-fi', tone: 'ok' };
-  if (v <= 30 + EPS) return { label: 'general', tone: 'plain' };
-  if (v <= rule(p, 'ventVelocityMax') + EPS) return { label: 'PA / SPL', tone: 'warn' };
-  return { label: 'too fast', tone: 'warn' };
+/** How high an air velocity is (the guide in docs/VENT_REQUIREMENTS.md), and how much to worry about it. */
+export function velocityUse(p: Pick<Project, 'rules'>, v: number): { label: string; tone: 'ok' | 'plain' | 'warn' | 'bad' } {
+  if (v <= 20 + EPS) return { label: 'low', tone: 'ok' };
+  if (v <= 30 + EPS) return { label: 'medium', tone: 'plain' };
+  if (v <= rule(p, 'ventVelocityMax') + EPS) return { label: 'high', tone: 'warn' };
+  return { label: 'extreme', tone: 'bad' };
 }
 
 /** The vent sizes the solver may build. */
