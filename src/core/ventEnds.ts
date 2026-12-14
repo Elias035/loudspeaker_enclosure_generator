@@ -46,11 +46,10 @@ function lookup(table: [number, number][], x: number): { t: number; beyond: bool
   return { t: t0 + ((t1 - t0) * (x - x0)) / (x1 - x0), beyond };
 }
 
-/** The end radii a vent spec asks for, mm (0 = sharp). Slots have none: only the shelf edge could be rounded. */
-export function endRadii(spec: Pick<VentSpec, 'shape' | 'endRadiusOuter' | 'endRadiusInner'>): { outer: number; inner: number } {
-  if (spec.shape === 'slot') return { outer: 0, inner: 0 };
-  const r = (v: number | undefined) => (v !== undefined && v > 0 ? v : 0);
-  return { outer: r(spec.endRadiusOuter), inner: r(spec.endRadiusInner) };
+/** The flare radius a vent spec asks for, both ends, mm (0 = sharp). Slots have none: only the shelf edge could be rounded. */
+export function flareRadius(spec: Pick<VentSpec, 'shape' | 'endRadius'>): number {
+  if (spec.shape === 'slot') return 0;
+  return spec.endRadius !== undefined && spec.endRadius > 0 ? spec.endRadius : 0;
 }
 
 export interface EndLength {

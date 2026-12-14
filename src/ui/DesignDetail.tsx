@@ -5,11 +5,11 @@ import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES } from '../core/bounds';
 import { BafflePreview } from './BafflePreview';
-import { jetText, ventSize, vituixcadVent } from './ventText';
+import { jetAt, ventSize, vituixcadVent } from './ventText';
 import { pipeInner, pipeLabel } from '../core/pipes';
 import type { VentPlacement } from '../core/types';
 import { jetHint } from '../core/ventJet';
-import { LabelText } from './Diagrams';
+import { Fold, SpecTable } from './FormRow';
 
 interface Props {
   project: Project;
@@ -135,7 +135,7 @@ const ARRANGEMENT: Record<VentPlacement['arrangement'], string> = { single: '', 
 
 /** Tooltip of the jet hint. */
 const JET_HINT =
-  'Air leaving the vent’s inner end into the box forms a jet above this input, and reaches the surface in front of it above the second. Estimate from synthetic-jet research, not verified on loudspeaker vents. The jet’s energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.';
+  'Air leaving the vent’s inner end into the box. Estimate from synthetic-jet research, not verified on loudspeaker vents. The jet’s energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.';
 
 /**
  * The chosen vent, one property per row: what to build, and what to enter in VituixCAD when it differs from the vent
@@ -156,20 +156,19 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       'Length',
       added > 0.05 ? (
         <>
-          {Math.round(v.length)} mm <span className="detail">+{r1(added)} mm for rounded ends</span>
-          {v.endsApprox && <div className="softwarn">rounded end beyond the computed range: approximate</div>}
+          {Math.round(v.length)} mm <span className="detail">+{r1(added)} mm for flared ends</span>
+          {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
         </>
       ) : (
         `${Math.round(v.length)} mm`
       ),
       added > 0.05
-        ? `Built from the panel face to the inner lip. Rounded ends count for less effective length, so the vent is ${r1(added)} mm longer than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`
+        ? `Built from the panel face to the inner lip. Flared ends count for less effective length, so the vent is ${r1(added)} mm longer than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`
         : undefined,
     ],
     ...(against.length
       ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
       : []),
-    ...(jet ? ([['Jet (estimate)', jetText(jet), JET_HINT]] as [string, string, string][]) : []),
   ];
   // What to enter in VituixCAD for the same Fb, in its own units: a group of its own, not part of what to build.
   const equivalents: [string, string][] = vx
@@ -186,9 +185,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
         <tbody>
           {rows.map(([k, val, title]) => (
             <tr key={k} title={title}>
-              <td className="muted">
-                <LabelText label={k} />
-              </td>
+              <td className="muted">{k}</td>
               <td>{val}</td>
             </tr>
           ))}
@@ -207,6 +204,22 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
           ))}
         </tbody>
       </table>
+      {jet && (
+        <Fold label="details">
+          <SpecTable
+            className="wide"
+            rows={[
+              [
+                'Stroke',
+                `${Math.round(jet.stroke)} mm`,
+                'How far the air in the vent travels per half-cycle at the set input, L₀ = v / (π·f), counted in band like the air velocity.',
+              ],
+              ['Jet forms (estimate)', jetAt(jet, jet.formsV), JET_HINT],
+              ['Jet reaches (estimate)', `${jet.surface}, ${jetAt(jet, jet.reachesV)}`, `${JET_HINT} It reaches the ${jet.surface} in front of the inner end once the stroke passes the free space there.`],
+            ]}
+          />
+        </Fold>
+      )}
     </>
   );
 }

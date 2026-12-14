@@ -1,0 +1,7 @@
+straight reference (end term incl. far field): +1.2767
+l=0.50  bent -11.7040 (p 0.38)  interaction -12.5394
+l=0.75  bent +0.8334 (p 7.48)  interaction -0.0019
+l=1.00  bent +0.8341 (p 1.35)  interaction -0.0013
+l=1.50  bent +0.8354 (p 1.35)  interaction +0.0000
+l=2.00  bent +0.8354 (p 1.35)  interaction +0.0001
+l=3.00  bent +0.8354 (p 1.35)  interaction +0.0001

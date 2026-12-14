@@ -209,6 +209,8 @@ svg.baffle .vent rect, svg.baffle .vent circle, svg.baffle .vent path, svg.baffl
   fill: var(--vent); fill-opacity: 0.18; stroke: var(--vent); stroke-width: 1; vector-effect: non-scaling-stroke;
 }
 svg.baffle .vent .bore { fill: var(--page); fill-opacity: 0.7; }
+/* A flared vent's rounded-over opening: its outer edge on the panel face. */
+svg.baffle .vent :is(circle, rect, path).flare { fill: none; }
 svg.baffle .vent.hidden rect, svg.baffle .vent.hidden circle { fill-opacity: 0.08; stroke-dasharray: 4 3; }
 svg.baffle .vent.hidden .bore { fill: none; }
 

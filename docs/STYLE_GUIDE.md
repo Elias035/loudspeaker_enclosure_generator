@@ -229,9 +229,10 @@ fold. All values have units.
   chosen; 2 or auto adds a full-width `p.softwarn` about the slow search) ·
   Location (auto / front / rear) · Arrangement (2 vents) (auto / side by side / stacked;
   hidden when the count is 1) · Length (tooltip: incl. panel) · Shape (round / rect. / slot; no
-  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only) · Outer end radius ·
-  Inner end radius (`mm`, placeholder `0` = sharp; disabled for a slot, tooltip `Not supported for slots`; drawn as a
-  roundover at the baffle face and a flare at the inner end in the Vent diagram's side section).
+  auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only) · Flare radius
+  (`mm`, both ends, placeholder `0` = sharp; disabled for a slot, tooltip `Not supported for slots`; the Vent diagram
+  draws it in both views: the opening's outer edge in the front view, the roundover at the baffle face and the flare
+  at the inner end in the side section, each with a `Flare radius` dimension).
   A slot is one vent across the whole inside width, along the bottom panel (else the top): Number of vents
   shows 1, disabled, and Arrangement is hidden; the Vent diagram draws it under its shelf. Count, location and arrangement default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
@@ -350,16 +351,18 @@ right under the title): dimension table: dimension | Internal (muted) | External
 Volumes show at most 2 decimals (litres): fixed 2 in the breakdown, so the column aligns; rounded, without trailing zeros, in Saved designs.
 Its status (✓ or what doesn't fit) is at the top of the Constraints card, not repeated here; saving needs ✓. A fitting vent gets a **Vent measurements** section (`h3.section`), a table with one row each: Location · Vents (2:
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
-(`2 × 42.9 cm²`) · Length (the length to build; with rounded ends a dimmed `+6.2 mm for rounded ends` after it, the
-reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `rounded end beyond the computed
-range: approximate`) · Against (a tube using a panel as a wall) · Jet (estimate) (`forms above 9.8 V, reaches the
-back panel above 15 V`, or `at the set input`; tooltip: what it is and that it is unverified; only when the stroke is
-known). Then, only when auto sizing or the
+(`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `+6.2 mm for flared ends` after it, the
+reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `flare beyond the computed
+range: approximate`) · Against (a tube using a panel as a wall). Then, only when auto sizing or the
 count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
 VituixCAD (to get same Fb and air velocity)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
-control.
+control. Under the table, when the stroke is known, a `▸ details` fold (`table.spec.wide`, background, not the next
+decision): Stroke `172 mm` · Jet forms (estimate) `at the set input` / `above 9.8 V` · Jet reaches (estimate)
+`back panel, above 29 V` (or `front panel`, `driver`); tooltips say what each is and that the jet is unverified.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
-dashed (hidden behind the baffle), tubes show in the side section. A tube against a panel
+dashed (hidden behind the baffle), tubes show in the side section. A flared vent shows its opening's outer edge
+in the front view (an outline, the airway's size + 2 × the radius) and, in the side section, its airway rounded over
+at the panel face and flared at the inner end (rear vents mirrored). A tube against a panel
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
 reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value

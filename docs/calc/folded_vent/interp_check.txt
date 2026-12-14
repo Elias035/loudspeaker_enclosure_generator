@@ -1,0 +1,4 @@
+g=1.25 t=0.45: computed dL/w -1.2551  table -1.2577
+g=1.75 t=0.75: computed dL/w -1.9054  table -1.9038
+g=2.5 t=1.5: computed dL/w -3.0507  table -3.0448
+g=1.1 t=0.15: computed dL/w -1.0910  table -1.0904

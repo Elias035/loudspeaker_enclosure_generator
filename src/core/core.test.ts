@@ -445,30 +445,30 @@ describe('vent', () => {
 
   it('rounded ends: built longer by the compensation, VituixCAD keeps the straight tube', () => {
     const sharp = ventConfigs(bassReflex({ location: 'rear' }))[0];
-    const vp = bassReflex({ location: 'rear', endRadiusOuter: 10, endRadiusInner: 5 });
+    const vp = bassReflex({ location: 'rear', endRadius: 10 });
     const cfg = ventConfigs(vp)[0];
-    const added = roundedEndsLength({ kind: 'round', dia: 50 }, 10, 5).added;
+    const added = roundedEndsLength({ kind: 'round', dia: 50 }, 10, 10).added;
     expect(added).toBeGreaterThan(0);
     expect(cfg.size.length).toBeCloseTo(sharp.length, 9);
     expect(cfg.length).toBeCloseTo(sharp.length + added, 9);
     expect(cfg.insideLength).toBeCloseTo(cfg.length - 18, 9);
     expect(cfg.displacementL).toBeGreaterThan(sharp.displacementL);
-    // the opening reaches 10 − 3 beyond the tube wall, the lip 5
+    // the opening reaches 10 − 3 beyond the tube wall, the lip 10
     expect(cfg.faceGrow).toBeCloseTo(7, 9);
-    expect(cfg.lipGrow).toBe(5);
+    expect(cfg.lipGrow).toBe(10);
     const pl = placeVent(vp, { w: 184, h: 564, d: 400 }, cfg).placement!;
     expect(pl.length).toBeCloseTo(cfg.length, 9);
     expect(pl.sharpLength).toBeCloseTo(100, 9);
     expect(vituixcadVent(pl, vp.vent)).toBeNull();
     // slots don't take rounded ends
-    const slot = ventConfigs(bassReflex({ shape: 'slot', endRadiusOuter: 10, endRadiusInner: 5 }))[0];
+    const slot = ventConfigs(bassReflex({ shape: 'slot', endRadius: 10 }))[0];
     expect(slot.length).toBe(100);
     expect(slot.faceGrow + slot.lipGrow).toBe(0);
   });
 
   it('rounded inner end: its lip keeps the vent side clearance', () => {
-    const fits = (w: number, endRadiusInner?: number) => {
-      const vp = bassReflex({ location: 'rear', endRadiusInner }, { clearances: { basket: 5, ventSide: 10 } });
+    const fits = (w: number, endRadius?: number) => {
+      const vp = bassReflex({ location: 'rear', endRadius }, { clearances: { basket: 5, ventSide: 10 } });
       const cfg = ventConfigs(vp)[0];
       return !!placeVent(vp, { w, h: 564, d: 400 }, cfg).placement;
     };
@@ -480,7 +480,7 @@ describe('vent', () => {
   });
 
   it('rounded outer end: the opening on the baffle keeps the gap to the flanges', () => {
-    const vp = bassReflex({ location: 'front', endRadiusOuter: 20 }, { symmetric: true });
+    const vp = bassReflex({ location: 'front', endRadius: 20 }, { symmetric: true });
     const r = exactSolve(vp, { w: 220, h: 450 })!;
     const v = r.vent!;
     expect(r.ventIssues).toEqual([]);
@@ -494,7 +494,7 @@ describe('vent', () => {
   });
 
   it('a rectangular tube uses a panel as its wall only when the outer radius fits in the panel', () => {
-    const against = (r: number) => ventConfigs(bassReflex({ shape: 'rect', areaCm2: 64, endRadiusOuter: r })).some((c) => c.against);
+    const against = (r: number) => ventConfigs(bassReflex({ shape: 'rect', areaCm2: 64, endRadius: r })).some((c) => c.against);
     expect(against(18)).toBe(true);
     expect(against(19)).toBe(false);
   });

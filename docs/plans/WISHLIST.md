@@ -11,12 +11,13 @@ Background for all of these: [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) and [../VE
 - Allow a driver to partly invade the vent back hard minimum. A driver is a smaller obstacle than a panel, so treating
   it like one (1 × D_eq) is conservative; a partial overlap of the vent's footprint, or a driver narrower than the vent,
   could be allowed closer.
-- Folded vents (coming up). VituixCAD only models a straight tube, so build the folded vent to the .vxe's effective
-  length: centreline length + Σ bend corrections. Computed for round tubes, centreline radius r, 90°:
-  mitre −0.38 D (measured 0.36–0.39 D); r/D 0.5: −0.14 D; 0.75: −0.08 D; 1.0: −0.05 D; ≥ 1.5: ≈ 0.
-  Still to compute (2D, quick): rectangular channels with a sharp 90° corner, and a 180° turn around a divider
-  (against turn gap and divider thickness). Bends add flow losses (steady-flow ζ: mitre ≈ 1.1–1.3, r/D 1: 0.22, against
-  about 1.5 for the two ends of a sharp vent); the app only mentions that, with no number.
+- Folded vents: the tuning rules are in [FOLDED_VENT_PLAN.md](FOLDED_VENT_PLAN.md) (derivation:
+  [../FOLDED_VENT_CALCULATIONS.md](../FOLDED_VENT_CALCULATIONS.md)). Not covered yet: legs of different widths,
+  rounded divider tips (computed values are in the calculations file), radiused rectangular bends, angles other than
+  90°/180° (rectangular) and 45°/90° (round).
+- A bend radius per standard pipe, for moulded drain-pipe bends (now treated as mitres: within 4.4 mm on Ø110 if their
+  radius is at most 0.75 D).
+- Verify a folded vent's Fb by measurement (impedance dip).
 - Verify the jet hint (inner-end jet reaching a panel) by measurement. If it is confirmed, it could also prefer
   positions with more free space than the hard minimum.
 - Slot vents: an end correction for the 2D channel the slot opens into, and support for rounded ends.

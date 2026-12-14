@@ -337,43 +337,27 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 />
               </Row>
             )}
-            <Row label="Outer end radius" unit="mm" dim="vent.endRadiusOuter" hot={hot}>
+            <Row label="Flare radius" unit="mm" dim="vent.endRadius" hot={hot}>
               <NumField
                 optional
                 min={0}
                 step={0.1}
-                value={V.endRadiusOuter}
+                value={V.endRadius}
                 placeholder="0"
                 disabled={slot}
                 title={
                   slot
                     ? 'Not supported for slots'
-                    : "A quarter-round on the edge of the vent opening at the face of the panel it is mounted in (a router roundover, or a flared port flange). Empty or 0: sharp. The vent is built longer by as much as the rounded end takes off its effective length, so Fb stays as in VituixCAD; the opening on the panel grows by the radius on each side. A rectangular tube uses a panel as one of its walls only when the radius fits in that panel's thickness."
+                    : "Both ends of the vent rounded with this radius: a roundover (or a flared port flange) on the opening at the panel face, and a flare at the inner end, turning outward. Empty or 0: sharp. The vent is built longer by as much as the rounded ends take off its effective length, so Fb stays as in VituixCAD. The opening and the inner lip grow by the radius on each side and keep the clearances; Vent back (min) is measured from the lip. A rectangular tube uses a panel as one of its walls only when the radius fits in that panel's thickness."
                 }
-                onChange={(v) => setVent({ endRadiusOuter: v })}
-              />
-            </Row>
-            <Row label="Inner end radius" unit="mm" dim="vent.endRadiusInner" hot={hot}>
-              <NumField
-                optional
-                min={0}
-                step={0.1}
-                value={V.endRadiusInner}
-                placeholder="0"
-                disabled={slot}
-                title={
-                  slot
-                    ? 'Not supported for slots'
-                    : "A quarter-round flare at the tube's inner end, turning outward (a flared port end, or a rounded tube end). Empty or 0: sharp. The vent is built longer by as much as the rounded end takes off its effective length, so Fb stays as in VituixCAD; the lip keeps the clearances at the inner end, and Vent back (min) is measured from it."
-                }
-                onChange={(v) => setVent({ endRadiusInner: v })}
+                onChange={(v) => setVent({ endRadius: v })}
               />
             </Row>
           </div>
           <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel}>
             <Diagram>
               <VentFront vent={V} {...hot} />
-              <VentSide rounded={!slot} {...hot} />
+              <VentSide flared={!slot} {...hot} />
             </Diagram>
           </VentRequirements>
         </details>

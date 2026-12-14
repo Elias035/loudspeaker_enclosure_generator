@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Driver, VentSpec, VerticalAlign } from '../core/types';
+import { flaredTube } from './ventPaths';
 import { bodyOutline, cutoutOutline, flangeOutline, isRectFlange, magnetDepth, magnetDia, profileOutline, shapeOf } from '../core/driver';
 
 /**
@@ -171,16 +172,23 @@ export function marginLabels(align: VerticalAlign) {
 }
 
 /** One vent tube, front view: outer wall and bore, round or square. */
-function VentTube({ cx, cy, R, r, round }: { cx: number; cy: number; R: number; r: number; round: boolean }) {
+/** The flare radius as drawn in the schematics. */
+const FLARE = 12;
+
+/** A tube seen from the front: outside, airway and, `flare`, the rounded-over opening's outer edge. */
+function VentTube({ cx, cy, R, r, round, flare = 0 }: { cx: number; cy: number; R: number; r: number; round: boolean; flare?: number }) {
+  const f = r + flare;
   return round ? (
     <g className="vent">
       <circle cx={cx} cy={cy} r={R} />
       <circle className="bore" cx={cx} cy={cy} r={r} />
+      {flare > 0 && <circle className="flare" cx={cx} cy={cy} r={f} />}
     </g>
   ) : (
     <g className="vent">
       <rect x={cx - R} y={cy - R} width={2 * R} height={2 * R} />
       <rect className="bore" x={cx - r} y={cy - r} width={2 * r} height={2 * r} />
+      {flare > 0 && <rect className="flare" x={cx - f} y={cy - f} width={2 * f} height={2 * f} rx={flare} ry={flare} />}
     </g>
   );
 }
@@ -356,9 +364,10 @@ export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
       <circle className="flange" cx={210} cy={-30} r={80} />
       <circle className="cutout" cx={210} cy={-30} r={68} />
       {xs.map((x) => (
-        <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape === 'round'} />
+        <VentTube key={x} cx={x} cy={cy} R={R} r={r} round={vent.shape === 'round'} flare={FLARE} />
       ))}
       <Dim {...h} id="vent.size" label="Inner area (total)" x1={cxl - r} y1={cy} x2={cxl + r} y2={cy} lx={330} ly={70} />
+      <Dim {...h} id="vent.endRadius" label="Flare radius" x1={cxl} y1={cy + r} x2={cxl} y2={cy + r + FLARE} lx={330} ly={114} />
       {vent.shape === 'rect' ? (
         <Dim {...h} id="material.ventWallRect" label="Vent wall (rectangular)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
       ) : (
@@ -385,67 +394,42 @@ function SlotFront(h: HotProps) {
 }
 
 /**
- * Side section: the tube through the baffle, running back towards the rear panel. `rounded`: with its rounded ends,
- * a roundover at the baffle face and a flare at the inner end (not for slots).
+ * Side section: the tube through the baffle, running back towards the rear panel. `flared`: with the flare radius at
+ * both ends, a roundover at the baffle face and a flare at the inner end (not for slots).
  */
-export function VentSide({ rounded, ...h }: HotProps & { rounded?: boolean }) {
-  const [x0, x1] = [100, 250]; // baffle face, inner end
+export function VentSide({ flared, ...h }: HotProps & { flared?: boolean }) {
+  const [x0, L] = [100, 150]; // baffle face, length
   const [yo, yb, yb2, yo2] = [33, 37, 59, 63]; // tube outside and bore, top and bottom
-  const w = yb - yo; // tube wall
-  const ro = rounded ? 10 : 0; // outer end radius
-  const ri = rounded ? 14 : 0; // inner end radius
-  // Outside of the tube: straight, then (rounded) turning outward with the bore at the inner end.
-  const tube = rounded
-    ? `M ${x0} ${yo} H ${x1 - ri} A ${ri - w} ${ri - w} 0 0 0 ${x1 - w} ${yb - ri} H ${x1} V ${yb2 + ri} H ${x1 - w} A ${ri - w} ${ri - w} 0 0 0 ${x1 - ri} ${yo2} H ${x0} Z`
-    : `M ${x0} ${yo} H ${x1} V ${yo2} H ${x0} Z`;
-  // The airway: rounded over at the face, flared at the inner end.
-  const bore = rounded
-    ? `M ${x0} ${yb - ro} A ${ro} ${ro} 0 0 0 ${x0 + ro} ${yb} H ${x1 - ri} A ${ri} ${ri} 0 0 0 ${x1} ${yb - ri} V ${yb2 + ri} A ${ri} ${ri} 0 0 0 ${x1 - ri} ${yb2} H ${x0 + ro} A ${ro} ${ro} 0 0 0 ${x0} ${yb2 + ro} Z`
-    : `M ${x0} ${yb} H ${x1} V ${yb2} H ${x0} Z`;
+  const r = flared ? FLARE : 0;
+  const { tube, bore } = flaredTube(L, yo, yb, yb2, yo2, r);
+  const x1 = x0 + L;
   return (
     <Svg vb="70 0 420 96" label="Vent, side section of the bottom of the box">
       <rect className="panel" x={100} y={-2} width={12} height={94} />
       <rect className="panel" x={112} y={84} width={196} height={8} />
       <rect className="panel" x={308} y={-2} width={12} height={94} />
       <rect className="inner" x={112} y={-2} width={196} height={86} />
-      <g className="vent">
+      <g className="vent" transform={`translate(${x0} 0)`}>
         <path d={tube} />
         <path className="bore" d={bore} />
       </g>
-      <Dim {...h} id="vent.length" label="Length" x1={x0} y1={18} x2={x1} y2={18} lx={330} ly={16} ext={[[x1, yb - ri, x1, 14]]} />
-      {rounded && (
-        <>
-          <Dim
-            {...h}
-            id="vent.endRadiusInner"
-            label="Inner end radius"
-            x1={x1 - ri}
-            y1={79}
-            x2={x1}
-            y2={79}
-            lx={330}
-            ly={44}
-            ext={[
-              [x1 - ri, yo2, x1 - ri, 82],
-              [x1, yb2 + ri, x1, 82],
-            ]}
-          />
-          <Dim
-            {...h}
-            id="vent.endRadiusOuter"
-            label="Outer end radius"
-            x1={92}
-            y1={yb2}
-            x2={92}
-            y2={yb2 + ro}
-            lx={330}
-            ly={72}
-            ext={[
-              [x0 + ro, yb2, 88, yb2],
-              [x0, yb2 + ro, 88, yb2 + ro],
-            ]}
-          />
-        </>
+      <Dim {...h} id="vent.length" label="Length" x1={x0} y1={16} x2={x1} y2={16} lx={330} ly={14} ext={[[x1, yo - r, x1, 12]]} />
+      {flared && (
+        <Dim
+          {...h}
+          id="vent.endRadius"
+          label="Flare radius"
+          x1={x1 - r}
+          y1={80}
+          x2={x1}
+          y2={80}
+          lx={330}
+          ly={56}
+          ext={[
+            [x1 - r, yo2, x1 - r, 83],
+            [x1, yo2 + r, x1, 83],
+          ]}
+        />
       )}
     </Svg>
   );

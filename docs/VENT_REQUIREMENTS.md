@@ -166,7 +166,7 @@ Fit then decides within that range.
 
 **Inputs** (Enclosure card, bass reflex, section *Vent*): Driver data (VituixCAD) when linked, VmaxR (VituixCAD; computed when the vent model applies) and Vent size; the two
 velocities in Rules. The Vent section above it adds End correction (manual vents; a linked file sets it) and the
-Outer and Inner end radius (section 6).
+Flare radius (section 6).
 
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
 ones entered by hand. With Number of vents `auto`, hand-entered area and length are for one vent. It fixes the tuning
@@ -228,8 +228,9 @@ nearest the panel centre wins. The Free parameters controls pick another vent.
   the fields above it.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
-- Design card, Vent table: location, section, area, length (with rounded ends, the length to build and
-  `+x mm for rounded ends`), the jet hint (section 7); when auto picked a different size or count, also a
+- Design card, Vent table: location, section, area, length (with flared ends, the length to build and
+  `+x mm for flared ends`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
+  picked a different size or count, also a
   separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
   (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
@@ -256,17 +257,20 @@ then stay as VituixCAD predicts, and *Equivalents in VituixCAD* keeps showing th
 about 3 % in Fb are not modelled: net volume ±5 % (±2.5 % in Fb), room temperature ±10 °C (±1.7 %) and the cut
 (±0.5 %) are larger. Rule of thumb for any length change: ΔFb/Fb ≈ −ΔL / (2·L_eff).
 
-**Inputs** (Enclosure card, *Vent*; mm, empty or 0 = sharp; not for slots):
-- *Outer end radius*: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in
-  (a router roundover or a flared port flange). The panel acts as a flange.
-- *Inner end radius*: a quarter-round flare at the tube's inner end, turning outward.
+**Input** (Enclosure card, *Vent*): **Flare radius**, mm, empty or 0 = sharp, not for slots. It rounds both ends:
+- the outer end: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in (a router
+  roundover or a flared port flange). The panel acts as a flange;
+- the inner end: a quarter-round flare at the tube's inner end, turning outward.
+
+The Vent diagram and the Design card's drawing show both: the opening's outer edge in the front view, the roundover
+and the flare in the side section.
 
 **Compensation.** For each rounded end, against a sharp end at the same overall length (to the panel face, or to
 the inner lip): **ΔL = f · a · T(r / a)** (negative), with a = D/2 (round) or D_h/2 (rectangular), f = 1 (round) or
 1 + 0.75 · (1 − short/long) (rectangular, 1 for a square to 1.75 for a flat vent), and T from potential-flow tables
 (src/core/ventEnds.ts): *flanged* for the outer end, *free* (a thin-walled flare) for the inner end, interpolated
 linearly. Beyond the tables (r/a > 2 outside, > 4 inside) the last segment is extended and the Design card says
-`rounded end beyond the computed range: approximate`. The length to build is **L_build = L_curve − ΔL_outer −
+`flare beyond the computed range: approximate`. The length to build is **L_build = L_curve − ΔL_outer −
 ΔL_inner**; the inside length, the displacement and the fit use it. Velocities and their limits are unchanged (same
 throat area). Example: 12.7 mm on both ends of the example's 80 × 80 vent adds 6.2 mm; left out, Fb would rise 1.7 %.
 
@@ -299,8 +303,9 @@ From the jet formation criterion of Holman et al. (AIAA J. 43(10), 2005), L₀ /
 - it reaches the surface in front of the inner end (back panel, front panel or driver) when L₀ > the free space
   there.
 
-The model is linear, so each threshold is an input level, V = Eg × threshold / L₀. The Design card's Vent table shows
-`forms above 9.8 V, reaches the back panel above 15 V`, or `at the set input` for a level already passed. Example: a
+The model is linear, so each threshold is an input level, V = Eg × threshold / L₀. The Design card's Vent
+measurements have a `▸ details` fold: Stroke `172 mm`, Jet forms (estimate) `above 9.8 V`, Jet reaches (estimate)
+`back panel, above 15 V`, or `at the set input` for a level already passed. Example: a
 Ø90 vent at 17 m/s and 30 Hz has L₀ = 180 mm: a jet forms (L₀ > 45 mm) and reaches a panel 1.5 D (135 mm) away. The
 jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.
 

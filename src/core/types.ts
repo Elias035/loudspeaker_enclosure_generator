@@ -179,13 +179,12 @@ export interface VentSpec {
   /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
   snapRound?: boolean;
   /**
-   * Rounded outer end, mm: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in
-   * (a router roundover or a flared port flange). Empty or 0: sharp. Not for slots. The app makes the vent longer so
-   * that Fb stays as VituixCAD predicts (see ventEnds.ts).
+   * Flare radius, mm, both ends: a quarter-round on the edge of the opening at the face of the panel the vent is mounted
+   * in (a router roundover or a flared port flange), and a quarter-round flare at the tube's inner end, turning
+   * outward. Empty or 0: sharp. Not for slots. The app makes the vent longer so that Fb stays as VituixCAD predicts
+   * (see ventEnds.ts).
    */
-  endRadiusOuter?: number;
-  /** Rounded inner end, mm: a quarter-round flare at the tube's inner end, turning outward. Empty or 0: sharp. Not for slots. */
-  endRadiusInner?: number;
+  endRadius?: number;
   /** Fb from the linked file, Hz. Used only while linked (the jet hint with a typed VmaxR). */
   fb?: number;
 }

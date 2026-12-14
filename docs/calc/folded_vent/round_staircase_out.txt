@@ -1,0 +1,17 @@
+mitre R/D=0.0 a=24: dL/D = -0.3877
+mitre R/D=0.0 a=32: dL/D = -0.3897
+mitre R/D=0.0 a=40: dL/D = -0.3894
+torus R/D=0.5 a=24: dL/D = -0.1500
+torus R/D=0.5 a=32: dL/D = -0.1533
+torus R/D=0.5 a=40: dL/D = -0.1529
+torus R/D=0.75 a=24: dL/D = -0.0936
+torus R/D=0.75 a=32: dL/D = -0.0985
+torus R/D=0.75 a=40: dL/D = -0.1002
+torus R/D=1.0 a=24: dL/D = -0.0639
+torus R/D=1.0 a=32: dL/D = -0.0696
+torus R/D=1.0 a=40: dL/D = -0.0726
+torus R/D=1.5 a=24: dL/D = -0.0268
+torus R/D=1.5 a=32: dL/D = -0.0356
+torus R/D=1.5 a=40: dL/D = -0.0400
+torus R/D=2.0 a=24: dL/D = -0.0027
+torus R/D=2.0 a=32: dL/D = -0.0135

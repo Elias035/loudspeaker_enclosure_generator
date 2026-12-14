@@ -56,8 +56,5 @@ export function vituixcadVent(pl: VentPlacement, spec: VentSpec): { count: numbe
 /** A voltage, two figures: `9.8 V`, `15 V`. */
 const volts = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} V`;
 
-/** `forms above 9.8 V, reaches the back panel above 15 V` (or `at the set input` for a threshold already passed). */
-export function jetText(j: JetHint): string {
-  const at = (v: number) => (v <= j.inputV * (1 + 1e-9) ? 'at the set input' : `above ${volts(v)}`);
-  return `forms ${at(j.formsV)}, reaches the ${j.surface} ${at(j.reachesV)}`;
-}
+/** A jet threshold as an input level: `above 9.8 V`, or `at the set input` when the set input already passes it. */
+export const jetAt = (j: JetHint, v: number): string => (v <= j.inputV * (1 + 1e-9) ? 'at the set input' : `above ${volts(v)}`);

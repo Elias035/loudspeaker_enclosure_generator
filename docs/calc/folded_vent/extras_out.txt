@@ -1,0 +1,34 @@
+# domain length check
+corner A=B=4: -0.4413
+corner A=B=6: -0.4413
+uturn g=1 t=.5 A=3: +1.5933
+uturn g=1 t=.5 A=5: +1.5933
+# thick divider t = 2 (C_tip; large-t slope should be 1/g)
+t=2.00 g=0.50 C_tip +5.2871
+t=2.00 g=0.75 C_tip +3.8140
+t=2.00 g=1.00 C_tip +3.1173
+t=2.00 g=1.25 C_tip +2.7345
+t=2.00 g=1.50 C_tip +2.5071
+t=2.00 g=2.00 C_tip +2.2750
+t=2.00 g=3.00 C_tip +2.1337
+# chamfered outer turn corners (c), g = 1
+t=0.25 g=1.00 c=0.50 C_tip +1.3269
+t=0.25 g=1.00 c=1.00 C_tip +1.5701
+t=0.50 g=1.00 c=0.50 C_tip +1.6115
+t=0.50 g=1.00 c=1.00 C_tip +1.8858
+# half-round divider tip (tip at x = 0), g measured from the tip
+round t=0.25 g=0.75 C_tip +1.3570 (p 1.30)
+round t=0.25 g=1.00 C_tip +1.2314 (p 1.30)
+round t=0.25 g=1.50 C_tip +1.1445 (p 1.30)
+round t=0.50 g=0.75 C_tip +1.5600 (p 0.38)
+round t=0.50 g=1.00 C_tip +1.3887 (p 0.38)
+round t=0.50 g=1.50 C_tip +1.2613 (p 0.38)
+round t=1.00 g=0.75 C_tip +1.9737 (p 1.75)
+round t=1.00 g=1.00 C_tip +1.6993 (p 1.75)
+round t=1.00 g=1.50 C_tip +1.4741 (p 1.76)
+# S-bend (jog) of two opposite 90° corners, straight s between corner squares; independent = -0.8826
+jog s=0.00 dL -0.7910 (p 1.34)
+jog s=0.25 dL -0.8369 (p 1.35)
+jog s=0.50 dL -0.8607 (p 1.35)
+jog s=1.00 dL -0.8778 (p 1.34)
+jog s=2.00 dL -0.8823 (p 1.34)

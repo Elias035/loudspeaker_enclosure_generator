@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endRadii, roundedEndsLength } from './ventEnds';
+import { flareRadius, roundedEndsLength } from './ventEnds';
 import { effectiveLength } from './ventTuning';
 import type { VentSection } from './types';
 
@@ -43,8 +43,9 @@ describe('rounded vent ends: length to add (docs/plans test values)', () => {
   });
 
   it('slots have no rounded ends; empty or negative radii are sharp', () => {
-    expect(endRadii({ shape: 'slot', endRadiusOuter: 10, endRadiusInner: 10 })).toEqual({ outer: 0, inner: 0 });
-    expect(endRadii({ shape: 'rect', endRadiusOuter: -1 })).toEqual({ outer: 0, inner: 0 });
-    expect(endRadii({ shape: 'round', endRadiusOuter: 12.7, endRadiusInner: 5 })).toEqual({ outer: 12.7, inner: 5 });
+    expect(flareRadius({ shape: 'slot', endRadius: 10 })).toBe(0);
+    expect(flareRadius({ shape: 'rect', endRadius: -1 })).toBe(0);
+    expect(flareRadius({ shape: 'rect' })).toBe(0);
+    expect(flareRadius({ shape: 'round', endRadius: 12.7 })).toBe(12.7);
   });
 });

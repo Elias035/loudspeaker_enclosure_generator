@@ -15,7 +15,7 @@ import { baffleOf, rectVentWall, roundVentWall } from './bounds';
 import { rule } from './rules';
 import { ventCounts, ventSizing, type VentSize } from './ventTuning';
 import { pipeInner } from './pipes';
-import { endRadii, roundedEndsLength } from './ventEnds';
+import { flareRadius, roundedEndsLength } from './ventEnds';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -206,9 +206,9 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
     const { count, length } = size;
     for (const group of sizeShapes(p, size)) {
       let any = false;
-      // Rounded ends: the vent is built longer by as much as they take off its effective length (same per location).
-      const radii = endRadii(p.vent);
-      const ends = group.map((base) => roundedEndsLength(base.section, radii.outer, radii.inner));
+      // Flared ends: the vent is built longer by as much as they take off its effective length (same per location).
+      const flare = flareRadius(p.vent);
+      const ends = group.map((base) => roundedEndsLength(base.section, flare, flare));
       for (const location of ventLocations(p.vent)) {
         const insideLength = ventInsideLength(p, location, length);
         for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
@@ -244,7 +244,7 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
             const inside = ventInsideLength(p, location, built);
             const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
             // Against a panel the opening's rounded edge runs onto that panel's edge: it must fit in its thickness.
-            const againstOk = radii.outer <= p.material.panel + EPS;
+            const againstOk = flare <= p.material.panel + EPS;
             const variants: Against[] =
               base.section.kind === 'rect' && againstOk ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
             for (const against of variants) {
@@ -262,8 +262,8 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
                 ...(ends[gi].approximate ? { endsApprox: true as const } : {}),
                 insideLength: inside,
                 endGap: ventEndGap(shape.section, p),
-                faceGrow: Math.max(0, radii.outer - wall),
-                lipGrow: radii.inner,
+                faceGrow: Math.max(0, flare - wall),
+                lipGrow: flare,
                 displacementL: ventDisplacementL(shape, inside, count),
               });
             }

@@ -3,6 +3,8 @@ import { driverPositions, slotReserve } from '../core/layout';
 import { cutoutOutline, flangeOutline, profileOutline, type Outline } from '../core/driver';
 import { boreRect } from '../core/vent';
 import { baffleOf } from '../core/bounds';
+import { flareRadius } from '../core/ventEnds';
+import { flaredTube } from './ventPaths';
 
 interface Props {
   project: Project;
@@ -22,6 +24,8 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   // Rear vents are hidden behind the baffle: drawn dashed in the front view.
   const ventCls = front ? 'vent' : 'vent hidden';
   const tubeRows = vent ? [...new Set(vent.centres.map((c) => c.y))] : [];
+  // Flared ends: drawn rounded over at the panel face (front view: the opening's outer edge) and flared at the inner end.
+  const flare = vent ? flareRadius(p.vent) : 0;
 
   // Margins, the gap between the views and label offsets are screen pixels, so the box itself (in mm) takes the rest of
   // the width: any width, height and depth then fit MAX_W × MAX_H. In a narrower card the whole drawing shrinks (CSS).
@@ -76,13 +80,21 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           <g key={`v${i}`} className={ventCls}>
             <circle cx={x} cy={y} r={vent.outerW / 2} />
             <circle cx={x} cy={y} r={vent.section.dia / 2} className="bore" />
+            {flare > 0 && <circle cx={x} cy={y} r={vent.section.dia / 2 + flare} className="flare" />}
           </g>
         ) : (
           <g key={`v${i}`} className={ventCls}>
             <rect x={x - vent.outerW / 2} y={y - vent.outerH / 2} width={vent.outerW} height={vent.outerH} />
             {(() => {
               const b = boreRect(vent, i);
-              return <rect x={b.x} y={b.y} width={b.w} height={b.h} className="bore" />;
+              return (
+                <>
+                  <rect x={b.x} y={b.y} width={b.w} height={b.h} className="bore" />
+                  {flare > 0 && (
+                    <rect x={b.x - flare} y={b.y - flare} width={b.w + 2 * flare} height={b.h + 2 * flare} rx={flare} ry={flare} className="flare" />
+                  )}
+                </>
+              );
             })()}
           </g>
         ),
@@ -118,16 +130,25 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           );
         })}
         {vent &&
-          tubeRows.map((y) => (
-            <rect
-              key={`t${y}`}
-              className="vent"
-              x={front ? 0 : ext.d - vent.length}
-              y={y - vent.outerH / 2}
-              width={vent.length}
-              height={vent.outerH}
-            />
-          ))}
+          tubeRows.map((y) => {
+            // The airway's top and bottom in this row (a tube against the top or bottom panel has no wall there).
+            const i = vent.centres.findIndex((c) => c.y === y);
+            const [b0, b1] =
+              vent.section.kind === 'round'
+                ? [y - vent.section.dia / 2, y + vent.section.dia / 2]
+                : (() => {
+                    const b = boreRect(vent, i);
+                    return [b.y, b.y + b.h];
+                  })();
+            const { tube, bore } = flaredTube(vent.length, y - vent.outerH / 2, b0, b1, y + vent.outerH / 2, flare);
+            // Face at the baffle (front vents) or at the back panel, mirrored.
+            return (
+              <g key={`t${y}`} className="vent" transform={front ? undefined : `translate(${ext.d} 0) scale(-1 1)`}>
+                <path d={tube} />
+                <path d={bore} className="bore" />
+              </g>
+            );
+          })}
         {deepest && (
           <Gap
             x0={deepest.driver.mountDepth}

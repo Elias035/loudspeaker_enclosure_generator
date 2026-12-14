@@ -1,0 +1,8 @@
+pair45 R/D=0.0 a=24: dL/D = -0.1567  per 45° bend -0.0783
+pair45 R/D=0.0 a=32: dL/D = -0.1570  per 45° bend -0.0785
+pair45 R/D=0.5 a=24: dL/D = -0.1440  per 45° bend -0.0720
+pair45 R/D=0.5 a=32: dL/D = -0.1446  per 45° bend -0.0723
+pair45 R/D=1.0 a=24: dL/D = -0.1546  per 45° bend -0.0773
+pair45 R/D=1.0 a=32: dL/D = -0.1554  per 45° bend -0.0777
+pair45 R/D=2.0 a=24: dL/D = -0.2138  per 45° bend -0.1069
+pair45 R/D=2.0 a=32: dL/D = -0.2150  per 45° bend -0.1075
