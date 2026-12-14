@@ -179,7 +179,8 @@ export interface VentConfig {
   endGap: number;
   /**
    * Rounded ends: how far the opening at the mounting panel's face (`faceGrow`) and the inner lip (`lipGrow`) reach
-   * beyond the tube's footprint, on each side that has a tube wall (none on a panel the tube uses as its wall).
+   * beyond the tube's footprint, on each side that has a tube wall (none on a panel the tube uses as its wall). A
+   * rectangular tube's inner end is rounded into its wall: no lip beyond the footprint.
    */
   faceGrow: number;
   lipGrow: number;
@@ -207,8 +208,14 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
     for (const group of sizeShapes(p, size)) {
       let any = false;
       // Flared ends: the vent is built longer by as much as they take off its effective length (same per location).
+      // A round tube flares outward at its inner end; a rectangular one has the edge of its wall rounded over, which
+      // can't take more than the wall's thickness.
       const flare = flareRadius(p.vent);
-      const ends = group.map((base) => roundedEndsLength(base.section, flare, flare));
+      const ends = group.map((base) => {
+        const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
+        const cut = base.section.kind === 'rect';
+        return { wall, cut, ...roundedEndsLength(base.section, flare, cut ? Math.min(flare, wall) : flare) };
+      });
       for (const location of ventLocations(p.vent)) {
         const insideLength = ventInsideLength(p, location, length);
         for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
@@ -242,7 +249,7 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
             // A tube can't be shorter than the panel it goes through.
             if (built < panelAt(p, location) - EPS) return;
             const inside = ventInsideLength(p, location, built);
-            const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
+            const { wall, cut } = ends[gi];
             // Against a panel the opening's rounded edge runs onto that panel's edge: it must fit in its thickness.
             const againstOk = flare <= p.material.panel + EPS;
             const variants: Against[] =
@@ -263,7 +270,7 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
                 insideLength: inside,
                 endGap: ventEndGap(shape.section, p),
                 faceGrow: Math.max(0, flare - wall),
-                lipGrow: flare,
+                lipGrow: cut ? 0 : flare,
                 displacementL: ventDisplacementL(shape, inside, count),
               });
             }

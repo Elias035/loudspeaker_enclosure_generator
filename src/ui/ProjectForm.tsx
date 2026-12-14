@@ -348,7 +348,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 title={
                   slot
                     ? 'Not supported for slots'
-                    : "Both ends of the vent rounded with this radius: a roundover (or a flared port flange) on the opening at the panel face, and a flare at the inner end, turning outward. Empty or 0: sharp. The vent is built longer by as much as the rounded ends take off its effective length, so Fb stays as in VituixCAD. The opening and the inner lip grow by the radius on each side and keep the clearances; Vent back (min) is measured from the lip. A rectangular tube uses a panel as one of its walls only when the radius fits in that panel's thickness."
+                    : "Both ends of the vent rounded with this radius: a roundover (or a flared port flange) on the opening at the panel face, and at the inner end a flare turning outward (round) or the wall's inner edge rounded over, at most its thickness (rectangular). Empty or 0: sharp. The vent is built longer by as much as the rounded ends take off its effective length, so Fb stays as in VituixCAD. The opening grows by the radius on each side and keeps the clearances, as does a round tube's inner lip; a rectangular tube takes no more room inside than a sharp one. Vent back (min) is measured from the inner end. A rectangular tube uses a panel as one of its walls only when the radius fits in that panel's thickness."
                 }
                 onChange={(v) => setVent({ endRadius: v })}
               />
@@ -357,7 +357,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
           <VentRequirements project={p} setVent={setVent} linked={linked} ventModel={ventModel}>
             <Diagram>
               <VentFront vent={V} {...hot} />
-              <VentSide flared={!slot} {...hot} />
+              <VentSide flared={!slot} rect={p.vent.shape === 'rect'} {...hot} />
             </Diagram>
           </VentRequirements>
         </details>

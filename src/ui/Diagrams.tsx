@@ -395,13 +395,14 @@ function SlotFront(h: HotProps) {
 
 /**
  * Side section: the tube through the baffle, running back towards the rear panel. `flared`: with the flare radius at
- * both ends, a roundover at the baffle face and a flare at the inner end (not for slots).
+ * both ends, a roundover at the baffle face and a flare at the inner end (not for slots). `rect`: a thicker wall, its
+ * edge rounded over at the inner end instead of flared outward.
  */
-export function VentSide({ flared, ...h }: HotProps & { flared?: boolean }) {
+export function VentSide({ flared, rect, ...h }: HotProps & { flared?: boolean; rect?: boolean }) {
   const [x0, L] = [100, 150]; // baffle face, length
-  const [yo, yb, yb2, yo2] = [33, 37, 59, 63]; // tube outside and bore, top and bottom
+  const [yo, yb, yb2, yo2] = rect ? [25, 37, 59, 71] : [33, 37, 59, 63]; // tube outside and bore, top and bottom
   const r = flared ? FLARE : 0;
-  const { tube, bore } = flaredTube(L, yo, yb, yb2, yo2, r);
+  const { tube, bore } = flaredTube(L, yo, yb, yb2, yo2, r, rect);
   const x1 = x0 + L;
   return (
     <Svg vb="70 0 420 96" label="Vent, side section of the bottom of the box">
@@ -413,7 +414,7 @@ export function VentSide({ flared, ...h }: HotProps & { flared?: boolean }) {
         <path d={tube} />
         <path className="bore" d={bore} />
       </g>
-      <Dim {...h} id="vent.length" label="Length" x1={x0} y1={16} x2={x1} y2={16} lx={330} ly={14} ext={[[x1, yo - r, x1, 12]]} />
+      <Dim {...h} id="vent.length" label="Length" x1={x0} y1={16} x2={x1} y2={16} lx={330} ly={14} ext={[[x1, rect ? yo : yo - r, x1, 12]]} />
       {flared && (
         <Dim
           {...h}
@@ -426,8 +427,8 @@ export function VentSide({ flared, ...h }: HotProps & { flared?: boolean }) {
           lx={330}
           ly={56}
           ext={[
-            [x1 - r, yo2, x1 - r, 83],
-            [x1, yo2 + r, x1, 83],
+            [x1 - r, rect ? yb2 : yo2, x1 - r, 83],
+            [x1, rect ? yo2 : yo2 + r, x1, 83],
           ]}
         />
       )}

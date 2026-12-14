@@ -140,7 +140,7 @@ export function BafflePreview({ project: p, box, vent }: Props) {
                     const b = boreRect(vent, i);
                     return [b.y, b.y + b.h];
                   })();
-            const { tube, bore } = flaredTube(vent.length, y - vent.outerH / 2, b0, b1, y + vent.outerH / 2, flare);
+            const { tube, bore } = flaredTube(vent.length, y - vent.outerH / 2, b0, b1, y + vent.outerH / 2, flare, vent.section.kind === 'rect');
             // Face at the baffle (front vents) or at the back panel, mirrored.
             return (
               <g key={`t${y}`} className="vent" transform={front ? undefined : `translate(${ext.d} 0) scale(-1 1)`}>

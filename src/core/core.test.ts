@@ -479,6 +479,22 @@ describe('vent', () => {
     expect(fits(100, 12)).toBe(true);
   });
 
+  it('rectangular tube: its inner end is rounded into the wall, placed by its footprint alone', () => {
+    const vp = (endRadius?: number) =>
+      bassReflex({ shape: 'rect', areaCm2: 64, maxAspect: 1, location: 'rear', endRadius, wall: 10 }, { clearances: { basket: 5, ventSide: 10 } });
+    const cfg = ventConfigs(vp(8)).find((c) => !c.against)!;
+    expect(cfg.lipGrow).toBe(0);
+    // 80 × 80 airway + 10 wall each side: 100 outside, 10 to each side panel
+    const fits = (w: number, r?: number) => !!placeVent(vp(r), { w, h: 564, d: 400 }, ventConfigs(vp(r)).find((c) => !c.against)!).placement;
+    expect(fits(120)).toBe(true);
+    expect(fits(120, 8)).toBe(true);
+    expect(fits(119.9, 8)).toBe(false);
+    // the inner rounding can't take more than the wall: 30 at the face, 10 inside
+    const big = ventConfigs(vp(30)).find((c) => !c.against)!;
+    const sq = { kind: 'rect' as const, w: 80, h: 80 };
+    expect(big.length - big.size.length).toBeCloseTo(roundedEndsLength(sq, 30, 10).added, 9);
+  });
+
   it('rounded outer end: the opening on the baffle keeps the gap to the flanges', () => {
     const vp = bassReflex({ location: 'front', endRadius: 20 }, { symmetric: true });
     const r = exactSolve(vp, { w: 220, h: 450 })!;

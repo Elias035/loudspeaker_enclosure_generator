@@ -230,7 +230,7 @@ nearest the panel centre wins. The Free parameters controls pick another vent.
   model counts velocity below f3 less.
 - Design card, Vent table: location, section, area, length (with flared ends, the length to build and
   `+x mm for flared ends`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
-  picked a different size or count, also a
+  picked a different size or count, then a
   separate group *Equivalents in VituixCAD (to get same Fb and air velocity)*: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
   (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
@@ -260,10 +260,12 @@ about 3 % in Fb are not modelled: net volume ±5 % (±2.5 % in Fb), room tempera
 **Input** (Enclosure card, *Vent*): **Flare radius**, mm, empty or 0 = sharp, not for slots. It rounds both ends:
 - the outer end: a quarter-round on the edge of the opening at the face of the panel the vent is mounted in (a router
   roundover or a flared port flange). The panel acts as a flange;
-- the inner end: a quarter-round flare at the tube's inner end, turning outward.
+- the inner end: a round tube gets a quarter-round flare, turning outward; a rectangular tube gets the inner edge of
+  its wall rounded over (a router roundover, nothing added outside the tube), at most the wall's thickness: a larger
+  radius rounds the inner end by the wall's thickness only.
 
 The Vent diagram and the Design card's drawing show both: the opening's outer edge in the front view, the roundover
-and the flare in the side section.
+and the flare (rectangular: the rounded wall edge) in the side section.
 
 **Compensation.** For each rounded end, against a sharp end at the same overall length (to the panel face, or to
 the inner lip): **ΔL = f · a · T(r / a)** (negative), with a = D/2 (round) or D_h/2 (rectangular), f = 1 (round) or
@@ -275,10 +277,11 @@ linearly. Beyond the tables (r/a > 2 outside, > 4 inside) the last segment is ex
 throat area). Example: 12.7 mm on both ends of the example's 80 × 80 vent adds 6.2 mm; left out, Fb would rise 1.7 %.
 
 **Fit.** The opening at the panel face grows to Ø D + 2r (rectangular: each side by r); it keeps the vent gap to the
-driver flanges and to the other tube, and stays on the panel. The inner lip is D + 2r + 2·wall (rectangular: grown
-by r + wall); it keeps the vent side clearance from the panels and clears the drivers, and Vent back (min) is measured
-from it. On a panel a rectangular tube uses as its wall, neither grows (a flare can't turn into the panel), and the
-tube may use a panel only when the outer radius fits in its thickness. The flare's material and the wood a roundover
+driver flanges and to the other tube, and stays on the panel. A round tube's inner lip is D + 2r + 2·wall; it keeps
+the vent side clearance from the panels and clears the drivers, and Vent back (min) is measured from it. A
+rectangular tube's inner end is rounded within its wall: it takes no more room than a sharp one, so the tube is
+placed by its outside alone. On a panel a rectangular tube uses as its wall, the opening doesn't grow (a roundover
+can't turn into the panel), and the tube may use a panel only when the outer radius fits in its thickness. The flare's material and the wood a roundover
 removes are ignored (well under 0.1 L).
 
 **Accuracy.** Round vents: potential flow (low-frequency, linear), about ±0.005a; a free bellmouth of r = 4a gives

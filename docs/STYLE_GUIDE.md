@@ -232,7 +232,8 @@ fold. All values have units.
   auto) · Inner area (total) `cm²` · `Max squeeze (long : short)` `[4] : 1` (rectangular only) · Flare radius
   (`mm`, both ends, placeholder `0` = sharp; disabled for a slot, tooltip `Not supported for slots`; the Vent diagram
   draws it in both views: the opening's outer edge in the front view, the roundover at the baffle face and the flare
-  at the inner end in the side section, each with a `Flare radius` dimension).
+  at the inner end in the side section, each with a `Flare radius` dimension; a rectangular tube's side section has a
+  thicker wall, its inner edge rounded over instead of flared outward).
   A slot is one vent across the whole inside width, along the bottom panel (else the top): Number of vents
   shows 1, disabled, and Arrangement is hidden; the Vent diagram draws it under its shelf. Count, location and arrangement default to `auto`; their tooltips say how auto
   chooses. Front vents may sit anywhere on the baffle (also beside a driver); a front
@@ -353,16 +354,18 @@ Its status (✓ or what doesn't fit) is at the top of the Constraints card, not 
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `+6.2 mm for flared ends` after it, the
 reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `flare beyond the computed
-range: approximate`) · Against (a tube using a panel as a wall). Then, only when auto sizing or the
-count differs from the vent as set, a separate group (`tr.group`: divider and a caption row) **Equivalents in
+range: approximate`) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
+`▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)
+`at the set input` / `above 9.8 V` · Jet reaches (estimate) `back panel, above 29 V` (or `front panel`, `driver`);
+tooltips say what each is and that the jet is unverified. Then, only when auto sizing or the
+count differs from the vent as set, a table of its own with a separate group (`tr.group`: divider and a caption row) **Equivalents in
 VituixCAD (to get same Fb and air velocity)**: Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air velocity and f₁ are not repeated here: they are hints at the Vent size
-control. Under the table, when the stroke is known, a `▸ details` fold (`table.spec.wide`, background, not the next
-decision): Stroke `172 mm` · Jet forms (estimate) `at the set input` / `above 9.8 V` · Jet reaches (estimate)
-`back panel, above 29 V` (or `front panel`, `driver`); tooltips say what each is and that the jet is unverified.
+control.
 Baffle preview has no heading and no `front` / `side` labels; front vents are drawn solid, rear vents
 dashed (hidden behind the baffle), tubes show in the side section. A flared vent shows its opening's outer edge
 in the front view (an outline, the airway's size + 2 × the radius) and, in the side section, its airway rounded over
-at the panel face and flared at the inner end (rear vents mirrored). A tube against a panel
+at the panel face and flared at the inner end (a rectangular tube: its wall's inner edge rounded over; rear vents
+mirrored). A tube against a panel
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
 reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value
