@@ -5,6 +5,7 @@ import type {
   Project,
   VentArrangement,
   VentLocation,
+  VentPick,
   VentPlacement,
   VentSection,
   VentSpec,
@@ -174,6 +175,8 @@ export interface VentConfig {
   length: number;
   /** A rounded end is beyond the computed range: the added length is approximate. */
   endsApprox?: true;
+  /** Rounded ends: the flare radius at the panel face and at the inner end, mm. */
+  flares?: { outer: number; inner: number };
   insideLength: number;
   /** Least free space at the inner end (automatic hard limit). */
   endGap: number;
@@ -214,7 +217,8 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
       const ends = group.map((base) => {
         const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
         const cut = base.section.kind === 'rect';
-        return { wall, cut, ...roundedEndsLength(base.section, flare, cut ? Math.min(flare, wall) : flare) };
+        const inner = cut ? Math.min(flare, wall) : flare;
+        return { wall, cut, inner, ...roundedEndsLength(base.section, flare, inner) };
       });
       for (const location of ventLocations(p.vent)) {
         const insideLength = ventInsideLength(p, location, length);
@@ -267,6 +271,7 @@ export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes)
                 arrangement,
                 length: built,
                 ...(ends[gi].approximate ? { endsApprox: true as const } : {}),
+                ...(flare > 0 ? { flares: { outer: flare, inner: ends[gi].inner } } : {}),
                 insideLength: inside,
                 endGap: ventEndGap(shape.section, p),
                 faceGrow: Math.max(0, flare - wall),
@@ -317,9 +322,40 @@ function rowOf(
   return { w: ow, h: oh, tubes: [{ dx: 0, dy: 0 }] };
 }
 
-/** Largest distance from a tube centre to the panel centre: the neutral tie-break (centred looks tidiest). */
-function centreOffset(rects: Rect[], ext: Dims): number {
-  return Math.max(...rects.map((r) => Math.hypot((r.x0 + r.x1) / 2 - ext.w / 2, (r.y0 + r.y1) / 2 - ext.h / 2)));
+/** Where the vent goes among the spots that fit: Vent height and side (see `VentPick`). */
+export type VentPos = Pick<VentPick, 'height' | 'side'>;
+
+type Pt = { x: number; y: number };
+const mean = (vs: number[]) => vs.reduce((a, b) => a + b, 0) / vs.length;
+
+/** Vent height of tubes with these centres: box bottom (external) to their mean centre. */
+export const ventHeight = (centres: Pt[], extH: number): number => extH - mean(centres.map((c) => c.y));
+
+/**
+ * Placement order of tubes with these centres, lower first (compare with `lexLess`). Vent height set: nearest it, then
+ * nearest the centre line. Unset: the largest distance from a tube centre to the panel centre (centred looks tidiest).
+ * Last the side: off the centre line, the preferred side (left unless `side` is right) before its mirror image.
+ */
+export function posKey(centres: Pt[], ext: { w: number; h: number }, pos: VentPos = {}): number[] {
+  const off = mean(centres.map((c) => c.x)) - ext.w / 2;
+  const side = Math.abs(off) < 1e-3 || (off < 0) === (pos.side !== 'right') ? 0 : 1;
+  if (pos.height === undefined) return [Math.max(...centres.map((c) => Math.hypot(c.x - ext.w / 2, c.y - ext.h / 2))), side];
+  const dx = Math.max(...centres.map((c) => Math.abs(c.x - ext.w / 2)));
+  return [Math.abs(ventHeight(centres, ext.h) - pos.height), dx, side];
+}
+
+const centreOf = (r: Rect): Pt => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 });
+const rectsKey = (rects: Rect[], ext: Dims, pos: VentPos) => posKey(rects.map(centreOf), ext, pos);
+
+/**
+ * The Vent heights a placed vent could take with its tubes anywhere between the bottom and top panels (where they
+ * fit is the placement's business: it goes as near as it can).
+ */
+export function ventHeightRange(pl: VentPlacement, extH: number, t: number): { lo: number; hi: number } {
+  const my = mean(pl.centres.map((c) => c.y));
+  const top = Math.min(...pl.centres.map((c) => c.y - pl.outerH / 2));
+  const bottom = Math.max(...pl.centres.map((c) => c.y + pl.outerH / 2));
+  return { lo: t + bottom - my, hi: extH - t - my + top };
 }
 
 /**
@@ -369,7 +405,14 @@ const MAX_SPOTS = 30;
  * baffle, the inner lip keeps the side clearance and clears the driver bodies. Pairs: two valid spots of the
  * configuration's arrangement that keep the gap between them. Spots nearest the baffle centre first.
  */
-function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (rects: Rect[], obstacle: number) => VentPlacement): VentFit {
+function placeFront(
+  p: Project,
+  int: Dims,
+  ext: Dims,
+  cfg: VentConfig,
+  finish: (rects: Rect[], obstacle: number) => VentPlacement,
+  pos: VentPos,
+): VentFit {
   const m = p.material;
   const t = m.panel;
   const tb = baffleOf(m);
@@ -432,6 +475,16 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
     for (let i = 1; i < byY.length; i++) ys.add((byY[i - 1].y + byY[i - 1].ry + byY[i].y - byY[i].ry) / 2);
   }
 
+  // Vent height: the tube (a pair: both, its centre) at it, when nothing is in the way.
+  if (pos.height !== undefined) {
+    const yT = ext.h - pos.height;
+    ys.add(yT);
+    if (cfg.count === 2 && cfg.arrangement !== 'side') {
+      const half = (oh + gap + 2 * pairGrow(cfg)) / 2;
+      ys.add(yT - half).add(yT + half);
+    }
+  }
+
   if (centreOnly) {
     xs.clear();
     xs.add(ext.w / 2);
@@ -446,15 +499,15 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
     return !overlaps(ga, gb) && rectGap(ga, gb) >= gap - EPS;
   };
 
-  const cands: { r: Rect; co: number }[] = [];
+  const cands: { r: Rect; key: number[] }[] = [];
   for (const x of xs) for (const y of ys) {
     const r = rectAt(x, y);
-    cands.push({ r, co: centreOffset([r], ext) });
+    cands.push({ r, key: rectsKey([r], ext, pos) });
   }
-  cands.sort((a, b) => a.co - b.co);
+  cands.sort((a, b) => (lexLess(a.key, b.key) ? -1 : lexLess(b.key, a.key) ? 1 : 0));
   // Spots for tube i, best first (a tube against a panel only takes spots flush with it). They depend only on the
   // panel the tube uses as its wall.
-  const spotsBy = new Map<PanelSide | null, { r: Rect; co: number }[]>();
+  const spotsBy = new Map<PanelSide | null, { r: Rect; key: number[] }[]>();
   const spotsFor = (i: number) => {
     let v = spotsBy.get(open[i]);
     if (!v) spotsBy.set(open[i], (v = cands.filter((s) => valid(s.r, i) && okFor(i)(s.r))));
@@ -488,7 +541,7 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
   const sameY = (a: Rect, b: Rect) => Math.abs(a.y0 - b.y0) < EPS;
   const sameX = (a: Rect, b: Rect) => Math.abs(a.x0 - b.x0) < EPS;
   let best: Rect[] | null = null;
-  let bestCo = Infinity;
+  let bestKey: number[] | null = null;
   for (let i = 0; i < as.length; i++) {
     for (let j = 0; j < bs.length; j++) {
       const a = as[i].r;
@@ -498,10 +551,10 @@ function placeFront(p: Project, int: Dims, ext: Dims, cfg: VentConfig, finish: (
       if (cfg.arrangement === 'stacked' && !(sameX(a, b) && a.y0 < b.y0)) continue;
       if (cfg.arrangement === 'apart' && (sameX(a, b) || sameY(a, b) || a.y0 > b.y0)) continue;
       if (!apart(a, b)) continue;
-      const co = Math.max(as[i].co, bs[j].co);
-      if (co < bestCo - EPS) {
+      const key = rectsKey([a, b], ext, pos);
+      if (!bestKey || lexLess(key, bestKey)) {
         best = [a, b];
-        bestCo = co;
+        bestKey = key;
       }
     }
   }
@@ -521,7 +574,7 @@ const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
  * whether it fits (the search), so a rear vent too long for the box gives up before trying positions; its issue then
  * doesn't say whether a driver is in the way too.
  */
-export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = false): VentFit {
+export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = false, pos: VentPos = {}): VentFit {
   const cfg = atWidth(p, cfg0, int.w);
   const m = p.material;
   const t = m.panel;
@@ -548,6 +601,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
       length: cfg.length,
       sharpLength: cfg.size.length,
       ...(cfg.endsApprox ? { endsApprox: true as const } : {}),
+      ...(cfg.flares ? { flares: cfg.flares } : {}),
       insideLength: cfg.insideLength,
       endClearance: int.d - cfg.insideLength - obstacle,
       endFaces: obstacle > EPS ? 'driver' : 'panel',
@@ -560,7 +614,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
     };
   };
 
-  if (cfg.location === 'front') return placeFront(p, int, ext, cfg, finish);
+  if (cfg.location === 'front') return placeFront(p, int, ext, cfg, finish, pos);
 
   // Rear panel: tubes run forward, towards the baffle and the drivers mounted in it. A pair's rounded ends (opening,
   // lip) keep the gap too.
@@ -624,6 +678,8 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
     cursor = Math.max(cursor, r.y1);
   }
   if (ext.h - t - sc - cursor >= row.h) ys.add(clampY((cursor + ext.h - t - sc) / 2 - row.h / 2));
+  // Vent height: the row centred on it, when nothing is in the way.
+  if (pos.height !== undefined) ys.add(clampY(ext.h - pos.height - row.h / 2));
 
   // A tube using a panel as its wall sits flush against that panel.
   let xsUse = xs;
@@ -634,7 +690,7 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
   if (cfg.against === 'top') ysUse = [t];
   if (cfg.against === 'bottom') ysUse = [ext.h - t - row.h];
 
-  let best: { pl: VentPlacement; co: number } | null = null;
+  let best: { pl: VentPlacement; key: number[] } | null = null;
   let leastNeed = Infinity;
   for (const xc of xsUse) {
     const r = xc.tubes ? { ...row, tubes: xc.tubes } : row;
@@ -663,9 +719,9 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
       const need = bareNeed + obstacle;
       leastNeed = Math.min(leastNeed, need);
       if (int.d < need - EPS) continue;
-      // Every position that keeps Vent back (min) is as good for the free space: the one nearest the panel centre wins.
-      const co = centreOffset(rects, ext);
-      if (!best || co < best.co - EPS) best = { pl: finish(rects, obstacle), co };
+      // Every position that keeps Vent back (min) is as good for the free space: the placement order decides.
+      const key = rectsKey(rects, ext, pos);
+      if (!best || lexLess(key, best.key)) best = { pl: finish(rects, obstacle), key };
     }
   }
   if (best) return { placement: best.pl };
@@ -699,12 +755,13 @@ export interface VentChoice {
 
 /**
  * The best fitting placement of each preference group, most preferred group first. Within a group:
- * front → side by side → stacked → apart → nearest the panel centre.
+ * front → side by side → stacked → apart → placement order (`posKey`).
  */
 function* groupBests(
   configs: VentConfig[],
   p: Project,
   intFor: (cfg: VentConfig) => Dims | null,
+  pos: VentPos,
 ): Generator<VentChoice> {
   const t = p.material.panel;
   let i = 0;
@@ -718,11 +775,10 @@ function* groupBests(
       if (best && lexLess(best.key.slice(0, 2), head)) continue;
       const int = intFor(cfg);
       if (!int) continue;
-      const { placement } = placeVent(p, int, cfg, true);
+      const { placement } = placeVent(p, int, cfg, true, pos);
       if (!placement) continue;
       const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
-      const co = Math.max(...placement.centres.map((c) => Math.hypot(c.x - ext.w / 2, c.y - ext.h / 2)));
-      const key = [...head, co];
+      const key = [...head, ...posKey(placement.centres, ext, pos)];
       if (!best || lexLess(key, best.key)) best = { cfg, int, placement, key };
     }
     if (best) yield best;
@@ -731,11 +787,17 @@ function* groupBests(
 
 /**
  * Pick the best fitting placement. `intFor` gives the box for a configuration (its volume depends on the
- * vent's displacement) or null when that box breaks a dimension limit.
+ * vent's displacement) or null when that box breaks a dimension limit. `pos`: where the vent goes among the spots
+ * that fit (it never changes what fits).
  * Preference: larger size → fewer vents → roundest shape → (within a group) see `groupBests`.
  */
-export function chooseVent(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null): VentChoice | null {
-  for (const b of groupBests(configs, p, intFor)) return b;
+export function chooseVent(
+  configs: VentConfig[],
+  p: Project,
+  intFor: (cfg: VentConfig) => Dims | null,
+  pos: VentPos = {},
+): VentChoice | null {
+  for (const b of groupBests(configs, p, intFor, pos)) return b;
   return null;
 }
 

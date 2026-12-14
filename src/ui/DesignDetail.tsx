@@ -133,6 +133,13 @@ export function DesignDetail({ project, result, diagnosis, onSave, locked }: Pro
 
 const ARRANGEMENT: Record<VentPlacement['arrangement'], string> = { single: '', side: 'side by side', stacked: 'stacked', apart: 'apart' };
 
+/** The flare radii in the overall length: `2 × 20 mm`, or `20 + 6 mm` when the inner end is rounded less. */
+function flaresText(f: VentPlacement['flares']): string {
+  if (!f) return '';
+  const [o, i] = [r1(f.outer), r1(f.inner)];
+  return o === i ? `2 × ${o} mm` : `${o} + ${i} mm`;
+}
+
 /** Tooltip of the jet hint. */
 const JET_HINT =
   'Air leaving the vent’s inner end into the box. Estimate from synthetic-jet research, not verified on loudspeaker vents. The jet’s energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.';
@@ -156,7 +163,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       'Length',
       added > 0.05 ? (
         <>
-          {Math.round(v.length)} mm <span className="detail">overall, flares included ({Math.round(v.sharpLength)} mm with sharp ends)</span>
+          {Math.round(v.length)} mm <span className="detail">incl. flares, {flaresText(v.flares)}</span>
           {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
         </>
       ) : (

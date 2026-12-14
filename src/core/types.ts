@@ -356,6 +356,8 @@ export interface VentPlacement {
   sharpLength: number;
   /** A rounded end is beyond the computed range: the length added for it is approximate. */
   endsApprox?: true;
+  /** Rounded ends: the flare radius at the panel face and at the inner end, mm (each is that much of `length`). */
+  flares?: { outer: number; inner: number };
   /** Tube length inside the box. */
   insideLength: number;
   /** Free space at the inner end, from the lip (to the opposite panel or a driver behind/in front of it). */
