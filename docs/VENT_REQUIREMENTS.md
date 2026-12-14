@@ -317,9 +317,24 @@ jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in nois
 
 ## 8. Folded vents
 
-Not built yet: the app has no folded vents. Their tuning rules are ready in
+A vent that doesn't fit straight is folded once, as a U (draft, branch `folded-vents`). Tuning rules:
 [src/core/ventFold.ts](../src/core/ventFold.ts) (rules and test values: [plans/FOLDED_VENT_PLAN.md](plans/FOLDED_VENT_PLAN.md);
-derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)).
+derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)). Layout: `foldConfig` in
+[src/core/vent.ts](../src/core/vent.ts).
+
+**When.** For each vent size the solver tries the straight vents first, then the same vents folded; a folded vent is
+used only where no straight one fits (it ranks after them). Pairs and slots fold the same way.
+
+**Shape.** Leg 1 runs in from the mounting panel, turns 180° and leg 2 runs back towards that panel, ending Vent back
+(min) from its inner face. Leg 2 is above leg 1 (below when leg 1 is against the top panel). Both legs reach the same
+depth, the least for the length:
+- rectangular tube or slot: the turn goes around leg 1's wall (the divider, as thick as the vent's wall) with a gap of
+  Turn gap (min) × w (w the airway's height); the fold has an end wall as thick;
+- round tube: two mitred 90° bends, the legs side by side (OD apart, plus a flare's lip).
+
+The vent is not folded when leg 2 would be shorter than ¾ w (¾ D) past its corner. The footprint checks treat the whole
+U as the tube: the flange gap and the other drivers are kept from all of it, not only from leg 1's opening.
+Displacement is the U's outside volume; the inner end has the panel in front of it (the jet hint looks there).
 
 **Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centreline length,
 so a folded vent is built longer, keeping the .vxe's L_eff = L + k·D₁; Fb and f₁ stay as VituixCAD predicts. One sharp
@@ -340,13 +355,13 @@ w is the channel's side in the plane of the turn; the result holds for any depth
 ends are independent while a wall separates each leg from the room or the box. Beyond the computed range (a corner
 block larger than w, a gap under ½ w or over 3 w) the length is marked approximate.
 
-**Turn gap (min), 1 × w** (a hard minimum; it joins the Rules with folded vents): the least gap between a divider's
+**Turn gap (min), 1 × w** (a hard minimum, in the Rules; folded vents are built with it exactly): the least gap between a divider's
 end and the panel it turns against. Narrower, the gap is the vent's throat, so the air there moves faster than the
 velocity hints show, losses rise quickly, and the turn's tuning becomes sensitive to the exact gap. It mirrors Vent
 back (min). With it, and legs as wide as the vent, the velocities and their limits stay as for a straight vent.
 
 **Losses** are mentioned, not modelled: in steady flow a sharp bend loses about as much as one vent end, and a sharp
-180° turn as much as both ends together or more. A folded vent gets the note `Folded: bends add flow loss (more
+180° turn as much as both ends together or more. A folded vent's Fold row says `bends add flow loss (more
 compression and noise at high level than VituixCAD shows)`.
 
 ## 9. Assumptions and limits of this draft

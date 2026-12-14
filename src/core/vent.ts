@@ -4,6 +4,7 @@ import type {
   PanelSide,
   Project,
   VentArrangement,
+  VentFold,
   VentLocation,
   VentPick,
   VentPlacement,
@@ -17,6 +18,7 @@ import { rule } from './rules';
 import { ventCounts, ventSizing, type VentSize } from './ventTuning';
 import { pipeInner } from './pipes';
 import { flareRadius, roundedEndsLength } from './ventEnds';
+import { foldedLength, type Bend } from './ventFold';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -188,6 +190,14 @@ export interface VentConfig {
   faceGrow: number;
   lipGrow: number;
   displacementL: number;
+  /**
+   * Folded once (see `foldConfig`): `shape` is then the whole footprint (both legs), `length` the centreline,
+   * `insideLength` the depth the fold takes and `endGap` 0 (its far end is closed; leg 2's opening keeps Vent back (min)
+   * from the mounting panel).
+   */
+  fold?: VentFold;
+  /** Folded: the same vent straight. */
+  straight?: VentConfig;
 }
 
 /** Shape groups for one size: a pipe is that pipe (inner Ø, its own wall). */
@@ -201,102 +211,194 @@ function sizeShapes(p: Project, size: VentSize): VentShape[][] {
 
 /**
  * Every size × count × shape × location × arrangement the requirements allow, in preference order. `sizes`: the
- * sizes to build (default: what `ventSizing` allows).
+ * sizes to build (default: what `ventSizing` allows). Each size is tried straight first, then folded once (its own
+ * preference groups, after the straight ones): a vent is folded only when no straight vent of its size fits.
  */
 export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes): VentConfig[] {
   const out: VentConfig[] = [];
   let rank = 0;
   for (const size of sizes) {
-    const { count, length } = size;
-    for (const group of sizeShapes(p, size)) {
-      let any = false;
-      // Flared ends: the vent is built longer by as much as they take off its effective length (same per location).
-      // A round tube flares outward at its inner end; a rectangular one has the edge of its wall rounded over, which
-      // can't take more than the wall's thickness.
-      const flare = flareRadius(p.vent);
-      const ends = group.map((base) => {
-        const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
-        const cut = base.section.kind === 'rect';
-        const inner = cut ? Math.min(flare, wall) : flare;
-        return { wall, cut, inner, ...roundedEndsLength(base.section, flare, inner) };
-      });
-      for (const location of ventLocations(p.vent)) {
-        const insideLength = ventInsideLength(p, location, length);
-        for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
-          if (p.vent.shape === 'slot') {
-            // A tube can't be shorter than the panel it goes through.
-            if (length < panelAt(p, location) - EPS) continue;
-            for (const against of ['bottom', 'top'] as const) {
-              const shape = slotShape(size.areaCm2 * 100, Math.sqrt(size.areaCm2 * 100), 0);
-              any = true;
-              out.push({
-                shape,
-                against,
-                slot: true,
-                count,
-                rank,
-                size,
-                location,
-                arrangement,
-                length,
-                insideLength,
-                endGap: 0,
-                faceGrow: 0,
-                lipGrow: 0,
-                displacementL: ventDisplacementL(shape, insideLength, count),
-              });
-            }
-            continue;
-          }
-          group.forEach((base, gi) => {
-            const built = length + ends[gi].added;
-            // A tube can't be shorter than the panel it goes through.
-            if (built < panelAt(p, location) - EPS) return;
-            const inside = ventInsideLength(p, location, built);
-            const { wall, cut } = ends[gi];
-            // Against a panel the opening's rounded edge runs onto that panel's edge: it must fit in its thickness.
-            const againstOk = flare <= p.material.panel + EPS;
-            const variants: Against[] =
-              base.section.kind === 'rect' && againstOk ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
-            for (const against of variants) {
-              const shape = againstShape(base, against, rectVentWall(p.material));
-              any = true;
-              out.push({
-                shape,
-                against,
-                count,
-                rank,
-                size,
-                location,
-                arrangement,
-                length: built,
-                ...(ends[gi].approximate ? { endsApprox: true as const } : {}),
-                ...(flare > 0 ? { flares: { outer: flare, inner: ends[gi].inner } } : {}),
-                insideLength: inside,
-                endGap: ventEndGap(shape.section, p),
-                faceGrow: Math.max(0, flare - wall),
-                lipGrow: cut ? 0 : flare,
-                displacementL: ventDisplacementL(shape, inside, count),
-              });
-            }
-          });
-        }
-      }
-      if (any) rank++;
+    const straight = sizeShapes(p, size).map((group) => groupConfigs(p, size, group));
+    const folded = straight.map((group) =>
+      group.flatMap((c) => {
+        if (!c.slot) return foldConfig(p, c) ?? [];
+        // A slot's fold depends on its box width (`atWidth`): until then, lower bounds.
+        return [{ ...foldConfig(p, c, true)!, insideLength: 0, displacementL: 0 }];
+      }),
+    );
+    for (const group of [...straight, ...folded]) {
+      if (group.length === 0) continue;
+      for (const c of group) out.push({ ...c, rank });
+      rank++;
     }
   }
   return out;
 }
 
-/** The configuration in a box `intW` wide inside: a slot spans that width; anything else stays as it is. */
-export function atWidth(p: Project, cfg: VentConfig, intW: number): VentConfig {
+/** The straight configurations of one shape group of one size (rank to be set). */
+function groupConfigs(p: Project, size: VentSize, group: VentShape[]): VentConfig[] {
+  const out: VentConfig[] = [];
+  const { count, length } = size;
+  // Flared ends: the vent is built longer by as much as they take off its effective length (same per location).
+  // A round tube flares outward at its inner end; a rectangular one has the edge of its wall rounded over, which
+  // can't take more than the wall's thickness.
+  const flare = flareRadius(p.vent);
+  const ends = group.map((base) => {
+    const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
+    const cut = base.section.kind === 'rect';
+    const inner = cut ? Math.min(flare, wall) : flare;
+    return { wall, cut, inner, ...roundedEndsLength(base.section, flare, inner) };
+  });
+  for (const location of ventLocations(p.vent)) {
+    const insideLength = ventInsideLength(p, location, length);
+    for (const arrangement of ventArrangements(p.vent, location, count, p.symmetric)) {
+      if (p.vent.shape === 'slot') {
+        // A tube can't be shorter than the panel it goes through.
+        if (length < panelAt(p, location) - EPS) continue;
+        for (const against of ['bottom', 'top'] as const) {
+          const shape = slotShape(size.areaCm2 * 100, Math.sqrt(size.areaCm2 * 100), 0);
+          out.push({
+            shape,
+            against,
+            slot: true,
+            count,
+            rank: 0,
+            size,
+            location,
+            arrangement,
+            length,
+            insideLength,
+            endGap: 0,
+            faceGrow: 0,
+            lipGrow: 0,
+            displacementL: ventDisplacementL(shape, insideLength, count),
+          });
+        }
+        continue;
+      }
+      group.forEach((base, gi) => {
+        const built = length + ends[gi].added;
+        // A tube can't be shorter than the panel it goes through.
+        if (built < panelAt(p, location) - EPS) return;
+        const inside = ventInsideLength(p, location, built);
+        const { wall, cut } = ends[gi];
+        // Against a panel the opening's rounded edge runs onto that panel's edge: it must fit in its thickness.
+        const againstOk = flare <= p.material.panel + EPS;
+        const variants: Against[] =
+          base.section.kind === 'rect' && againstOk ? [null, ...againstOptions(arrangement, p.symmetric)] : [null];
+        for (const against of variants) {
+          const shape = againstShape(base, against, rectVentWall(p.material));
+          out.push({
+            shape,
+            against,
+            count,
+            rank: 0,
+            size,
+            location,
+            arrangement,
+            length: built,
+            ...(ends[gi].approximate ? { endsApprox: true as const } : {}),
+            ...(flare > 0 ? { flares: { outer: flare, inner: ends[gi].inner } } : {}),
+            insideLength: inside,
+            endGap: ventEndGap(shape.section, p),
+            faceGrow: Math.max(0, flare - wall),
+            lipGrow: cut ? 0 : flare,
+            displacementL: ventDisplacementL(shape, inside, count),
+          });
+        }
+      });
+    }
+  }
+  return out;
+}
+
+/** A 90° mitred bend of a round vent of inner Ø `dia`. */
+const mitre = (dia: number): Bend => ({ kind: 'elbow', dia, angle: 90, radius: 0 });
+
+/**
+ * The configuration folded once: a U-turn back towards the panel it is mounted in (see `VentFold`). Leg 2 lies above
+ * leg 1 (below, when leg 1 is against the top panel) and opens Vent back (min) from the mounting panel; both legs are
+ * as deep, so the fold takes the least depth. A rectangular vent or slot turns around a divider (leg 1's wall) at
+ * Turn gap (min), against an end wall as thick; a round one through two 90° mitred bends, leg 2 far enough from leg 1
+ * for its flare. The turn counts for less than its centreline, so the centreline is built longer by `foldedLength`
+ * (ventFold.ts): Fb stays the same. Null when leg 2 would be shorter than 0.75 w past its corner (then the opening
+ * would change the turn; see docs/plans/FOLDED_VENT_PLAN.md §3.5), unless `keepShort` (a slot before its width is
+ * known).
+ */
+function foldConfig(p: Project, cfg: VentConfig, keepShort = false): VentConfig | null {
+  const s = cfg.shape.section;
+  const { outerW, outerH } = cfg.shape;
+  const open = cfg.endGap;
+  const tp = panelAt(p, cfg.location);
+  let bends: Bend[];
+  // Centre-to-centre distance of the legs (the footprint grows by as much), corner points to the outside of the
+  // fold's end, and the least length of leg 2 past its corner.
+  let spacing: number;
+  let beyond: number;
+  let minLeg2: number;
+  let rect: { gap: number; divider: number } | undefined;
+  if (s.kind === 'round') {
+    spacing = outerW + cfg.lipGrow;
+    bends = [mitre(s.dia), mitre(s.dia)];
+    beyond = outerW / 2;
+    minLeg2 = Math.max(0.75 * s.dia, outerW / 2);
+  } else {
+    // The legs are stacked: the turn is in the vertical plane, so its width is the airway's height.
+    const divider = rectVentWall(p.material);
+    const w = s.h;
+    const gap = rule(p, 'turnGapMin') * w;
+    spacing = w + divider;
+    bends = [{ kind: 'turn', width: w, gap, divider }];
+    beyond = gap / 2 + divider;
+    minLeg2 = Math.max(0.75 * w, gap / 2);
+    rect = { gap, divider };
+  }
+  const turn = foldedLength(bends);
+  const length = cfg.length + turn.added;
+  // Centreline: the mounting panel, leg 1 to its corner, across, and leg 2 back to its opening.
+  const corner = (length - tp - spacing + open) / 2;
+  if (!keepShort && corner - open < minLeg2 - EPS) return null;
+  const depth = corner + beyond;
+  // Leg 1 takes the whole depth; leg 2 (its airway and far wall) only from its opening on. Round: the pipes' lengths.
+  const displacementL =
+    s.kind === 'round'
+      ? ((Math.PI * outerW ** 2) / 4) * (2 * corner - open + spacing) * cfg.count / MM3_PER_L
+      : (outerW * (outerH * depth + spacing * (depth - open)) * cfg.count) / MM3_PER_L;
+  return {
+    ...cfg,
+    shape: { ...cfg.shape, outerH: outerH + spacing },
+    length,
+    insideLength: depth,
+    endGap: 0,
+    displacementL,
+    straight: cfg,
+    fold: {
+      dir: cfg.against === 'top' ? 'down' : 'up',
+      leg1H: outerH,
+      spacing,
+      corner,
+      open,
+      ...rect,
+      added: turn.added,
+      ...(turn.approximate ? { approximate: true as const } : {}),
+    },
+  };
+}
+
+/**
+ * The configuration in a box `intW` wide inside: a slot spans that width (folded: then folded); anything else stays as
+ * it is. Null for a folded slot too short to fold at this width.
+ */
+export function atWidth(p: Project, cfg: VentConfig, intW: number): VentConfig | null {
   if (!cfg.slot) return cfg;
+  if (cfg.straight) return foldConfig(p, atWidth(p, cfg.straight, intW)!);
   const shape = slotShape(cfg.size.areaCm2 * 100, intW, rectVentWall(p.material));
   return { ...cfg, shape, endGap: ventEndGap(shape.section, p), displacementL: ventDisplacementL(shape, cfg.insideLength, cfg.count) };
 }
 
 /** Volume the configuration's tubes take in a box `intW` wide inside, litres. */
-export const ventDisplacementAt = (p: Project, cfg: VentConfig, intW: number): number => atWidth(p, cfg, intW).displacementL;
+export const ventDisplacementAt = (p: Project, cfg: VentConfig, intW: number): number =>
+  atWidth(p, cfg, intW)?.displacementL ?? cfg.displacementL;
 
 /**
  * The box for a configuration whose volume depends on the vent: `solve(litres)` gives the box for a gross volume plus
@@ -576,6 +678,7 @@ const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
  */
 export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = false, pos: VentPos = {}): VentFit {
   const cfg = atWidth(p, cfg0, int.w);
+  if (!cfg) return { issue: `${cfg0.location} slot: too short to fold` };
   const m = p.material;
   const t = m.panel;
   const c = p.clearances.basket;
@@ -600,11 +703,13 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
       open,
       length: cfg.length,
       sharpLength: cfg.size.length,
+      ...(cfg.fold ? { fold: cfg.fold } : {}),
       ...(cfg.endsApprox ? { endsApprox: true as const } : {}),
       ...(cfg.flares ? { flares: cfg.flares } : {}),
       insideLength: cfg.insideLength,
-      endClearance: int.d - cfg.insideLength - obstacle,
-      endFaces: obstacle > EPS ? 'driver' : 'panel',
+      // Folded: leg 2 opens towards the mounting panel, clear of drivers (the footprint is).
+      endClearance: cfg.fold ? cfg.fold.open : int.d - cfg.insideLength - obstacle,
+      endFaces: obstacle > EPS && !cfg.fold ? 'driver' : 'panel',
       displacementL: cfg.displacementL,
       areaCm2: cfg.size.areaCm2,
       resonanceHz: cfg.size.resonanceHz,
@@ -744,7 +849,7 @@ export function ventKey(cfg: VentConfig): string {
         ? `pipe ${cfg.size.pipe.od}`
         : 'round'
       : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
-  return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec].join('|');
+  return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec, ...(cfg.fold ? ['folded'] : [])].join('|');
 }
 
 export interface VentChoice {
@@ -826,6 +931,18 @@ export function ventIssues(configs: VentConfig[], p: Project, intFor: (cfg: Vent
     }
   }
   return out;
+}
+
+/**
+ * A folded vent's leg 1 as a straight placement (its tube and the opening, at its own centres), and how far leg 2's
+ * airway is from leg 1's, in y (external mm, + = down). Leg 2 takes the rest of the footprint: `fold.spacing` high.
+ */
+export function foldedLeg1(pl: VentPlacement): { leg1: VentPlacement; dy: number } {
+  const f = pl.fold!;
+  const s = f.dir === 'up' ? -1 : 1;
+  const shift = (-s * (pl.outerH - f.leg1H)) / 2;
+  const { fold: _fold, ...rest } = pl;
+  return { leg1: { ...rest, outerH: f.leg1H, centres: pl.centres.map((c) => ({ x: c.x, y: c.y + shift })) }, dy: s * f.spacing };
 }
 
 /**

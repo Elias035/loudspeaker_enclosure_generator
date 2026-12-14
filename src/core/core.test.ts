@@ -34,7 +34,8 @@ import {
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
 import { freedoms, pickOf } from './freedoms';
 import { roundedEndsLength } from './ventEnds';
-import { vituixcadVent } from '../ui/ventText';
+import { bendDeltaL } from './ventFold';
+import { describeVent, vituixcadVent } from '../ui/ventText';
 import type { Constraint, DimKey, Driver, Project, VentPick, VentPlacement, VentSpec } from './types';
 
 const woofer: Driver = { id: 'w', name: 'W', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 };
@@ -317,13 +318,18 @@ describe('vent', () => {
     expect(ventEndGap({ kind: 'round', dia: 50 }, { rules: { ventBackMin: 2 } })).toBeCloseTo(100, 9);
   });
 
-  it('depth minimum comes from the vent length + the end gap', () => {
+  it('depth minimum comes from the vent length + the end gap, folded when that takes less', () => {
+    // Straight: inside length 300 − 18 (front and rear alike) + 1 × Ø 50.
+    const straight = (q: Project) => Math.min(...ventConfigs(q).filter((c) => !c.fold).map((c) => c.insideLength + c.endGap));
+    expect(straight(bassReflex({ length: 300 }))).toBeCloseTo(282 + 50, 9);
+    expect(straight(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }))).toBeCloseTo(282 + 100, 9);
+    // Folded: centreline 300 + 2 × 0.392 × 50 (two mitred bends), legs 56 apart (Ø 56 outside), leg 2's opening
+    // Vent back (min) from the panel: the corners at (339.2 − 18 − 56 + gap) / 2, the bends' outside 28 beyond.
     const r = computeRanges(bassReflex({ length: 300 }));
-    // inside length 300 − 18 (front and rear alike) + 1 × Ø 50
-    expect(r.d.min.value).toBeCloseTo(282 + 50, 9);
-    const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
-    expect(r2.d.min.value).toBeCloseTo(282 + 100, 9);
+    expect(r.d.min.value).toBeCloseTo((339.2 - 18 - 56 + 50) / 2 + 28, 9);
     expect(r.d.min.label).toBe('vent length');
+    const r2 = computeRanges(bassReflex({ length: 300 }, { rules: { ventBackMin: 2 } }));
+    expect(r2.d.min.value).toBeCloseTo((339.2 - 18 - 56 + 100) / 2 + 28, 9);
   });
 
   it('every bassReflex point holds net + displacements + vent, and keeps the end free', () => {
@@ -546,8 +552,8 @@ describe('vent', () => {
     }
   });
 
-  it('a vent too long for the depth limit is blamed on the vent length', () => {
-    const vp = withDims(bassReflex({ length: 400 }), { d: 300 });
+  it('a vent too long for the depth limit, even folded, is blamed on the vent length', () => {
+    const vp = withDims(bassReflex({ length: 800 }), { d: 300 });
     const res = feasibleSet(vp);
     expect(res.points).toHaveLength(0);
     expect(res.diagnosis.join(' ')).toMatch(/vent length/);
@@ -725,7 +731,7 @@ describe('slot vent', () => {
   it('is one vent, along the bottom or the top panel, whatever the number of vents asks', () => {
     const cfgs = ventConfigs(slot({ count: 2, location: 'rear' }));
     expect(cfgs.every((c) => c.slot && c.count === 1 && c.arrangement === 'single')).toBe(true);
-    expect(cfgs.map((c) => c.against)).toEqual(['bottom', 'top']);
+    expect(cfgs.map((c) => `${c.against}${c.fold ? ' folded' : ''}`)).toEqual(['bottom', 'top', 'bottom folded', 'top folded']);
   });
 
   it('spans the inside width, keeps the area; the shelf is its only own wall', () => {
@@ -1024,10 +1030,13 @@ describe('one vent per box', () => {
     expect(cells.size).toBe(res.points.length);
   });
 
-  it('a design keeps its vent in the Design card', () => {
+  it('a design keeps its vent in the Design card, straight or folded', () => {
     const vp = bassReflex({ shape: 'rect', count: 'auto', areaCm2: 40 });
     const res = feasibleSet(vp);
-    for (const pt of res.points.filter((_, i) => i % 7 === 0)) {
+    const every = Math.ceil(res.points.length / 25);
+    const some = res.points.filter((_, i) => i % every === 0);
+    expect(some.some((pt) => pt.vent!.fold) && some.some((pt) => !pt.vent!.fold)).toBe(true);
+    for (const pt of some) {
       const r = exactSolve(vp, { w: pt.ext.w, h: pt.ext.h }, pickOf(pt.vent!))!;
       expect(r.ventKey).toBe(pt.ventKey);
       expect(r.box.ext.d).toBeCloseTo(pt.ext.d, 6);
@@ -1164,5 +1173,102 @@ describe('rectangular drivers', () => {
   it('the tweeter is the smallest flange by its longer side', () => {
     expect(tweeterOf([woofer, amt])?.id).toBe('amt');
     expect(tweeterOf([amt, tweeter])?.id).toBe('t');
+  });
+});
+
+describe('folded vent', () => {
+  // Ø 50 round, 300 mm, front: straight it needs 282 + 50 mm of depth inside the box.
+  const long = (vent: TestVent = {}, extra: Partial<Project> = {}) => bassReflex({ length: 300, location: 'front', ...vent }, extra);
+  const int = { w: 184, h: 564, d: 250 };
+
+  it('only when the vent does not fit straight: the same size, folded once', () => {
+    const vp = long();
+    const cfgs = ventConfigs(vp);
+    expect(chooseVent(cfgs, vp, () => ({ ...int, d: 340 }))!.placement.fold).toBeUndefined();
+    const ch = chooseVent(cfgs, vp, () => int)!;
+    expect(ch.placement.fold).toBeDefined();
+    expect(ch.placement.areaCm2).toBeCloseTo(A50, 9);
+    expect(ch.cfg.rank).toBeGreaterThan(cfgs.find((c) => !c.fold)!.rank);
+    expect(describeVent(ch.placement)).toBe('front, Ø 50 × 339 mm, folded up');
+  });
+
+  it('round: two mitred bends add 2 × 0.392 D; both legs as deep; leg 2 opens Vent back (min) from the baffle', () => {
+    const vp = long();
+    const pl = chooseVent(ventConfigs(vp), vp, () => int)!.placement;
+    const f = pl.fold!;
+    expect(f.added).toBeCloseTo(2 * 0.392 * 50, 9);
+    expect(pl.length).toBeCloseTo(300 + f.added, 9);
+    expect(pl.sharpLength).toBeCloseTo(300, 9);
+    // Centreline: baffle 18, leg 1 to the corners, 56 across (Ø 56 outside, touching), leg 2 back to 50 mm from the baffle.
+    expect(f.spacing).toBeCloseTo(56, 9);
+    expect(f.open).toBeCloseTo(50, 9);
+    expect(18 + f.corner + f.spacing + (f.corner - f.open)).toBeCloseTo(pl.length, 9);
+    expect(pl.insideLength).toBeCloseTo(f.corner + 28, 9);
+    expect(pl.endClearance).toBeCloseTo(50, 9);
+    expect(pl.endFaces).toBe('panel');
+    expect([pl.outerW, pl.outerH, f.leg1H]).toEqual([expect.closeTo(56, 9), expect.closeTo(112, 9), expect.closeTo(56, 9)]);
+    // The pipes: leg 1, leg 2 and the piece across, Ø 56 outside.
+    expect(pl.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (2 * f.corner - 50 + 56)) / 1e6, 9);
+  });
+
+  it('rectangular: turns around its wall at Turn gap (min) × the airway height, against an end wall as thick', () => {
+    const vp = long({ shape: 'rect', areaCm2: 64, maxAspect: 1 });
+    for (const [turnGapMin, gap] of [[undefined, 80], [1.5, 120]] as const) {
+      const q = turnGapMin === undefined ? vp : { ...vp, rules: { ...vp.rules, turnGapMin } };
+      const cfg = ventConfigs(q).find((c) => c.fold && c.against === null)!;
+      const f = cfg.fold!;
+      expect(f.gap).toBeCloseTo(gap, 9);
+      expect(f.divider).toBe(3);
+      expect(f.added).toBeCloseTo(-bendDeltaL({ kind: 'turn', width: 80, gap, divider: 3 }).dL, 9);
+      expect(cfg.length).toBeCloseTo(300 + f.added, 9);
+      // 80 × 80 airways stacked with the divider between: 83 apart, the footprint 86 wide and 86 + 83 high.
+      expect(f.spacing).toBeCloseTo(83, 9);
+      expect(cfg.shape.outerH).toBeCloseTo(86 + 83, 9);
+      expect(cfg.insideLength).toBeCloseTo(f.corner + gap / 2 + 3, 9);
+      expect(18 + 2 * f.corner + 83 - f.open).toBeCloseTo(cfg.length, 9);
+    }
+  });
+
+  it('leg 2 goes down from a tube against the top panel, else up', () => {
+    const cfgs = ventConfigs(long({ shape: 'rect', areaCm2: 64, maxAspect: 1 })).filter((c) => c.fold);
+    expect(cfgs.find((c) => c.against === 'top')!.fold!.dir).toBe('down');
+    expect(cfgs.find((c) => c.against === 'bottom')!.fold!.dir).toBe('up');
+    expect(cfgs.find((c) => c.against === null)!.fold!.dir).toBe('up');
+  });
+
+  it('not when leg 2 would end less than 0.75 w past its corner', () => {
+    expect(ventConfigs(bassReflex({ length: 100 })).some((c) => c.fold)).toBe(false);
+    expect(ventConfigs(bassReflex({ length: 300 })).some((c) => c.fold)).toBe(true);
+  });
+
+  it('search: a depth too shallow for the straight vent gets it folded, inside the box', () => {
+    const vp = withDims(bassReflex({ length: 300 }), { d: 290 });
+    const res = feasibleSet(vp);
+    expect(res.points.length).toBeGreaterThan(0);
+    for (const pt of res.points) {
+      const v = pt.vent!;
+      expect(v.fold).toBeDefined();
+      expect(v.insideLength).toBeLessThanOrEqual(pt.int.d + 1e-9);
+      expect(v.endClearance).toBeGreaterThanOrEqual(ventEndGap(v.section, vp) - 1e-9);
+      const want = res.grossL + v.displacementL;
+      expect(Math.abs(internalLitres(pt.int) - want) / want).toBeLessThan(1e-9);
+    }
+    // The Design card solves the same folded vent again.
+    for (const pt of res.points.filter((_, i) => i % 5 === 0)) {
+      const r = exactSolve(vp, { w: pt.ext.w, d: pt.ext.d }, pickOf(pt.vent!))!;
+      expect(r.ventKey).toBe(pt.ventKey);
+      expect(r.vent!.fold).toEqual(pt.vent!.fold);
+    }
+  });
+
+  it('slot: folded at its box width, the airway height setting the turn, the shelf its divider', () => {
+    const vp = bassReflex({ shape: 'slot', areaCm2: 60, wall: 10, length: 400, location: 'rear' });
+    const cfg = ventConfigs(vp).find((c) => c.fold && c.against === 'bottom')!;
+    const pl = placeVent(vp, { w: 200, h: 500, d: 260 }, cfg).placement!;
+    // 200 wide inside: a 30 mm airway, legs 40 apart, the footprint 80 high (two airways and shelves).
+    expect([pl.fold!.gap, pl.fold!.spacing, pl.outerH]).toEqual([expect.closeTo(30, 9), expect.closeTo(40, 9), expect.closeTo(80, 9)]);
+    expect(pl.length).toBeCloseTo(400 - bendDeltaL({ kind: 'turn', width: 30, gap: 30, divider: 10 }).dL, 9);
+    expect(ventDisplacementAt(vp, cfg, 200)).toBeCloseTo(pl.displacementL, 9);
+    expect(placeVent(vp, { w: 200, h: 500, d: 250 }, cfg).placement).toBeUndefined();
   });
 });

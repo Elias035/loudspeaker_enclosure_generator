@@ -64,6 +64,7 @@ export function jetHint(p: Project, pl: VentPlacement): JetHint | null {
   const stroke = (ref.stroke * p.vent.areaCm2) / pl.areaCm2;
   const formsV = (ref.inputV * jetFormsAt(pl)) / stroke;
   const reachesV = Math.max(formsV, (ref.inputV * pl.endClearance) / stroke);
-  const surface = pl.endFaces === 'driver' ? 'driver' : pl.location === 'front' ? 'back panel' : 'front panel';
+  // A folded vent's inner end (leg 2) faces the panel it is mounted in.
+  const surface = pl.endFaces === 'driver' ? 'driver' : (pl.location === 'front') !== !!pl.fold ? 'back panel' : 'front panel';
   return { formsV, reachesV, inputV: ref.inputV, surface, stroke };
 }

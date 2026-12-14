@@ -12,7 +12,18 @@ import { ventSizing } from './ventTuning';
  * from the volume, or still free (a slider over the designs that fit, or a choice between vent options).
  */
 
-export type FreedomKey = DimKey | 'drivers' | 'twHeight' | 'twTop' | 'ventSize' | 'ventCount' | 'ventLocation' | 'ventArrangement' | 'ventAspect' | 'ventPosition';
+export type FreedomKey =
+  | DimKey
+  | 'drivers'
+  | 'twHeight'
+  | 'twTop'
+  | 'ventSize'
+  | 'ventCount'
+  | 'ventLocation'
+  | 'ventArrangement'
+  | 'ventAspect'
+  | 'ventFold'
+  | 'ventPosition';
 /** The vent parts a chooser sets ('size': a standard pipe by its outer Ø, Snap Ø). */
 export type ChoicePart = PickPart;
 
@@ -267,6 +278,12 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
         : { key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'square (Max squeeze 1 : 1)' } },
     );
   }
+  // Folded only when the vent doesn't fit straight; how it folds follows from the box and the rules.
+  out.push({
+    key: 'ventFold',
+    name: 'Fold',
+    status: { kind: 'fixed', by: v.fold ? 'folded once: too long to fit straight' : 'straight: it fits' },
+  });
   out.push(heightFreedom(inp, v));
   return out;
 }

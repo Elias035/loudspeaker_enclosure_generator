@@ -92,7 +92,7 @@ export function computeRanges(p: Project): Ranges {
       mins.d.push({
         value: Math.min(...need),
         label: 'vent length',
-        reason: 'vent length inside the box + free space at its end (Vent back (min))',
+        reason: 'vent length inside the box + free space at its inner end (Vent back (min)); folded once, when that takes less depth',
       });
     }
   }

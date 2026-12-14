@@ -322,8 +322,9 @@ performance goals: the Vent size row in Free parameters shows air velocity and f
   (`.freedoms`): Width · Height · Depth · Driver position (fixed by the setting; with auto,
   two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
   and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
-  Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Vent height (a slider,
-  box bottom to the vent centre, over the heights between the bottom and top panels: the vent goes as near as it fits,
+  Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Fold (`fixed:
+  straight: it fits` or `fixed: folded once: too long to fit straight`) · Vent height (a slider,
+  box bottom to the vent centre (a folded vent: the U's centre), over the heights between the bottom and top panels: the vent goes as near as it fits,
   the blue dot showing where; a slot: `fixed: slot: along the bottom panel`; when the vent sits off the centre line and
   its mirror image is just as good, a **Right** checkbox right of the slider, as Snap Ø, moves it to the right). A DOF that
   something else decides has a dimmed name and `fixed: <what>` in the control cell (`fixed:` is a hanging label:
@@ -359,7 +360,10 @@ Its status (✓ or what doesn't fit) is at the top of the Constraints card, not 
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `incl. flares, 2 × 20 mm` after it (the flare radii, panel face and inner end; `20 + 6 mm` when a rectangular tube's inner end is rounded less), the
 reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `flare beyond the computed
-range: approximate`) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
+range: approximate`; a folded vent: `339 mm centreline, incl. 39 mm for the turn` and, beyond the computed range,
+`fold beyond the computed range: approximate`) · Fold (folded vents only: `U-turn up, 186 mm deep`, dimmed `turn gap
+40 mm` or `2 × 90° bends`, and a dimmed line under it, `bends add flow loss (more compression and noise at high level
+than VituixCAD shows)`, the loss as its tooltip) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
 `▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)
 `at the set input` / `above 9.8 V` · Jet reaches (estimate) `back panel, above 29 V` (or `front panel`, `driver`);
 tooltips say what each is and that the jet is unverified. Right under it, only when auto sizing or the count
@@ -370,7 +374,8 @@ Baffle preview has no heading and no `front` / `side` labels; front vents are dr
 dashed (hidden behind the baffle), tubes show in the side section. A flared vent shows its opening's outer edge
 in the front view (an outline, the airway's size + 2 × the radius) and, in the side section, its airway rounded over
 at the panel face and flared at the inner end (a rectangular tube: its wall's inner edge rounded over; rear vents
-mirrored). A tube against a panel
+mirrored). A folded vent shows leg 1 in the front view and leg 2 dashed behind it; its side section draws the U
+(without flares). A tube against a panel
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
 reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value

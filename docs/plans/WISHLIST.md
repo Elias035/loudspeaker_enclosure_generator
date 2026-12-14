@@ -11,12 +11,17 @@ Background for all of these: [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) and [../VE
 - Allow a driver to partly invade the vent back hard minimum. A driver is a smaller obstacle than a panel, so treating
   it like one (1 × D_eq) is conservative; a partial overlap of the vent's footprint, or a driver narrower than the vent,
   could be allowed closer.
-- Folded vents: the tuning rules of [FOLDED_VENT_PLAN.md](FOLDED_VENT_PLAN.md) are in `src/core/ventFold.ts`
-  (derivation: [../FOLDED_VENT_CALCULATIONS.md](../FOLDED_VENT_CALCULATIONS.md)), but the app doesn't build folded
-  vents yet. Next: a software plan for the layout in the box, which folds the solver tries, the inputs, the drawing
-  and the displacement, with Turn gap (min) and the plan's length and loss notes. Not covered by the rules: legs of
-  different widths, rounded divider tips (computed values are in the calculations file), radiused rectangular bends,
-  angles other than 90°/180° (rectangular) and 45°/90° (round).
+- Folded vents: the app folds a vent once, as a U (VENT_REQUIREMENTS §8). Still to do:
+  - an L-fold (one 90° corner, the vent turning along a panel) and two or more folds, for boxes too shallow for a U;
+  - legs side by side (horizontal) as an alternative, and a choice between up and down;
+  - the flange and driver checks on leg 2's opening and leg 1 separately, not the whole U footprint;
+  - flares drawn on a fold's side section (the length includes them already);
+  - "Vent doesn't fit" naming what the folded vent needs, not only the straight one;
+  - a gap wider than Turn gap (min) when there is room (lower loss).
+
+  Not covered by the rules ([FOLDED_VENT_PLAN.md](FOLDED_VENT_PLAN.md)): legs of different widths, rounded divider
+  tips (computed values are in the calculations file), radiused rectangular bends, angles other than 90°/180°
+  (rectangular) and 45°/90° (round).
 - A bend radius per standard pipe, for moulded drain-pipe bends (now treated as mitres: within 4.4 mm on Ø110 if their
   radius is at most 0.75 D).
 - Verify a folded vent's Fb by measurement (impedance dip).

@@ -30,10 +30,18 @@ function againstText(pl: VentPlacement): string {
 
 /**
  * Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm`, `rear, 64 × 100 × 156 mm, against bottom panel` or
- * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²` or `front, 236 × 21 × 150 mm, slot along bottom panel`.
+ * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²` or `front, 236 × 21 × 150 mm, slot along bottom panel`. A folded
+ * vent says so after its (centreline) length: `front, Ø 50 × 340 mm, folded up`.
  */
 export const describeVent = (pl: VentPlacement): string =>
-  [pl.location, ARR[pl.arrangement], `${pl.pipe ? pipeLabel(pl.pipe) : ventSize(pl)} × ${r0(pl.length)} mm`, pipeText(pl), againstText(pl)]
+  [
+    pl.location,
+    ARR[pl.arrangement],
+    `${pl.pipe ? pipeLabel(pl.pipe) : ventSize(pl)} × ${r0(pl.length)} mm`,
+    pl.fold ? `folded ${pl.fold.dir}` : '',
+    pipeText(pl),
+    againstText(pl),
+  ]
     .filter(Boolean)
     .join(', ');
 

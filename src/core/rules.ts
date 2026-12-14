@@ -7,6 +7,7 @@ import type { Project } from './types';
 export type RuleId =
   | 'driverBackMin'
   | 'ventBackMin'
+  | 'turnGapMin'
   | 'ventVelocityMax'
   | 'ventVelocityIdeal'
   | 'ventVelocityInBand'
@@ -52,6 +53,15 @@ export const RULES: Record<RuleId, RuleDef> = {
     why: "Hard minimum free space in front of a tube's inner end, to a panel or a driver, in vent Ø (a rectangular vent: the Ø of a round vent with the same area). Measured steady-flow data show no added inlet loss from a plate 1 Ø or more away (Idelchik), and the tuning shift there is under 1.5 %. Closer, losses rise quickly: +0.25 × the dynamic pressure at ½ Ø.",
     min: 0,
     max: 10,
+    step: 0.05,
+  },
+  turnGapMin: {
+    label: 'Turn gap (min)',
+    unit: '× w',
+    default: 1,
+    why: "Least gap between a divider's end and the wall a folded rectangular vent or slot turns against, in airway widths (w: the airway's side in the plane of the turn); folded vents are built with it. Below 1 × the gap is narrower than the vent, so the air there moves faster than the vent velocity the hints show, losses rise quickly, and the turn's tuning becomes sensitive to the exact gap.",
+    min: 0.25,
+    max: 5,
     step: 0.05,
   },
   ventVelocityMax: {

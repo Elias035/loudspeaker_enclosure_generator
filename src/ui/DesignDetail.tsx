@@ -140,6 +140,31 @@ function flaresText(f: VentPlacement['flares']): string {
   return o === i ? `2 × ${o} mm` : `${o} + ${i} mm`;
 }
 
+/** Tooltip of the loss note on folded vents. */
+const FOLD_LOSS =
+  'In steady flow a sharp bend loses about as much as one vent end, and a sharp 180° turn about as much as both ends together or more. VituixCAD’s straight vent doesn’t include this. Not used in the velocity limits.';
+
+/** The Fold row: which way leg 2 goes, the depth the fold takes, and how it turns; with the loss note. */
+function foldRow(v: VentPlacement, f: NonNullable<VentPlacement['fold']>): [string, ReactNode, string] {
+  const dir = f.dir === 'up' ? 'up' : 'down';
+  const where = f.dir === 'up' ? 'above' : 'below';
+  const how = f.gap !== undefined ? `turn gap ${r1(f.gap)} mm` : '2 × 90° bends';
+  const legs =
+    f.gap !== undefined
+      ? `Leg 1 runs from the panel face to the end of the divider (the vent wall between the legs), ${r1(f.corner - f.gap / 2)} mm into the box; the air turns through the ${r1(f.gap)} mm gap to the end wall (as thick as the vent wall), and leg 2, ${where} it, runs back to its opening`
+      : `Leg 1 runs from the panel face to the bends (their corners, where the pipe axes cross, ${r1(f.corner)} mm into the box); two 90° mitred bends turn it, and leg 2, ${where} it with its axis ${r1(f.spacing)} mm away, runs back to its opening`;
+  return [
+    'Fold',
+    <>
+      U-turn {dir}, {Math.round(v.insideLength)} mm deep <span className="detail">{how}</span>
+      <div className="detail" title={FOLD_LOSS}>
+        bends add flow loss (more compression and noise at high level than VituixCAD shows)
+      </div>
+    </>,
+    `Folded once because it doesn't fit straight. ${legs}, ${r1(f.open)} mm from the panel (Vent back (min)). Both legs are as deep, so the fold takes the least depth.`,
+  ];
+}
+
 /** Tooltip of the jet hint. */
 const JET_HINT =
   'Air leaving the vent’s inner end into the box. Estimate from synthetic-jet research, not verified on loudspeaker vents. The jet’s energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.';
@@ -152,27 +177,49 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
   const n = v.centres.length;
   const against = [...new Set(v.open.filter(Boolean))];
   const vx = vituixcadVent(v, project.vent);
-  const added = v.length - v.sharpLength;
+  const f = v.fold;
+  // Length added for flared ends (the rest of the difference is the turn's).
+  const added = v.length - v.sharpLength - (f?.added ?? 0);
   const jet = jetHint(project, v);
+  const notes = (
+    <>
+      {f?.approximate && <div className="softwarn">fold beyond the computed range: approximate</div>}
+      {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
+    </>
+  );
+  const length: [string, ReactNode, string?] = f
+    ? [
+        'Length',
+        <>
+          {Math.round(v.length)} mm{' '}
+          <span className="detail">
+            centreline, incl. {r1(f.added)} mm for the turn{added > 0.05 ? ` and flares, ${flaresText(v.flares)}` : ''}
+          </span>
+          {notes}
+        </>,
+        `Folded: along the centreline through the corners, from the panel face to the opening of leg 2. The turn counts for less effective length than its centreline, so the vent is ${r1(f.added)} mm longer${added > 0.05 ? `, and ${r1(added)} mm more for its flared ends,` : ''} than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`,
+      ]
+    : [
+        'Length',
+        added > 0.05 ? (
+          <>
+            {Math.round(v.length)} mm <span className="detail">incl. flares, {flaresText(v.flares)}</span>
+            {notes}
+          </>
+        ) : (
+          `${Math.round(v.length)} mm`
+        ),
+        added > 0.05
+          ? `Built from the panel face to the inner lip. Flared ends count for less effective length, so the vent is ${r1(added)} mm longer than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`
+          : undefined,
+      ];
   const rows: [string, ReactNode, string?][] = [
     ['Location', v.location === 'front' ? 'Front' : 'Rear'],
     ...(n > 1 ? ([['Vents', `2, ${ARRANGEMENT[v.arrangement]}`]] as [string, string][]) : []),
     ['Section', v.pipe ? `${pipeLabel(v.pipe)}, inner Ø ${r1(pipeInner(v.pipe))} mm` : `${v.slot ? 'slot, ' : ''}${ventSize(v)} mm`],
     ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
-    [
-      'Length',
-      added > 0.05 ? (
-        <>
-          {Math.round(v.length)} mm <span className="detail">incl. flares, {flaresText(v.flares)}</span>
-          {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
-        </>
-      ) : (
-        `${Math.round(v.length)} mm`
-      ),
-      added > 0.05
-        ? `Built from the panel face to the inner lip. Flared ends count for less effective length, so the vent is ${r1(added)} mm longer than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`
-        : undefined,
-    ],
+    length,
+    ...(f ? [foldRow(v, f)] : []),
     ...(against.length
       ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
       : []),
