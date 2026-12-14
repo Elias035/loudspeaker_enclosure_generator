@@ -333,8 +333,8 @@ a reason that wraps lines up with its own first line) (the `=`
   `f₁ 529 Hz`; the velocity says which one it is: `peak` (over all frequencies, VituixCAD's VmaxR) or
   `in band` (the vent model with Rules: Vent velocity in band). The vent's section and length are not repeated
   here: they are in the Design card. The level in brackets is green for low
-  (≤ 20 m/s), plain for medium (≤ 30), amber for high (≤ Rules: Vent air velocity (max)), red for
-  extreme above it (`velocityUse`); tooltips explain
+  (≤ 20 m/s), plain for medium (≤ 30), amber for high (≤ 40), red for
+  extreme above it (`velocityUse`; fixed levels, not the Rules); tooltips explain
   velocity and f₁. Auto vent settings get a segmented chooser. Vent rows appear only when a
   vent fits.
   There is no results list: when the designs the constraints keep change and the selected one

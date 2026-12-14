@@ -142,11 +142,11 @@ export interface VentSizing {
 
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
 
-/** How high an air velocity is (the guide in docs/VENT_REQUIREMENTS.md), and how much to worry about it. */
-export function velocityUse(p: Pick<Project, 'rules'>, v: number): { label: string; tone: 'ok' | 'plain' | 'warn' | 'bad' } {
+/** How high an air velocity is (the guide in docs/VENT_REQUIREMENTS.md, fixed levels), and how much to worry about it. */
+export function velocityUse(v: number): { label: string; tone: 'ok' | 'plain' | 'warn' | 'bad' } {
   if (v <= 20 + EPS) return { label: 'low', tone: 'ok' };
   if (v <= 30 + EPS) return { label: 'medium', tone: 'plain' };
-  if (v <= rule(p, 'ventVelocityMax') + EPS) return { label: 'high', tone: 'warn' };
+  if (v <= 40 + EPS) return { label: 'high', tone: 'warn' };
   return { label: 'extreme', tone: 'bad' };
 }
 

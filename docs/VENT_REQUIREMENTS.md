@@ -79,7 +79,7 @@ output is already falling and little is played. With the rule on, velocity at f 
 | low | up to 20 m/s (≈ 6 % of c) | hi-fi, quality first |
 | medium | 20–30 m/s | general use |
 | high | 30–40 m/s (≈ 9–12 % of c) | PA / SPL first |
-| extreme (red) | above the max (Rules) | nothing |
+| extreme (red) | above 40 m/s | nothing |
 
 **Range.** Below **Vent air velocity (ideal)** (Rules; default 17.2 m/s, VituixCAD's turbulence warning
 threshold, 5 % of c) a vent is practically free of noise and compression, so a larger vent gains nothing: it sets

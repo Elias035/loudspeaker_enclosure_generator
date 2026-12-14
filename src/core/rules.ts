@@ -68,7 +68,7 @@ export const RULES: Record<RuleId, RuleDef> = {
     label: 'Vent air velocity (max)',
     unit: 'm/s',
     default: 40,
-    why: 'Top of the high (PA / SPL) range (≈ 12 % of the speed of sound): faster vents chuff and compress audibly whatever the use, and the Vent size slider marks them extreme. Auto vent size searches from this down to the ideal.',
+    why: 'Top of the high (PA / SPL) range (≈ 12 % of the speed of sound): faster vents chuff and compress audibly whatever the use. Auto vent size searches from this down to the ideal.',
     min: 1,
     max: 100,
     step: 0.5,
