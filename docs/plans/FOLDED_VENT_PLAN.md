@@ -1,6 +1,9 @@
 # Plan: folded vents, tuning rules
 
-Status: rules ready to implement (2026-12-14), with one proposed rule for the user to confirm (§4, minimum turn gap).
+Status: the length rules (§3, §7) are implemented in `src/core/ventFold.ts` on branch `folded-vent-rules`
+(2026-12-14), with the test values of §7, and the docs are updated as §9 asks. Waiting for
+folded vents in the app (the software plan): Turn gap (min) (§4, still proposed: a rule is added when something uses
+it), the length and approximate notes (§7) and the loss note (§6).
 
 Scope: the maths only. How a folded vent is laid out in the box, which folds the solver tries, the inputs, the
 drawing and the displacement belong to the folded-vent software plan. This plan gives that plan, and Code, the

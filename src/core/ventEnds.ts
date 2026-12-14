@@ -35,8 +35,8 @@ const T_FREE: [number, number][] = [
   [4.0, -2.2998],
 ];
 
-/** Linear interpolation in a table; beyond the last point, the last segment extended. */
-function lookup(table: [number, number][], x: number): { t: number; beyond: boolean } {
+/** Linear interpolation in a table; beyond the last point, the last segment extended. Also used by ventFold.ts. */
+export function lookup(table: [number, number][], x: number): { t: number; beyond: boolean } {
   const n = table.length;
   const beyond = x > table[n - 1][0] + 1e-9;
   let i = 1;

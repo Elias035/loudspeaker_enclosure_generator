@@ -315,7 +315,41 @@ measurements have a `▸ details` fold: Stroke `172 mm`, Jet forms (estimate) `a
 Ø90 vent at 17 m/s and 30 Hz has L₀ = 180 mm: a jet forms (L₀ > 45 mm) and reaches a panel 1.5 D (135 mm) away. The
 jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in noise or compression is not known.
 
-## 8. Assumptions and limits of this draft
+## 8. Folded vents
+
+Not built yet: the app has no folded vents. Their tuning rules are ready in
+[src/core/ventFold.ts](../src/core/ventFold.ts) (rules and test values: [plans/FOLDED_VENT_PLAN.md](plans/FOLDED_VENT_PLAN.md);
+derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)).
+
+**Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centreline length,
+so a folded vent is built longer, keeping the .vxe's L_eff = L + k·D₁; Fb and f₁ stay as VituixCAD predicts. One sharp
+90° corner in a 40 mm channel counts 17.7 mm short, one 180° turn around an 18 mm divider 36.5 mm: uncompensated, on
+the example's largest auto vent (93.4 cm² × 244 mm, as a 40 × 233.5 mm channel) Fb would rise 2.7 % and 5.6 %.
+
+**Length to build.** **L_cl = L_curve + (rounded ends, section 6) − Σ ΔL_bend**. L_cl is the centreline through the
+corner points, from the outer face of the panel the vent is mounted in to the plane of the inner opening. The corner
+point of a 90° bend is where the leg centrelines cross (a round bend too, as drain-pipe fittings are dimensioned); a
+180° turn around a divider has one on each leg's centreline, half the gap beyond the divider's tip. Per bend (ΔL < 0):
+- rectangular channel, 90° corner: −0.4413 w sharp; a 45° corner block on the outer corner changes it little up to
+  ½ w;
+- rectangular channel, 180° turn around a divider: from a table over gap ÷ w and divider ÷ w;
+- round tube, 90° or 45° elbow: from a table over R ÷ D (R the bend's centreline radius, 0 = a mitre: −0.392 D at
+  90°, −0.079 D at 45°), a formula beyond it. Drain-pipe bends count as mitres.
+
+w is the channel's side in the plane of the turn; the result holds for any depth. Several bends add up, and bends and
+ends are independent while a wall separates each leg from the room or the box. Beyond the computed range (a corner
+block larger than w, a gap under ½ w or over 3 w) the length is marked approximate.
+
+**Turn gap (min), 1 × w** (a hard minimum; it joins the Rules with folded vents): the least gap between a divider's
+end and the panel it turns against. Narrower, the gap is the vent's throat, so the air there moves faster than the
+velocity hints show, losses rise quickly, and the turn's tuning becomes sensitive to the exact gap. It mirrors Vent
+back (min). With it, and legs as wide as the vent, the velocities and their limits stay as for a straight vent.
+
+**Losses** are mentioned, not modelled: in steady flow a sharp bend loses about as much as one vent end, and a sharp
+180° turn as much as both ends together or more. A folded vent gets the note `Folded: bends add flow loss (more
+compression and noise at high level than VituixCAD shows)`.
+
+## 9. Assumptions and limits of this draft
 
 - Velocity scales as 1/S along the curve. This assumes that the vent loss (Qp) doesn't change the volume flow
   noticeably, which holds in VituixCAD's model for Qp in the usual range.
@@ -334,6 +368,7 @@ jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in nois
   (≤ 1.3 %), a slim box around the inner end (+1 to +3 %), exact end corrections per end type (< 1 %, and they would
   break the match with VituixCAD's k), and a rectangular opening's shape (≈ 0.7 %). Slot vents keep their own caveat
   above.
+- Bends are compensated for tuning (potential flow, exact for rectangular channels); their losses are not modelled.
 - Higher pipe resonances (2 f₁, …) and box modes are not checked.
 - c is fixed at 343 m/s (20 °C).
 - A size range that is very narrow is tried as one size. The 5 sizes are a search resolution, not a rule.
