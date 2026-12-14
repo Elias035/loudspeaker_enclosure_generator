@@ -14,6 +14,7 @@
       "maxAspect": 1,
       "endCorrection": 0.732,
       "sizing": "auto",
+      "endRadius": 18,
       "refCount": 1,
       "fileSig": "DrvManufacturer=Dayton Audio|DrvModel=RS270-4|cmbDriverCount=2 drivers|chkIsobaric=False|chkIsobaricSeries=False|txtMme=0|optDriverSeries=True|optDriverParallel=False|optDriverConn22=False|optDriverConn33=False|txtDrvName=Dayton Audio RS270-4|cmbEnclosureType=Bass reflex|txtBoxRVb=100|txtBoxRQa=25|txtBoxRQl=15|txtBoxRFb=31.339692710419797|chkBoxRFb=False|txtVentRLen=12|txtVentRDia=9.0270333367641|txtVentRArea=63.99999999999999|chkVentRArea=True|txtVentRQp=80|txtVentRNbr=1|txtEndCorR=0.732|chkHP=False|cmbHP=2nd order|txtHPFreq=10|txtHPOrd=2|txtHPQ=0.71|chkLP=False|cmbLP=2nd order|txtLPFreq=1000|txtLPOrd=2|txtLPQ=0.71|chkSLP=False|txtSLPGain=6|txtSLPFreq=40|txtSLPQ=0.71|txtSLPOrd=2|chkSHP=False|txtSHPGain=-3|txtSHPFreq=200|txtSHPQ=0.71|txtSHPOrd=2|chkPEQ1=False|txtPEQ1Gain=6|txtPEQ1Freq=30|txtPEQ1Q=1|chkPEQ2=False|txtPEQ2Gain=-3|txtPEQ2Freq=150|txtPEQ2Q=1|chkLT=False|txtLTfo=50|txtLTQo=0.5|txtLTfp=30|txtLTQp=0.707|chkLTtrack=False|chkCs=False|txtCs=470|chkLs=False|txtLs=2.2|txtRs=0|chkCp=False|txtCp=22|chkLp=False|txtLp=15|chkRp=False|txtRp=6.8",
       "fb": 31.339692710419797,

@@ -129,7 +129,7 @@ describe('vent pick', () => {
   it('any area on the tuning curve: its length keeps Fb', () => {
     const r = exactSolve(p, given, { ...pickOf(pt.vent!), areaCm2: 70 })!;
     expect(r.vent!.areaCm2).toBe(70);
-    expect(r.vent!.length).toBeCloseTo(lengthOnCurve(K, 7000, 1, 0.732), 9);
+    expect(r.vent!.sharpLength).toBeCloseTo(lengthOnCurve(K, 7000, 1, 0.732), 9);
   });
 
   it('a pipe pick builds that pipe', () => {
