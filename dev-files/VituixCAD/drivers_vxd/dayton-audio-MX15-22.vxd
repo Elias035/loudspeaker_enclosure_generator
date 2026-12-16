@@ -1,0 +1,4 @@
+<!--VituixCAD DRIVER DATA-->
+<!--Version 2--><DRIVERS>
+<DRIVER><Manufacturer>Dayton Audio</Manufacturer><Model>MX15-22</Model><Type>S</Type><Status>Active</Status><Size>15</Size><Re>3.99</Re><fs>21.7</fs><Qms>4.27</Qms><Qes>0.46</Qes><Qts>0.40</Qts><Rms>11.1</Rms><Mms>348</Mms><Cms>0.16</Cms><Vas>146</Vas><Sd>819.8</Sd><BL>20.6</BL><Pmax>800</Pmax><Xmax>19</Xmax><Le>5.51</Le><Revision /><Updated>2026-12-16/Claude datasheet import</Updated></DRIVER>
+</DRIVERS>
