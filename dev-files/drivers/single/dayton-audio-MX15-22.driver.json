@@ -1,0 +1,20 @@
+{
+  "format": "enclosure-generator/driver",
+  "version": 1,
+  "drivers": [
+    {
+      "manufacturer": "Dayton Audio",
+      "model": "MX15-22",
+      "shape": "cone",
+      "flangeDia": 391.7,
+      "cutoutDia": 357,
+      "mountDepth": 221,
+      "basketDia": 356,
+      "magnetDia": 180,
+      "magnetDepth": 88,
+      "displacementL": null,
+      "source": "Dayton Audio MX15-22 spec sheet (295-168)",
+      "notes": "(Claude, Opus 5.5) 232 from the flange front minus 11 flange = 221. Cutout not given: basket Ø 356 + 1 mm. Ø372 is the bolt circle (8 × 6.2×9 holes), ignored. Magnet depth scaled from the side drawing (≈ 84-86, rounded up to 88; includes the narrower rear bump). Vd 1558 cm³ is Sd × Xmax, not displacement."
+    }
+  ]
+}
