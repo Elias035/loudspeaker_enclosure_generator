@@ -32,3 +32,6 @@ Background for all of these: [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) and [../VE
   (3 D wide). Maybe a warning, together with box standing waves.
 - Rounded ends: a computed table for a rounded edge on a thick-walled tube (now the thin-flare table), and computed
   values for finite rectangles (now an interpolation between round and 2D).
+
+## Examples
+Instead of a single example file make the 'reset to example' open a set of options, each showcasing various features. At least folded vents and slots should be included. Still keep the current 2 x RS270 as the default example.

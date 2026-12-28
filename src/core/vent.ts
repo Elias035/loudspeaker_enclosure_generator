@@ -11,7 +11,7 @@ import type {
   VentSection,
   VentSpec,
 } from './types';
-import { bodyDepthNear, bodyOutline, flangeOutline, outlineGap, rectGap, type Rect } from './driver';
+import { bodyDepthNear, bodyOutline, flangeOutline, outlineGap, rectGap, type Outline, type Rect } from './driver';
 import { slotReserve, stackPositions } from './layout';
 import { baffleOf, rectVentWall, roundVentWall } from './bounds';
 import { rule } from './rules';
@@ -601,21 +601,23 @@ function placeFront(
     return !overlaps(ga, gb) && rectGap(ga, gb) >= gap - EPS;
   };
 
-  const cands: { r: Rect; key: number[] }[] = [];
-  for (const x of xs) for (const y of ys) {
-    const r = rectAt(x, y);
-    cands.push({ r, key: rectsKey([r], ext, pos) });
-  }
-  cands.sort((a, b) => (lexLess(a.key, b.key) ? -1 : lexLess(b.key, a.key) ? 1 : 0));
+  const cands: Rect[] = [];
+  for (const x of xs) for (const y of ys) cands.push(rectAt(x, y));
   // Spots for tube i, best first (a tube against a panel only takes spots flush with it). They depend only on the
   // panel the tube uses as its wall.
   const spotsBy = new Map<PanelSide | null, { r: Rect; key: number[] }[]>();
   const spotsFor = (i: number) => {
     let v = spotsBy.get(open[i]);
-    if (!v) spotsBy.set(open[i], (v = cands.filter((s) => valid(s.r, i) && okFor(i)(s.r))));
+    if (!v) {
+      // Most spots don't fit: only those that do are given a key and sorted.
+      const ok = okFor(i);
+      v = cands.filter((r) => valid(r, i) && ok(r)).map((r) => ({ r, key: rectsKey([r], ext, pos) }));
+      v.sort((a, b) => (lexLess(a.key, b.key) ? -1 : lexLess(b.key, a.key) ? 1 : 0));
+      spotsBy.set(open[i], v);
+    }
     return v;
   };
-  if (!cands.some((s) => valid(s.r, 0))) return { issue: 'front vent: no free spot on the baffle' };
+  if (!cands.some((r) => valid(r, 0))) return { issue: 'front vent: no free spot on the baffle' };
 
   if (cfg.count === 1) {
     const s = spotsFor(0)[0];
@@ -671,14 +673,20 @@ export interface VentFit {
 
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
 
+const TOO_LARGE: VentFit = { issue: 'vent larger than the box' };
+
 /**
  * Try to place one configuration in a box with the given internal dimensions. `onlyFit`: the caller only needs to know
- * whether it fits (the search), so a rear vent too long for the box gives up before trying positions; its issue then
- * doesn't say whether a driver is in the way too.
+ * whether it fits (the search), so a vent larger than the box gives up before trying positions; its issue then doesn't
+ * say what is needed.
  */
 export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = false, pos: VentPos = {}): VentFit {
   const cfg = atWidth(p, cfg0, int.w);
   if (!cfg) return { issue: `${cfg0.location} slot: too short to fold` };
+  // The search tries thousands of vents too large for the box: skip them before anything else is worked out.
+  if (onlyFit && (cfg.shape.outerW > int.w + EPS || cfg.shape.outerH > int.h + EPS || int.d < cfg.insideLength + cfg.endGap - EPS)) {
+    return TOO_LARGE;
+  }
   const m = p.material;
   const t = m.panel;
   const c = p.clearances.basket;
@@ -837,6 +845,30 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
   };
 }
 
+/** A driver's flange on the baffle (external mm). */
+type FlangeSpot = Pt & { o: Outline };
+
+/** The flanges on a baffle `w` × `h` (external), without a slot's band (see `slotReserve`). */
+const flangeSpots = (p: Project, w: number, h: number): FlangeSpot[] =>
+  stackPositions(p.drivers, p.layout, p.material, p.clearances, w, h).drivers.map((d) => ({ x: d.x, y: d.y, o: flangeOutline(d.driver) }));
+
+/**
+ * Whether a flange leaves no room on the baffle for a front tube: not even the panel corner farthest from it is clear.
+ * Moving a tube away from a driver, sideways or up and down, never brings it nearer, so then no spot is. Quick: rules
+ * out most vents in a box little larger than its drivers before `placeFront` tries any spots.
+ */
+function flangeBlocks(p: Project, w: number, h: number, cfg: VentConfig, flanges: FlangeSpot[]): boolean {
+  const t = p.material.panel;
+  const gap = p.vent.flangeGap;
+  if (!(gap >= 0)) return false;
+  const { outerW, outerH } = cfg.shape;
+  return flanges.some(({ x, y, o }) => {
+    const dx = Math.max(0, Math.max(x, w - x) - t - outerW - Math.max(0, o.w / 2 - o.r));
+    const dy = Math.max(0, Math.max(y, h - y) - t - outerH - Math.max(0, o.h / 2 - o.r));
+    return Math.hypot(dx, dy) - o.r < gap - 2 * EPS;
+  });
+}
+
 const ARR_ORDER: Record<VentArrangement, number> = { single: 0, side: 0, stacked: 1, apart: 2 };
 
 /** Identifies a configuration: size, count, location, arrangement, panel wall and cross-section. */
@@ -869,6 +901,10 @@ function* groupBests(
   pos: VentPos,
 ): Generator<VentChoice> {
   const t = p.material.panel;
+  // The flanges for the last box size: most configurations share it.
+  let flanges: FlangeSpot[] = [];
+  let fw = NaN;
+  let fh = NaN;
   let i = 0;
   while (i < configs.length) {
     const rank = configs[i].rank;
@@ -880,9 +916,17 @@ function* groupBests(
       if (best && lexLess(best.key.slice(0, 2), head)) continue;
       const int = intFor(cfg);
       if (!int) continue;
+      const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
+      if (cfg.location === 'front' && !cfg.slot) {
+        if (ext.w !== fw || ext.h !== fh) {
+          flanges = flangeSpots(p, ext.w, ext.h);
+          fw = ext.w;
+          fh = ext.h;
+        }
+        if (flangeBlocks(p, ext.w, ext.h, cfg, flanges)) continue;
+      }
       const { placement } = placeVent(p, int, cfg, true, pos);
       if (!placement) continue;
-      const ext = { w: int.w + 2 * t, h: int.h + 2 * t };
       const key = [...head, ...posKey(placement.centres, ext, pos)];
       if (!best || lexLess(key, best.key)) best = { cfg, int, placement, key };
     }

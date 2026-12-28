@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project, VentPick } from './core/types';
-import { exactSolve, feasibleSet } from './core/solver';
+import { exactSolve, feasibleSet, type FeasibleResult } from './core/solver';
 import { sampleProject } from './core/sample';
 import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
@@ -26,13 +26,20 @@ const gridDims = (pt: FeasiblePoint, solvedDim: DimKey): Partial<Dims> => {
   return g;
 };
 
+/** The last search, kept so that the first render's two uses of it (and React's repeats) don't run it again. */
+let lastSearch: { project: Project; result: FeasibleResult } | null = null;
+const search = (project: Project): FeasibleResult => {
+  if (lastSearch?.project !== project) lastSearch = { project, result: feasibleSet(project) };
+  return lastSearch.result;
+};
+
 export function App() {
   const [state, setState] = useState<AppState>(loadState);
   const fileRef = useRef<HTMLInputElement>(null);
   // The selected design: two external dimensions (the third is solved from the volume). Set by Free parameters and,
   // when the designs that fit change, moved to the nearest one that does (see below). Starts on the first design.
   const [given, setGiven] = useState<Partial<Dims>>(() => {
-    const r = feasibleSet(state.project);
+    const r = search(state.project);
     return r.points[0] ? gridDims(r.points[0], r.solvedDim) : {};
   });
   // The vent picked for the selected design (results list, Free parameters): a preference the solver keeps when it fits.
@@ -50,7 +57,7 @@ export function App() {
   const viewed = viewing ? saved.find((d) => d.id === viewing) : undefined;
   const locked = !!viewed;
 
-  const result = useMemo(() => feasibleSet(project), [project]);
+  const result = useMemo(() => search(project), [project]);
   const exact = useMemo(() => exactSolve(project, given, ventPick, shift), [project, given, ventPick, shift]);
   /** The project as the selected design has it: the drivers where the solver or the user put them. */
   const shown = useMemo(() => withShift(project, exact?.shift), [project, exact]);

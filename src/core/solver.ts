@@ -203,9 +203,20 @@ export function feasibleSet(p: Project): FeasibleResult {
         const box = boxWithVent(p, cfg, grossL, (L) => make((L * MM3_PER_L) / (va * vb)));
         return inRange(box[solvedDim]) ? box : null;
       };
+      // Vents larger than the box are left out once for all driver positions, with plain arithmetic: in a large search
+      // that is nearly all of them. (A slot's size depends on the box: chooseVent sees to it.)
+      const w = a === 'w' ? va : Infinity;
+      const h = a === 'h' ? va : b === 'h' ? vb : Infinity;
+      const area = va * vb;
+      const small = configs.filter((c) => {
+        if (c.slot) return true;
+        if (c.shape.outerW > w + 1e-6 || c.shape.outerH > h + 1e-6) return false;
+        const vs = ((grossL + c.displacementL) * MM3_PER_L) / area;
+        return inRange(vs) && (solvedDim !== 'd' || vs >= c.insideLength + c.endGap - 1e-6);
+      });
       let found = false;
       for (const s of shifts) {
-        const ch = chooseVent(configs, withShift(p, s), intFor);
+        const ch = chooseVent(small, withShift(p, s), intFor);
         if (!ch) continue;
         points.push(makePoint(p, ranges, ch.int, ch, s));
         found = true;
