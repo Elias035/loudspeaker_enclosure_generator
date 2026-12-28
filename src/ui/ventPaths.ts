@@ -29,22 +29,42 @@ export function flaredTube(
 }
 
 /**
- * A tube folded once (a U-turn), in side section, as SVG paths: the mounting panel's face at x = 0. In y: leg 1's
- * airway from `n1` (its edge towards leg 2) to `f1`, its outside from `on1` to `of1`; leg 2's airway is `d` from leg 1's
- * (signed), its outside from `on2` (towards leg 1) to `of2`. In x: `in` where the solid between the legs ends, `tip`
- * where the airway turns on the inside, `end` its far end, `out` the outside's, `open` leg 2's opening. Drawn sharp.
+ * A rectangular tube folded once around a divider (a U-turn), in side section, as SVG paths: the mounting panel's face
+ * at x = 0. In y: leg 1's airway from `n1` (its edge towards leg 2) to `f1`, the divider's far side at `on` and leg 1's
+ * outside at `of1`; leg 2's airway is `d` from leg 1's (signed), its outside at `of2`. In x: `tip` where the divider
+ * ends, `end` the airway's far end, `out` the outside's, `open` leg 2's opening. Drawn sharp.
  */
 export function foldedTube(
-  y: { n1: number; f1: number; on1: number; of1: number; d: number; on2: number; of2: number },
-  x: { in: number; tip: number; end: number; out: number; open: number },
+  y: { n1: number; f1: number; on: number; of1: number; d: number; of2: number },
+  x: { tip: number; end: number; out: number; open: number },
 ): { tube: string; bore: string } {
-  const tube = `M 0 ${y.on1} H ${x.in} V ${y.on2} H ${x.open} V ${y.of2} H ${x.out} V ${y.of1} H 0 Z`;
+  const tube = `M 0 ${y.on} H ${x.tip} H ${x.open} V ${y.of2} H ${x.out} V ${y.of1} H 0 Z`;
   const bore = `M 0 ${y.n1} H ${x.tip} V ${y.f1 + y.d} H ${x.open} V ${y.n1 + y.d} H ${x.end} V ${y.f1} H 0 Z`;
   return { tube, bore };
 }
 
 /**
- * A tube with one 90° bend, in side section through both legs: the mounting panel's face at x = 0. In y: leg 1's near
+ * A pipe of radius `r` through one pipe bend, or two for a U-turn (`d`: how far apart its legs are), in side section
+ * through both legs, as an SVG path: the mounting panel's face at x = 0, leg 1's axis at y = `c`, leg 2 towards `s`
+ * (1 down, −1 up). In x: the corner point at `corner`; `R` the bend's centre line radius; `leg2` from the (second) corner
+ * point to the opening. Ends drawn sharp.
+ */
+export function pipePath(r: number, c: number, s: 1 | -1, corner: number, R: number, leg2: number, d?: number): string {
+  const y = (u: number) => c + s * u;
+  const [out, back] = s > 0 ? [1, 0] : [0, 1];
+  const start = corner - R;
+  const arc = (rr: number, sweep: number, x: number, u: number) => `A ${rr} ${rr} 0 0 ${sweep} ${x} ${y(u)}`;
+  const far = `M 0 ${y(-r)} H ${start} ${arc(R + r, out, corner + r, R)}`;
+  const near = `${arc(R - r, back, start, r)} H 0 Z`;
+  if (d === undefined) return `${far} V ${y(leg2)} H ${corner - r} V ${y(R)} ${near}`;
+  return (
+    `${far} V ${y(d - R)} ${arc(R + r, out, start, d + r)} H ${corner - leg2} V ${y(d - r)} H ${start} ` +
+    `${arc(R - r, back, corner - r, d - R)} V ${y(R)} ${near}`
+  );
+}
+
+/**
+ * A rectangular tube with one 90° bend, in side section through both legs: the mounting panel's face at x = 0. In y: leg 1's near
  * edges (towards leg 2) and far edges, outside (`on`, `of`) and airway (`n`, `f`), and leg 2's opening `end`. In x:
  * leg 2's outside from `o0` to `o1`, its airway from `a0` to `a1`. Drawn sharp.
  */

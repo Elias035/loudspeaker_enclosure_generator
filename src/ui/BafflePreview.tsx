@@ -1,12 +1,13 @@
+import { Fragment } from 'react';
 import type { Box, Driver, Project, VentPlacement } from '../core/types';
 import { driverPositions, slotReserve } from '../core/layout';
 import { cutoutOutline, flangeOutline, profileOutline, type Outline } from '../core/driver';
 import { boreRect } from '../core/vent';
-import { dirSign, isVertical, placedLegs } from '../core/ventLegs';
+import { bendSockets, dirSign, isVertical, placedLegs } from '../core/ventLegs';
 import { facedPanel } from '../core/ventJet';
 import { baffleOf } from '../core/bounds';
 import { flareRadius } from '../core/ventEnds';
-import { bentTube, flaredTube, foldedTube } from './ventPaths';
+import { bentTube, flaredTube, foldedTube, pipePath } from './ventPaths';
 
 interface Props {
   project: Project;
@@ -137,9 +138,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
         })}
         {vent?.fold &&
           folds.map((i) => {
-            const { tube, bore } = foldedSide(vent, i, tm);
+            const { tube, bore, sockets } = foldedSide(vent, i, tm);
             return (
               <g key={`t${i}`} className="vent" transform={front ? undefined : `translate(${ext.d} 0) scale(-1 1)`}>
+                {sockets?.map((r, k) => <rect key={k} {...r} />)}
                 <path d={tube} />
                 <path d={bore} className="bore" />
               </g>
@@ -205,31 +207,16 @@ function TubeFront({ v, i, className, flare }: { v: VentPlacement; i: number; cl
   );
 }
 
-/** The airway of leg 1 of tube `i` on the panel. */
-function airway(v: VentPlacement, i: number): { x: number; y: number; w: number; h: number } {
-  if (v.section.kind === 'rect') return boreRect(v, i);
-  const d = v.section.dia;
-  return { x: v.centres[i].x - d / 2, y: v.centres[i].y - d / 2, w: d, h: d };
-}
-
 /** Leg 2 of folded tube `i` seen from the front, dashed (always behind the panel): across the box, or beside leg 1. */
 function Leg2Front({ v, i }: { v: VentPlacement; i: number }) {
   const f = v.fold!;
+  if (f.bend) return <PipeFront v={v} i={i} />;
   const { leg2: o } = placedLegs(v, i);
-  const b = airway(v, i);
+  const b = boreRect(v, i);
   const vertical = isVertical(f.dirs[i]);
   if (f.angle === 180) {
     const d = dirSign(f.dirs[i]) * f.spacing!;
     const [dx, dy] = vertical ? [0, d] : [d, 0];
-    if (v.section.kind === 'round') {
-      const { x, y } = v.centres[i];
-      return (
-        <g className="vent hidden">
-          <circle cx={x + dx} cy={y + dy} r={v.outerW / 2} />
-          <circle cx={x + dx} cy={y + dy} r={v.section.dia / 2} className="bore" />
-        </g>
-      );
-    }
     return (
       <g className="vent hidden">
         <rect x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} />
@@ -251,15 +238,80 @@ function Leg2Front({ v, i }: { v: VentPlacement; i: number }) {
   );
 }
 
+/** What turns behind the panel of a pipe `i` with bends, seen from the front: the pipe from leg 1 on, and the sockets. */
+function PipeFront({ v, i }: { v: VentPlacement; i: number }) {
+  const f = v.fold!;
+  const { x, y } = v.centres[i];
+  const s = dirSign(f.dirs[i]);
+  const vertical = isVertical(f.dirs[i]);
+  /** From `a` to `b` along the fold's axis (from leg 1's), `r` either side of it. */
+  const band = (a: number, b: number, r: number, className?: string) => {
+    const [lo, hi] = s > 0 ? [a, b] : [-b, -a];
+    const at = vertical ? { x: x - r, y: y + lo, width: 2 * r, height: hi - lo } : { x: x + lo, y: y - r, width: hi - lo, height: 2 * r };
+    return <rect {...at} className={className} />;
+  };
+  const ring = (u: number, r: number, className?: string) => (
+    <circle cx={vertical ? x : x + s * u} cy={vertical ? y + s * u : y} r={r} className={className} />
+  );
+  const [ro, ri] = [v.outerW / 2, v.outerW / 2 - v.pipe!.wall];
+  const { across, leg2 } = bendSockets(f, f.bend!);
+  const rs = f.bend!.socketDia / 2;
+  const end = f.spacing ?? f.leg2;
+  return (
+    <g className="vent hidden">
+      {ring(0, rs)}
+      {across.map(([a, b]) => (
+        <Fragment key={a}>{band(a, b, rs)}</Fragment>
+      ))}
+      {f.spacing !== undefined && leg2 && ring(end, rs)}
+      {band(0, end, ro)}
+      {band(0, end, ri, 'bore')}
+      {f.spacing !== undefined && ring(end, ro)}
+      {f.spacing !== undefined && ring(end, ri, 'bore')}
+    </g>
+  );
+}
+
+type SideRect = { x: number; y: number; width: number; height: number };
+
+/** A pipe with bends in the side section: see `foldedSide`. */
+function pipeSide(v: VentPlacement, i: number, tm: number): { tube: string; bore: string; sockets: SideRect[] } {
+  const f = v.fold!;
+  const b = f.bend!;
+  const { y } = v.centres[i];
+  const corner = tm + f.corner;
+  const [ro, ri] = [v.outerW / 2, v.outerW / 2 - v.pipe!.wall];
+  const rs = b.socketDia / 2;
+  const s = dirSign(f.dirs[i]);
+  /** A socket around leg 1's axis or leg 2's, `u` from it. */
+  const along = (u: number): SideRect => ({ x: corner - b.z - b.socketDepth, y: y + s * u - rs, width: b.socketDepth, height: 2 * rs });
+  if (!isVertical(f.dirs[i])) {
+    const straight = (r: number) => `M 0 ${y - r} H ${corner + r} V ${y + r} H 0 Z`;
+    return { tube: straight(ro), bore: straight(ri), sockets: [along(0)] };
+  }
+  const { across, leg2 } = bendSockets(f, b);
+  const path = (r: number) => pipePath(r, y, s, corner, b.z, f.leg2, f.spacing);
+  return {
+    tube: path(ro),
+    bore: path(ri),
+    sockets: [
+      along(0),
+      ...across.map(([u0, u1]) => ({ x: corner - rs, y: y + (s > 0 ? u0 : -u1), width: 2 * rs, height: u1 - u0 })),
+      ...(f.spacing !== undefined && leg2 ? [along(f.spacing)] : []),
+    ],
+  };
+}
+
 /**
  * Folded tube `i` in the side section (face at x = 0, the mounting panel `tm` thick): turning up or down, both legs;
  * turning sideways, leg 1 to the end of the fold (leg 2 runs towards or away from the viewer there).
  */
-function foldedSide(v: VentPlacement, i: number, tm: number): { tube: string; bore: string } {
+function foldedSide(v: VentPlacement, i: number, tm: number): { tube: string; bore: string; sockets?: SideRect[] } {
   const f = v.fold!;
+  if (f.bend) return pipeSide(v, i, tm);
   const X = (z: number) => tm + z;
   const { leg1, leg2 } = placedLegs(v, i);
-  const b = airway(v, i);
+  const b = boreRect(v, i);
   const vertical = isVertical(f.dirs[i]);
   const s = vertical ? dirSign(f.dirs[i]) : 1;
   const half = (vertical ? b.h : b.w) / 2;
@@ -275,20 +327,10 @@ function foldedSide(v: VentPlacement, i: number, tm: number): { tube: string; bo
       { o0: X(leg2.z0), o1: X(leg2.z1), a0: X(f.corner - half), a1: X(f.corner + half) },
     );
   const d = s * f.spacing!;
-  const opening = X(f.corner - f.leg2);
-  if (f.gap === undefined) {
-    const od = v.outerH / 2;
-    const y = v.centres[i].y;
-    return foldedTube(
-      { n1: n, f1: fa, on1: on, of1: of, d, on2: y + d - s * od, of2: y + d + s * od },
-      { in: X(f.corner - od), tip: X(f.corner - half), end: X(end), out: X(leg1.z1), open: opening },
-    );
-  }
   const wall = s * f.divider!;
-  const tip = X(f.corner - f.gap / 2);
   return foldedTube(
-    { n1: n, f1: fa, on1: n + wall, of1: of, d, on2: n + wall, of2: n + d + wall },
-    { in: tip, tip, end: X(end), out: X(leg1.z1), open: opening },
+    { n1: n, f1: fa, on: n + wall, of1: of, d, of2: n + d + wall },
+    { tip: X(f.corner - f.gap! / 2), end: X(end), out: X(leg1.z1), open: X(f.corner - f.leg2) },
   );
 }
 

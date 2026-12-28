@@ -74,7 +74,7 @@ export function RulesCard({ project: p, onChange }: Props) {
 }
 
 /**
- * The standard pipes round vents are made of, as text (one `outer Ø × wall` per line, `#` comments), in a fold. Applied when
+ * The standard pipes round vents are made of, with their bends, as text (see DEFAULT_PIPE_TABLE), in a fold. Applied when
  * the box loses focus, so typing doesn't re-solve; lines that aren't a pipe are listed under it and skipped.
  */
 function PipeTable({ project: p, onChange }: Props) {
@@ -96,7 +96,7 @@ function PipeTable({ project: p, onChange }: Props) {
         rows={Math.min(14, text.split('\n').length + 1)}
         spellCheck={false}
         value={text}
-        title="One pipe per line: outer Ø × wall, mm, as sold (e.g. 110 × 2.7). # starts a comment (a series name, its standard). Vent size free offers every pipe in the air velocity range, plus the next one up. Applied when you leave the box."
+        title="One pipe per line: outer Ø × wall, mm, as sold (e.g. 110 × 2.7). Then its 90° bends, each after a |: “short z, socket Ø × depth, plain end” and “long z, socket Ø × depth” (z: from the corner point, where the axes cross, to the bottom of the socket; plain end: from the corner point to its end). Without a short bend its size is estimated from the Ø; without a long one the pipe has none. # starts a comment (a series name, its standard). Vent size free offers every pipe in the air velocity range, plus the next one up. Applied when you leave the box."
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
       />

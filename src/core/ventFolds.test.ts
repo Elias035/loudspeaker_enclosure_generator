@@ -8,7 +8,8 @@ import { roundedEndsLength } from './ventEnds';
 import { bendDeltaL } from './ventFold';
 import { boxesOverlap, leg2Socket, placedLegs, solidParts } from './ventLegs';
 import { facedPanel } from './ventJet';
-import { describeVent } from '../ui/ventText';
+import { bendText, describeVent, pipePieces } from '../ui/ventText';
+import { builtLength } from './pipes';
 import type { Dims, Project, VentPlacement, VentSpec } from './types';
 
 /** Ø 50 mm, cm². */
@@ -132,7 +133,7 @@ describe('90° bend', () => {
     expect(v.insideLength).toBeCloseTo(250, 9);
     expect(v.endClearance).toBeGreaterThanOrEqual(50 - 1e-9);
     expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2 - 30 * ARC) + 2 * ring(64, 36)) / 1e6, 9);
-    expect(describeVent(v)).toBe('front, Ø56 pipe × 320 mm, 90° up, inner Ø 50, 19.6 cm²');
+    expect(describeVent(v)).toBe(`front, Ø56 pipe × ${Math.round(v.length - 30 * ARC)} mm, 90° up, inner Ø 50, 19.6 cm²`);
     expect(facedPanel(v)).toBe('top panel');
   });
 
@@ -329,6 +330,29 @@ describe('long bends', () => {
   it('a short bend’s plain end is leg 2 up to its length; beyond it, a pipe’s socket', () => {
     const b = { z: 30, socketDia: 64, socketDepth: 36, plain: 60 };
     expect([leg2Socket(b, 60), leg2Socket(b, 61), leg2Socket({ ...b, plain: undefined }, 61)]).toEqual([false, true, true]);
+  });
+
+  it('the pieces to cut and the bends’ arcs make up the length built', () => {
+    for (const kind of ['long', 'short'] as const) {
+      for (const angle of [90, 180] as const) {
+        const q = project({ location: 'front', length: 700 }, { pipeTable: LONG });
+        const cfgs = only(ventConfigs(q), angle).filter((c) => c.fold!.bend!.kind === kind);
+        const v = chooseVent(cfgs, q, () => ({ w: 184, h: 1264, d: 400 }))!.placement;
+        const n = angle / 90;
+        const { z, plain } = v.fold!.bend!;
+        const { pieces, cut, socketed } = pipePieces(v)!;
+        expect(pieces.map((x) => x.name)).toEqual(['leg 1', ...(kind === 'long' && n === 2 ? ['between the bends'] : []), 'leg 2']);
+        expect([cut, socketed]).toEqual([undefined, kind === 'short' ? true : undefined]);
+        // A short bend's plain end counts from the end of its arc.
+        const sum = pieces.reduce((s, x) => s + x.mm, 0) + (n * Math.PI * z) / 2 + (kind === 'short' ? n * (plain! - z) : 0);
+        expect(sum).toBeCloseTo(builtLength(v), 9);
+        expect(bendText(v.fold!)).toBe(n === 1 ? `${kind} bend (R ${z} mm)` : `2 ${kind} bends (R ${z} mm)`);
+      }
+    }
+    // Leg 2 no longer than the plain end: cut that.
+    const v = choose(project({ location: 'front', length: 300 }), { w: 184, h: 564, d: 300 }, 90)!;
+    expect(v.fold!.leg2).toBeLessThan(60);
+    expect(pipePieces(v)).toEqual({ pieces: [{ mm: expect.closeTo(18 + v.fold!.corner - 30, 9), name: 'leg 1' }], cut: expect.closeTo(60 - v.fold!.leg2, 9) });
   });
 
   it('Bend is a chooser: the one picked is built; a pipe without a long bend has none', () => {

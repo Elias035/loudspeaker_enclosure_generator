@@ -1,4 +1,4 @@
-import type { BendKind, Pipe, PipeBend, Project } from './types';
+import type { BendKind, Pipe, PipeBend, Project, VentPlacement } from './types';
 
 /**
  * Standard drain pipes, which every round vent is made of, as text: one pipe per line, `outer Ø × wall` as sold, mm; `#` starts
@@ -112,6 +112,13 @@ export const bendKinds = (pipe: Pipe): BendKind[] => (pipe.long ? ['long', 'shor
 
 /** How much shorter the way through a bend's arc is than through its corner point, mm. */
 export const arcSaving = (b: PipeBend): number => (2 - Math.PI / 2) * b.z;
+
+/**
+ * Length to build along the real centre line, mm: from the panel face to the inner opening, through a pipe bend's arc
+ * (`length` runs through its corner point).
+ */
+export const builtLength = (v: Pick<VentPlacement, 'length' | 'fold'>): number =>
+  v.length - (v.fold?.bend ? (v.fold.angle / 90) * arcSaving(v.fold.bend) : 0);
 
 /** Volume of a bend's socket beyond the pipe's own outside, mm³. */
 export const socketVolume = (pipe: Pipe, b: PipeBend): number => (Math.PI / 4) * (b.socketDia ** 2 - pipe.od ** 2) * b.socketDepth;

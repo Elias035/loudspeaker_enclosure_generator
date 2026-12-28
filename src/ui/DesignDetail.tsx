@@ -5,8 +5,9 @@ import { internalLitres } from '../core/solver';
 import { volumeBreakdown } from '../core/volume';
 import { DIM_NAMES } from '../core/bounds';
 import { BafflePreview } from './BafflePreview';
-import { foldText, jetAt, ventSize, vituixcadVent } from './ventText';
-import { pipeInner, pipeLabel } from '../core/pipes';
+import { bendText, foldText, jetAt, pipePieces, ventSize, vituixcadVent } from './ventText';
+import { builtLength, pipeInner, pipeLabel } from '../core/pipes';
+import { BEND_LOSS } from '../core/freedoms';
 import type { VentPlacement } from '../core/types';
 import { jetHint } from '../core/ventJet';
 import { Fold, SpecTable } from './FormRow';
@@ -140,7 +141,7 @@ function flaresText(f: VentPlacement['flares']): string {
   return o === i ? `2 × ${o} mm` : `${o} + ${i} mm`;
 }
 
-/** Tooltip of the loss note on folded vents. */
+/** Tooltip of the loss note on folded rectangular vents. */
 const FOLD_LOSS =
   'In steady flow a sharp bend loses about as much as one vent end, and a sharp 180° turn about as much as both ends together or more. VituixCAD’s straight vent doesn’t include this. Not used in the velocity limits.';
 
@@ -149,29 +150,62 @@ function foldRow(v: VentPlacement, f: NonNullable<VentPlacement['fold']>): [stri
   // Centre line from the panel's face to the (first) corner point: the rest of the length, less the way across.
   const leg1 = v.length - f.leg2 - (f.spacing ?? 0);
   const across = f.spacing !== undefined ? `, ${r1(f.spacing)} mm across` : '';
-  const turn =
-    f.angle === 90
-      ? f.before === f.after || v.section.kind === 'round'
-        ? v.section.kind === 'round'
-          ? 'a 90° mitred bend'
-          : 'a sharp 90° corner'
+  const turn = f.bend
+    ? f.angle === 90
+      ? `a ${f.bend.kind} 90° pipe bend`
+      : `two ${f.bend.kind} 90° pipe bends`
+    : f.angle === 90
+      ? f.before === f.after
+        ? 'a sharp 90° corner'
         : 'a sharp 90° corner; the opposite panel is leg 2’s outer wall'
-      : f.gap !== undefined
-        ? `a U-turn around the divider (the vent wall between the legs), through a ${r1(f.gap)} mm gap to an end wall as thick as the vent wall`
-        : 'two 90° mitred bends';
+      : `a U-turn around the divider (the vent wall between the legs), through a ${r1(f.gap!)} mm gap to an end wall as thick as the vent wall`;
+  const loss = f.bend
+    ? `In steady flow ${f.angle === 90 ? 'this bend loses' : 'each of these bends loses'} ${BEND_LOSS[f.bend.kind]} × the air’s dynamic pressure; both vent ends together lose about 1.5. VituixCAD’s straight vent doesn’t include the bends. Not used in the velocity limits.`
+    : FOLD_LOSS;
   return [
     'Fold',
     <>
-      {foldText(f)}{' '}
+      {foldText(f)}
+      {f.bend && `, ${bendText(f)}`}{' '}
       <span className="detail">
         legs {Math.round(leg1)} + {Math.round(f.leg2)} mm{across}
         {f.gap !== undefined ? `, turn gap ${r1(f.gap)} mm` : ''}
       </span>
-      <div className="detail" title={FOLD_LOSS}>
-        bends add flow loss (more compression and noise at high level than VituixCAD shows)
+      <div className="detail" title={loss}>
+        {f.bend?.kind === 'long'
+          ? 'long bends add little flow loss'
+          : 'bends add flow loss (more compression and noise at high level than VituixCAD shows)'}
       </div>
     </>,
     `Leg 1 runs from the panel face into the box, leg 2 from there to the inner opening, joined by ${turn}. Lengths are along the centre line, to the corner points (where the legs' centre lines meet${f.gap !== undefined ? ' the middle of the turn gap' : ''}). The fold takes ${Math.round(v.insideLength)} mm of the inside depth.`,
+  ];
+}
+
+/** The Pipes row: what to cut for one vent folded through pipe bends, and what to know when joining it. */
+function pipesRow(v: VentPlacement): [string, ReactNode, string] | null {
+  const cut = pipePieces(v);
+  if (!cut) return null;
+  const b = v.fold!.bend!;
+  const long = b.kind === 'long';
+  const notes = [
+    ...(cut.cut !== undefined ? [`leg 2 is the bend’s plain end${cut.cut >= 0.5 ? `, cut ${Math.round(cut.cut)} mm shorter` : ''}`] : []),
+    long ? 'long bends are PVC-U: glue PVC-U pipe, or seal HT pipe (PP can’t be glued)' : 'drain bends turn 87°: leg 2 leans about 5 mm per 100 mm',
+  ];
+  return [
+    'Pipes',
+    <>
+      {cut.pieces.map((x) => Math.round(x.mm)).join(' + ')} mm{' '}
+      <span className="detail">
+        {cut.pieces.map((x) => x.name).join(', ')}
+        {v.centres.length > 1 ? ', for each vent' : ''}
+      </span>
+      {notes.map((x) => (
+        <div key={x} className="detail">
+          {x}
+        </div>
+      ))}
+    </>,
+    `Pieces of pipe to cut. Leg 1 runs from the panel’s face to the bottom of the bend’s socket, ${r1(b.z)} mm before the corner point.${cut.socketed ? ' Leg 2 is pushed on the bend’s plain end by its own socket, which is not in its length.' : ''}${long && v.fold!.angle === 180 ? ' The piece between the bends fills both their sockets, so these meet.' : ''} Push every pipe to the bottom of its socket.`,
   ];
 }
 
@@ -197,17 +231,21 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
       {v.endsApprox && <div className="softwarn">flare beyond the computed range: approximate</div>}
     </>
   );
+  const built = builtLength(v);
+  // The turn's share of it: through an arc, less than to the corner points and back.
+  const forTurn = f ? f.added - (v.length - built) : 0;
+  const pipes = pipesRow(v);
   const length: [string, ReactNode, string?] = f
     ? [
         'Length',
         <>
-          {Math.round(v.length)} mm{' '}
+          {Math.round(built)} mm{' '}
           <span className="detail">
-            along the centre line, incl. {r1(f.added)} mm for the turn{added > 0.05 ? ` and flares, ${flaresText(v.flares)}` : ''}
+            along the centre line, incl. {r1(forTurn)} mm for the turn{added > 0.05 ? ` and flares, ${flaresText(v.flares)}` : ''}
           </span>
           {notes}
         </>,
-        `Folded: along the centre line through the corners, from the panel face to the opening of leg 2. The turn counts for less effective length than its centre line, so the vent is ${r1(f.added)} mm longer${added > 0.05 ? `, and ${r1(added)} mm more for its flared ends,` : ''} than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`,
+        `Folded: along the centre line through the ${f.bend ? 'bends’ arcs' : 'corners'}, from the panel face to the opening of leg 2. The turn counts for less effective length than its centre line, so the vent is ${r1(forTurn)} mm longer${added > 0.05 ? `, and ${r1(added)} mm more for its flared ends,` : ''} than VituixCAD's straight, sharp-ended tube of ${Math.round(v.sharpLength)} mm: Fb stays the same.`,
       ]
     : [
         'Length',
@@ -230,6 +268,7 @@ function VentTable({ project, vent: v }: { project: Project; vent: VentPlacement
     ['Area', `${n > 1 ? '2 × ' : ''}${(v.areaCm2 / n).toFixed(1)} cm²`],
     length,
     ...(f ? [foldRow(v, f)] : []),
+    ...(pipes ? [pipes] : []),
     ...(against.length
       ? ([['Against', v.slot ? `${against[0]} and side panels` : against.length === 2 ? 'side panels' : `${against[0]} panel`]] as [string, string][])
       : []),

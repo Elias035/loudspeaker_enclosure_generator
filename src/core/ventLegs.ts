@@ -38,6 +38,18 @@ const ARC_BOXES: Record<BendKind, number> = { long: 10, short: 4 };
 /** Whether a round vent's leg 2 has a socket at the bend: a long bend always, a short one when its plain end isn't enough. */
 export const leg2Socket = (b: PipeBend, leg2: number): boolean => b.plain === undefined || leg2 > b.plain + 1e-6;
 
+/**
+ * Where the sockets of a pipe's fold are, besides the one on leg 1: those across, from `a` to `b` from leg 1's axis towards
+ * leg 2, and, on a U-turn, whether leg 2 has one at its bend. A long U-turn's two sockets, mouth to mouth, count as one; of
+ * two short bends the second one's socket holds the first one's plain end (its mouth at most at the end of that bend).
+ */
+export function bendSockets(f: Pick<VentFold, 'spacing' | 'leg2'>, b: PipeBend): { across: [number, number][]; leg2: boolean } {
+  const leg2 = leg2Socket(b, f.leg2);
+  if (f.spacing === undefined) return { across: leg2 ? [[b.z, b.z + b.socketDepth]] : [], leg2 };
+  const end = f.spacing - b.z;
+  return { across: [[b.plain === undefined ? b.z : Math.max(b.z, end - b.socketDepth), end]], leg2 };
+}
+
 /** Centre of the airway along the fold's axis: the footprint's, unless a panel is the tube's wall on that axis. */
 function airwayCentre(r: Rect, open: PanelSide | null, section: VentSection, vertical: boolean): number {
   if (section.kind === 'rect') {
@@ -123,10 +135,11 @@ function pipeLegs(
   const leg1 = at(-half, half, 0, start);
   arc();
   bends.push(at(-sock, sock, start - b.socketDepth, start, grow));
+  const sockets = bendSockets(f, b);
+  for (const [u0, u1] of sockets.across) bends.push(at(u0, u1, f.corner - sock, f.corner + sock, grow));
   if (f.angle === 90) {
     const end = f.leg2;
     const [z0, z1] = [f.corner - half, f.corner + half];
-    if (leg2Socket(b, end)) bends.push(at(b.z, b.z + b.socketDepth, f.corner - sock, f.corner + sock, grow));
     return {
       leg1,
       leg2: at(b.z, end, z0, z1),
@@ -138,10 +151,8 @@ function pipeLegs(
   const d = f.spacing!;
   const opening = f.corner - f.leg2;
   arc(d);
-  // Between the bends: long, their two sockets (mouth to mouth); short, the second one's socket on the first one's plain end.
   bends.push(at(b.z, d - b.z, f.corner - half, f.corner + half));
-  bends.push(at(b.plain === undefined ? b.z : Math.max(b.z, d - b.z - b.socketDepth), d - b.z, f.corner - sock, f.corner + sock, grow));
-  if (leg2Socket(b, f.leg2)) bends.push(at(d - sock, d + sock, start - b.socketDepth, start, grow));
+  if (sockets.leg2) bends.push(at(d - sock, d + sock, start - b.socketDepth, start, grow));
   const [a0, a1] = [d - half - lip, d + half + lip];
   return {
     leg1,
