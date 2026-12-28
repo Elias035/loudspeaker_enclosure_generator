@@ -12,8 +12,8 @@ import { lookup } from './ventEnds';
  * - 180° turn around a divider: two points, each on its leg's centre line, g/2 beyond the divider's tip.
  * Rectangular channels use w, the side in the plane of the turn (exact for any depth); round tubes their inner Ø.
  * Ends and bends are independent while a wall separates the next leg from the room or the box. Potential flow (low
- * frequency, linear); losses are not modelled. Derivation and accuracy: docs/FOLDED_VENT_CALCULATIONS.md; rules:
- * docs/plans/FOLDED_VENT_PLAN.md. Not covered: legs of different widths, other angles, rounded divider tips,
+ * frequency, linear); losses are not modelled. Derivation and accuracy: docs/FOLDED_VENT_CALCULATIONS.md.
+ * Not covered: legs of different widths, other angles, rounded divider tips,
  * radiused rectangular bends, tapered legs.
  */
 

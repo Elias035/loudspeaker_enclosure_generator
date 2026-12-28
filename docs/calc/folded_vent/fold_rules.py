@@ -1,4 +1,4 @@
-"""Reference implementation of the folded-vent rules in docs/plans/FOLDED_VENT_PLAN.md (for test values).
+"""Reference implementation of the folded-vent rules in src/core/ventFold.ts (for the test values of ventFold.test.ts).
 Every correction dL is the change of effective length against the polyline through the corner points (negative = the
 fold counts for less). Lengths in mm.
 """

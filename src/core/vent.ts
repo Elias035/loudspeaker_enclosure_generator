@@ -352,7 +352,7 @@ function foldConfigs(p: Project, cfg: VentConfig, angle: 90 | 180): VentConfig[]
  * - U-turn: a rectangular vent or slot turns around a divider (leg 1's wall) at Turn gap (min), against an end wall as
  *   thick; a round one through two 90° mitred bends, leg 2 far enough from leg 1 for its flare. Both legs are as deep.
  * Leg 2 is at least 0.75 w long past its corner (shorter, the opening would change the turn; see
- * docs/plans/FOLDED_VENT_PLAN.md §3.5) and opens clear of leg 1. `anyLength` skips that check (a slot before its width
+ * docs/FOLDED_VENT_CALCULATIONS.md §4.3) and opens clear of leg 1. `anyLength` skips that check (a slot before its width
  * is known).
  */
 function foldConfig(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h', end?: 'panel' | 'own', anyLength = false): VentConfig | null {

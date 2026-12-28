@@ -20,7 +20,7 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
   - flares drawn on a fold's side section (the length includes them already);
   - a gap wider than Turn gap (min) when there is room (lower loss).
 
-  Not covered by the rules ([FOLDED_VENT_PLAN.md](FOLDED_VENT_PLAN.md)): legs of different widths, rounded divider
+  Not covered by the tuning rules ([ventFold.ts](../../src/core/ventFold.ts)): legs of different widths, rounded divider
   tips (computed values are in the calculations file), radiused rectangular bends, angles other than 90°/180°
   (rectangular) and 45°/90° (round).
 - A bend radius per standard pipe, for moulded drain-pipe bends (now treated as mitres: within 4.4 mm on Ø110 if their

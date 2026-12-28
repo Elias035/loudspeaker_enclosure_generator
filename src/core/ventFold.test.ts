@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bendDeltaL, foldedLength, type Bend } from './ventFold';
 import { effectiveLength } from './ventTuning';
 
-describe('folded vents: ΔL per bend (docs/plans/FOLDED_VENT_PLAN.md test values)', () => {
+describe('folded vents: ΔL per bend (test values: docs/calc/folded_vent/fold_rules.py)', () => {
   const cases: [string, Bend, number, boolean][] = [
     ['corner, w 40', { kind: 'corner', width: 40 }, -17.652, false],
     ['corner, w 40, chamfer 20', { kind: 'corner', width: 40, chamfer: 20 }, -17.26, false],
@@ -63,7 +63,7 @@ describe('folded vents: ΔL per bend (docs/plans/FOLDED_VENT_PLAN.md test values
     expect(bendDeltaL({ kind: 'corner', width: 0 })).toEqual({ dL: 0, approximate: false });
   });
 
-  it("the plan's worked example: 93.4 cm² × 244 mm as a 40 mm channel folded flatwise", () => {
+  it("worked example: 93.4 cm² × 244 mm as a 40 mm channel folded flatwise", () => {
     const Leff = effectiveLength(244, 9340, 1, 0.732);
     expect(Leff).toBeCloseTo(323.8, 1);
     const cornerB: Bend = { kind: 'corner', width: 40 };

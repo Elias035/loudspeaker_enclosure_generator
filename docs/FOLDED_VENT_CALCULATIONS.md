@@ -1,7 +1,7 @@
 # Folded vents: how the tuning rules were derived
 
-Calculations behind [plans/FOLDED_VENT_PLAN.md](plans/FOLDED_VENT_PLAN.md). The plan has every number Code needs;
-this file shows where they come from, how they were checked and how accurate they are. Scripts and their raw output
+Calculations behind the tuning rules in [src/core/ventFold.ts](../src/core/ventFold.ts) (in short:
+[VENT_REQUIREMENTS.md](VENT_REQUIREMENTS.md) §8). The code has every number the app needs; this file shows where they come from, how they were checked and how accurate they are. Scripts and their raw output
 are in [calc/folded_vent/](calc/folded_vent/). Date: 2026-12-14.
 
 ## 1. The question
@@ -18,7 +18,7 @@ the folded vent is built longer than the straight one.
 
 Size of the effect, ΔFb/Fb ≈ −ΔL/(2·L_eff): for the example vent below (93.4 cm² as a 40 × 233.5 mm channel, L = 244 mm,
 L_eff = 324 mm) an uncompensated 90° corner raises Fb by 2.7 % and a 180° turn around an 18 mm divider by 5.6 %. Two
-turns would be 11 %. That is above the 3 % threshold the vent plan uses for modelling, so folds are compensated.
+turns would be 11 %. That is above the 3 % threshold the app uses for modelling, so folds are compensated.
 
 ## 2. Method
 
@@ -27,7 +27,7 @@ moves as an incompressible, inviscid potential flow. Its acoustic mass is M = ρ
 airway: the volume flow for a unit difference in velocity potential between its ends, from Laplace's equation with
 rigid walls. A straight airway of area S and length L has G = S/L, so **L_eq = S/G**. Every value here is a difference
 L_eq − (centre line length), computed in long straight legs so the ends cancel. This is the same model and solver
-family as the vent plan's end tables (validated there against Selamet's measured bellmouth, 2.33a vs 2.32a).
+family as the rounded-end tables (validated there against Selamet's measured bellmouth, 2.33a vs 2.32a).
 
 Viscous boundary layers (a few tenths of a mm at 20–40 Hz) and nonlinear flow separation at high level are outside
 this model. They mainly cause losses; the literature shows inertance changes little with level (Bezzola et al. 2020,
@@ -146,11 +146,11 @@ Interpolation: bilinear in the C_tip table (along g, then along t) reproduces di
 
 **Corner blocks in the turn** (both outer corners, g = w): c = 0.5 w adds +0.017 w to C_tip (t = 0.25 w and 0.5 w);
 c = w adds +0.26 w (t = 0.25 w) and +0.29 w (t = 0.5 w). Twice the 90° corner's chamfer effect (§4.1) gives +0.019 w
-and +0.32 w: within 0.03 w, so the plan uses that.
+and +0.32 w: within 0.03 w, so the app uses that.
 
 **Rounded divider tip** (a half-round of radius t/2, apex at the same place as the square tip, g from the apex),
 computed for t = 0.25–1 w and g = 0.75–1.5 w: C_tip is 0.05–0.4 w lower than with a square tip at the same g
-(t = 0.5 w, g = w: 1.389 against 1.593). The plan supports square tips only (panels); see `extras_out.txt` for the
+(t = 0.5 w, g = w: 1.389 against 1.593). The app supports square tips only (panels); see `extras_out.txt` for the
 values. Staircase error on the round tip limits these to about ±0.01 w.
 
 ### 4.3 Bends near each other and near the ends
@@ -178,7 +178,7 @@ and halved; legs grid-aligned so the ports are exact).
 Two ways to measure a round bend's centre line:
 - along the arc (Rθ), the natural choice for a bent tube;
 - to the point where the two leg axes cross, as drain-pipe fittings are dimensioned (their z-lengths). This is the
-  polyline convention used for everything in the plan. Conversion: ΔL_int = ΔL_arc + R·(θ − 2·tan(θ/2)).
+  polyline convention used for all the rules. Conversion: ΔL_int = ΔL_arc + R·(θ − 2·tan(θ/2)).
 
 **90° bends**, ΔL/D (a = 16 / 24 / 32 cells; the value used is extrapolated from 24 and 32 assuming first order, or
 the analytic body term for R/D 3, where the remaining junction term is ≈ 0):
@@ -210,7 +210,7 @@ The bend effect is strongly nonlinear in angle: a 45° mitre counts for a fifth 
 −0.08, 1.0: −0.05, ≥ 1.5: ≈ 0, mitre −0.38. These were not reproduced: with smooth walls and finer grids the values
 are −0.159, −0.112, −0.088, −0.064 (1.5), −0.051 (2) along the arc, and −0.392 for the mitre. The analytic body term
 confirms the new values for large R. The difference is at most 0.06 D (6 mm on a Ø110 pipe), so it changes Fb by
-under 1 % on a typical vent, but the plan uses the new table.
+under 1 % on a typical vent, but the app uses the new table.
 
 ## 6. Losses and the turn gap
 
@@ -238,7 +238,7 @@ more detailed, as decided.
    g = w; and a ribbed two-pass channel study, Proc. IMechE A 224:349, 2010); experiments use g = w as their reference geometry.
 
 This parallels the decided Vent back (min) of 1 × D_eq at the inner end. Larger gaps cost nothing in tuning accuracy
-(the table covers up to 3 w; beyond that the plan holds the g = 3 w value and flags the result as approximate) but they waste box volume.
+(the table covers up to 3 w; beyond that the app holds the g = 3 w value and flags the result as approximate) but they waste box volume.
 
 ## 7. Reproducing
 
@@ -253,5 +253,5 @@ Python 3 with numpy and scipy. From `docs/calc/folded_vent/`:
 | `endcorner.py` | §4.3, corner next to an open end | `endcorner_out.txt` | 1 min |
 | `roundbend2.py mitre 0 16,24,32` / `torus R/D 16,24,32` | §5, 90° | `round2_out.txt` | 1–3 min each |
 | `polybend.py pair45 R/D 24,32` | §5, 45° | `r45_out.txt` | 2–4 min each |
-| `fold_rules.py` | reference implementation of the plan's rules; prints the plan's test values | console | instant |
+| `fold_rules.py` | reference implementation of the rules; prints the test values of `src/core/ventFold.test.ts` | console | instant |
 | `interp_check` (inline) | §4.2 interpolation check | `interp_check.txt` | 1 min |

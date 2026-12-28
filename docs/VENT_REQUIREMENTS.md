@@ -318,8 +318,8 @@ jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in nois
 ## 8. Folded vents
 
 A vent that doesn't fit straight is bent: once by 90°, or, where that doesn't fit either, into a U-turn. Tuning rules:
-[src/core/ventFold.ts](../src/core/ventFold.ts) (rules and test values: [plans/FOLDED_VENT_PLAN.md](plans/FOLDED_VENT_PLAN.md);
-derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)). Choice and placement:
+[src/core/ventFold.ts](../src/core/ventFold.ts) (derivation and accuracy:
+[FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)). Choice and placement:
 [src/core/vent.ts](../src/core/vent.ts); the legs' shape: [src/core/ventLegs.ts](../src/core/ventLegs.ts).
 
 **Which bend.** The least that fits: straight, then 90°, then a U-turn (each bend adds flow loss and work). Folds only
