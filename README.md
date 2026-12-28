@@ -61,5 +61,22 @@ npm run build    # production build into dist/
 Every push to `master` runs the tests and publishes the site to GitHub Pages
 (`.github/workflows/deploy.yml`). One-time setup: GitHub → Settings → Pages → Source: **GitHub Actions**.
 
+### App doesn't open
+
+- **Address:** use `http://localhost:5173`. The dev server may not answer on `127.0.0.1`, and never on `https://`.
+- **Opens in a private window but not in a normal one:** suspect the saved project (or a browser extension). The
+  search runs before anything is drawn, so a project that is slow to search leaves the page blank or hanging. To set
+  the project aside without losing it, close the app's tabs, open `http://localhost:5173/package.json` (same storage,
+  but the app doesn't run) and enter this once in the F12 console:
+
+  ```js
+  const k = 'enclosure-generator/v19'; // KEY in src/ui/storage.ts
+  const raw = localStorage.getItem(k);
+  if (raw) { localStorage.setItem(k + '-backup', raw); copy(raw); localStorage.removeItem(k); }
+  ```
+
+  The project is now on the clipboard: paste it into a `.json` file, to find out what is slow and to open it again
+  with **Import JSON**. Don't clear the site data: that deletes the backup too.
+
 Docs: [style guide](docs/STYLE_GUIDE.md) · [wishlist](docs/plans/WISHLIST.md) ·
 [driver file format](docs/DRIVER_FILE_INSTRUCTIONS.md). VituixCAD files for working with the dev server: `dev-files/` (not used by the tests; their `.vxe` files are in `src/core/testdata/vxe/`).

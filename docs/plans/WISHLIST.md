@@ -33,5 +33,10 @@ Background for all of these: [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) and [../VE
 - Rounded ends: a computed table for a rounded edge on a thick-walled tube (now the thin-flare table), and computed
   values for finite rectangles (now an interpolation between round and 2D).
 
+## Search
+- Run the search in the background (a web worker), so the page always opens and stays responsive. Now it runs before
+  the first render and on every change: a heavy project or a very small Search step freezes the page. One project took
+  40 s and the app didn't open (since sped up; `src/core/searchSpeed.test.ts` guards it).
+
 ## Examples
 Instead of a single example file make the 'reset to example' open a set of options, each showcasing various features. At least folded vents and slots should be included. Still keep the current 2 x RS270 as the default example.
