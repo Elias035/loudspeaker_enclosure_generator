@@ -3,8 +3,9 @@
 Ideas we want later. Not planned or scheduled; kept here so they stay out of the way.
 
 ## Drivers and baffle
-- Horizontal driver offset. Keep the layout maths general enough to add it.
-  - Work in progress
+- Horizontal driver offset: an input for it. The layout maths already takes one (`offsetX` in
+  [layout.ts](../../src/core/layout.ts), always 0 in the app).
+
 ## Vents
 Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) and [../VENT_RESEARCH.md](../VENT_RESEARCH.md).
 
@@ -18,7 +19,8 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
     rare (1 of about 12,000 random boxes with a rear vent, none with a front vent);
   - a rear slot whose leg 2 stops behind the drivers instead of running up the baffle (its volume then depends on the box);
   - flares drawn on a fold's side section (the length includes them already);
-  - a gap wider than Turn gap (min) when there is room (lower loss).
+  - a turn gap wider than Turn gap (min) by itself when there is room (lower loss); now U-turns are built with exactly that
+    gap, so only raising the rule widens it.
 
   Not covered by the tuning rules ([ventFold.ts](../../src/core/ventFold.ts)): legs of different widths, rounded divider
   tips (computed values are in the calculations file), radiused rectangular bends, angles other than 90°/180°
