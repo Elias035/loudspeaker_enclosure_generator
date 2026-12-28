@@ -24,7 +24,7 @@ const project = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Pr
     { id: 'tw', name: 'T', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },
     { id: 'wf', name: 'W', shape: 'cone', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 },
   ],
-  material: { panel: 18, ventWallRound: 3, ventWallRect: 3 },
+  material: { panel: 18, ventWallRect: 3 },
   layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
   clearances: { basket: 5 },
   bracing: { mode: 'percent', value: 5 },
@@ -33,6 +33,7 @@ const project = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Pr
   symmetric: false,
   basis: null,
   rules: { driverBackMin: 10 },
+  pipeTable: '56 × 3', // inner Ø 50
   ...extra,
 });
 const depth = (p: Project, d: number): Project => ({ ...p, dimConstraints: { ...p.dimConstraints, d: { on: true, mode: 'value', value: d } } });
@@ -57,11 +58,11 @@ describe('the least bend that fits', () => {
   });
 
   it('comes before size: a smaller straight vent before a larger folded one; a picked size is kept, folded', () => {
-    // Vent size free: 17.2 to 40 m/s around a Ø 50 vent at 30 m/s.
+    // Vent size free: 17.2 to 40 m/s around a Ø 50 vent at 30 m/s: inner Ø 43.3 to 66, and the next one up.
     const free = project({
       location: 'front', length: 150, sizing: 'free', refCount: 1, inputV: 10,
       velocityRef: { vmax: 30, areaCm2: A50, length: 150, count: 1, netVolumeL: 12, inputV: 10 },
-    });
+    }, { pipeTable: '50 × 3\n56 × 3\n60 × 3\n66 × 3\n75 × 3' });
     const sizes = [...new Set(ventConfigs(free).map((c) => c.size.areaCm2))];
     expect(sizes.length).toBe(5);
     const big = sizes[0];
@@ -122,7 +123,7 @@ describe('90° bend', () => {
     expect(v.insideLength).toBeCloseTo(250, 9);
     expect(v.endClearance).toBeGreaterThanOrEqual(50 - 1e-9);
     expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2)) / 1e6, 9);
-    expect(describeVent(v)).toBe('front, Ø 50 × 320 mm, 90° up');
+    expect(describeVent(v)).toBe('front, Ø56 pipe × 320 mm, 90° up, inner Ø 50, 19.6 cm²');
     expect(facedPanel(v)).toBe('top panel');
   });
 
@@ -177,14 +178,14 @@ describe('90° bend', () => {
 
   it('tight boxes a brute-force search found a fit for: beside a side panel; a flare only at leg 2’s end', () => {
     const tight = (vent: Partial<VentSpec>) =>
-      project({ flangeGap: 8, ...vent }, { material: { panel: 18, ventWallRound: 3, ventWallRect: 5 }, clearances: { basket: 5, ventSide: 6 } });
+      project({ flangeGap: 8, ...vent }, { material: { panel: 18, ventWallRect: 5 }, clearances: { basket: 5, ventSide: 6 } });
     const rear = choose(tight({ shape: 'rect', areaCm2: 26.2, length: 487, maxAspect: 1.18, location: 'rear' }), { w: 271, h: 461, d: 195 }, 90)!;
     expect(Math.min(rear.centres[0].x, 307 - rear.centres[0].x) - rear.outerW / 2).toBeCloseTo(24, 9);
     expect(choose(tight({ areaCm2: 58.1, length: 364, endRadius: 10, location: 'front' }), { w: 184.6, h: 454.4, d: 169.9 }, 90)).toBeDefined();
   });
 
   it('slot: up the opposite panel, or with a wall of its own when leg 2 would be too short', () => {
-    const p = project({ shape: 'slot', areaCm2: 60, length: 400, location: 'front' }, { material: { panel: 18, ventWallRound: 3, ventWallRect: 10 } });
+    const p = project({ shape: 'slot', areaCm2: 60, length: 400, location: 'front' }, { material: { panel: 18, ventWallRect: 10 } });
     const cfgs = only(ventConfigs(p), 90).filter((c) => c.against === 'bottom');
     const box = { w: 200, h: 700, d: 300 }; // a 30 mm airway
     const flush = placeVent(p, box, cfgs.find((c) => c.fold!.end === 'panel')!).placement!;
@@ -243,7 +244,7 @@ describe('U-turn', () => {
   });
 
   it('slot: at its box width, the airway height setting the turn, the shelf its divider', () => {
-    const p = project({ shape: 'slot', areaCm2: 60, length: 400, location: 'rear' }, { material: { panel: 18, ventWallRound: 3, ventWallRect: 10 } });
+    const p = project({ shape: 'slot', areaCm2: 60, length: 400, location: 'rear' }, { material: { panel: 18, ventWallRect: 10 } });
     const cfg = only(ventConfigs(p), 180).find((c) => c.against === 'bottom')!;
     const v = placeVent(p, { w: 200, h: 500, d: 260 }, cfg).placement!;
     expect([v.fold!.gap, v.fold!.spacing, v.outerH]).toEqual([expect.closeTo(30, 9), expect.closeTo(40, 9), expect.closeTo(40, 9)]);

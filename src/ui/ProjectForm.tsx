@@ -8,7 +8,6 @@ import type { VxeBasisControl } from './vxeSource';
 import type { VentModelControl } from './driverDbSource';
 import { VentPrompts, VentRequirements } from './VentRequirements';
 import { refCount } from '../core/ventTuning';
-import { DEFAULT_ROUND_VENT_WALL } from '../core/bounds';
 import {
   ClearancesDiagram,
   LayoutDiagram,
@@ -185,19 +184,6 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
             />
           </Row>
           {bassReflex && (
-            <Row label="Vent wall (round)" unit="mm" dim="material.ventWallRound" hot={hot}>
-              <NumField
-                optional
-                min={0}
-                step={0.1}
-                value={p.material.ventWallRound}
-                placeholder={String(DEFAULT_ROUND_VENT_WALL)}
-                title={`Wall of a round vent tube. Empty: ${DEFAULT_ROUND_VENT_WALL} mm, a typical PVC pipe wall (Ø110 drain pipe). Standard pipes (Snap Ø) use their own wall.`}
-                onChange={(v) => set('material', { ...p.material, ventWallRound: v })}
-              />
-            </Row>
-          )}
-          {bassReflex && (
             <Row label="Vent wall (rectangular)" unit="mm" dim="material.ventWallRect" hot={hot}>
               <NumField
                 optional
@@ -296,7 +282,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
             <Row label="Shape">
               <select
                 value={V.shape}
-                title="Round: a tube (Snap Ø in Free parameters limits it to standard pipes). Rectangular: square when it fits, else flatter, up to Max squeeze. Slot: one vent across the whole inside width, along the bottom panel (else the top); the side panels and that panel are three of its walls, a shelf the fourth."
+                title="Round: a standard pipe (the table is in Rules). Rectangular: square when it fits, else flatter, up to Max squeeze. Slot: one vent across the whole inside width, along the bottom panel (else the top); the side panels and that panel are three of its walls, a shelf the fourth."
                 onChange={(e) => setVent({ shape: e.target.value as VentSpec['shape'] })}
               >
                 <option value="round">round</option>

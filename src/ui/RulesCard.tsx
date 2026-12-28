@@ -74,7 +74,7 @@ export function RulesCard({ project: p, onChange }: Props) {
 }
 
 /**
- * The standard pipes Snap Ø picks from, as text (one `outer Ø × wall` per line, `#` comments), in a fold. Applied when
+ * The standard pipes round vents are made of, as text (one `outer Ø × wall` per line, `#` comments), in a fold. Applied when
  * the box loses focus, so typing doesn't re-solve; lines that aren't a pipe are listed under it and skipped.
  */
 function PipeTable({ project: p, onChange }: Props) {
@@ -89,14 +89,14 @@ function PipeTable({ project: p, onChange }: Props) {
   return (
     <details className="fold">
       <summary>
-        standard pipes (Snap Ø){p.pipeTable !== undefined && <span className="muted"> · changed</span>}
+        standard pipes (round vents){p.pipeTable !== undefined && <span className="muted"> · changed</span>}
       </summary>
       <textarea
         className="paste"
         rows={Math.min(14, text.split('\n').length + 1)}
         spellCheck={false}
         value={text}
-        title="One pipe per line: outer Ø × wall, mm, as sold (e.g. 110 × 2.7). # starts a comment (a series name, its standard). Snap Ø offers every pipe in the air velocity range, plus the next one up. Applied when you leave the box."
+        title="One pipe per line: outer Ø × wall, mm, as sold (e.g. 110 × 2.7). # starts a comment (a series name, its standard). Vent size free offers every pipe in the air velocity range, plus the next one up. Applied when you leave the box."
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
       />

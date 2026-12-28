@@ -16,7 +16,7 @@ import type {
 } from './types';
 import { bodyDepthNear, bodyOutline, flangeOutline, outlineGap, rectGap, type Outline, type Rect } from './driver';
 import { slotReserve, stackPositions, type BaffleReserve } from './layout';
-import { baffleOf, rectVentWall, roundVentWall } from './bounds';
+import { baffleOf, rectVentWall } from './bounds';
 import { rule } from './rules';
 import { ventCounts, ventSizing, type VentSize } from './ventTuning';
 import { pipeInner } from './pipes';
@@ -44,18 +44,14 @@ export const ventTotalArea = (spec: VentSpec): number => spec.areaCm2 * 100;
 export { ventCounts };
 
 /**
- * Candidate shapes for one of `count` vents (each gets an equal share of the area), grouped by squareness:
- * index 0 is the squarest group.
+ * Candidate shapes for one of `count` rectangular vents (each gets an equal share of the area), grouped by squareness:
+ * index 0 is the squarest group. (A slot's stand-in too, see `atWidth`.)
  */
 export function ventShapes(spec: VentSpec, m: Material, count: 1 | 2 = 1): VentShape[][] {
   const A = ventTotalArea(spec) / count;
   if (!(A > 0)) return [];
-  const r2 = 2 * roundVentWall(m);
   const w2 = 2 * rectVentWall(m);
-  const dia = 2 * Math.sqrt(A / Math.PI);
-  const round: VentShape = { section: { kind: 'round', dia }, aspect: 1, outerW: dia + r2, outerH: dia + r2 };
-  if (spec.shape !== 'rect') return [[round]];
-  const maxA = Math.max(1, spec.maxAspect);
+  const maxA = spec.shape === 'slot' ? 1 : Math.max(1, spec.maxAspect);
   const aspects = ASPECT_LADDER.filter((a) => a < maxA - EPS);
   aspects.push(maxA);
   const rect = aspects.map((a) => {
@@ -232,7 +228,7 @@ export interface FoldSpec {
   approximate?: true;
 }
 
-/** Shape groups for one size: a pipe is that pipe (inner Ø, its own wall). */
+/** Shape groups for one size: a round vent is its standard pipe (inner Ø, its own wall). */
 function sizeShapes(p: Project, size: VentSize): VentShape[][] {
   if (size.pipe) {
     const dia = pipeInner(size.pipe);
@@ -263,7 +259,7 @@ function groupConfigs(p: Project, size: VentSize, group: VentShape[]): VentConfi
   // can't take more than the wall's thickness.
   const flare = flareRadius(p.vent);
   const ends = group.map((base) => {
-    const wall = size.pipe ? size.pipe.wall : base.section.kind === 'round' ? roundVentWall(p.material) : rectVentWall(p.material);
+    const wall = size.pipe ? size.pipe.wall : rectVentWall(p.material);
     const cut = base.section.kind === 'rect';
     const inner = cut ? Math.min(flare, wall) : flare;
     return { wall, cut, inner, ...roundedEndsLength(base.section, flare, inner) };
@@ -1351,9 +1347,7 @@ export function ventKey(cfg: VentConfig): string {
   const sec = cfg.slot
     ? 'slot'
     : s.kind === 'round'
-      ? cfg.size.pipe
-        ? `pipe ${cfg.size.pipe.od}`
-        : 'round'
+      ? `pipe ${cfg.size.pipe!.od}`
       : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
   return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec, ...(cfg.fold ? [`${cfg.fold.angle}° ${cfg.fold.axis}`] : [])].join('|');
 }

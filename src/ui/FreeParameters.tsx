@@ -3,8 +3,6 @@ import type { DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } fr
 import { pickFor, type ExactResult, type FeasibleResult } from '../core/solver';
 import type { ConstraintStep } from '../core/constraints';
 import { freedoms, isFree, nearestDesign, pickOf, shiftFor, withPart, type Freedom, type FreedomInput } from '../core/freedoms';
-import { ventSizing } from '../core/ventTuning';
-import { pipesOf } from '../core/pipes';
 import { F1Hint, VelocityHint } from './VentHints';
 
 interface Props {
@@ -17,8 +15,6 @@ interface Props {
   given: Partial<Dims>;
   /** The vent picked for it: a picked size that doesn't fit stays marked (the slider's handle, the pipe's button). */
   pick?: VentPick;
-  /** Snap Ø (next to the Vent size control) is a project setting. */
-  onProjectChange: (p: Project) => void;
   onPickBox: (pt: FeasiblePoint) => void;
   onVentPick: (pick: VentPick) => void;
   /** Driver position auto: move the drivers (shift below the top position, mm). */
@@ -32,7 +28,7 @@ const DIMS: DimKey[] = ['w', 'h', 'd'];
  * Every degree of freedom of the selected design: fixed (and by what), solved from the volume, or still free with a
  * control. Moving a control picks another design that fits; nothing is stored in the project.
  */
-export function FreeParameters({ project, result, steps, exact, given, pick, onProjectChange, onPickBox, onVentPick, onShift }: Props) {
+export function FreeParameters({ project, result, steps, exact, given, pick, onPickBox, onVentPick, onShift }: Props) {
   const inp: FreedomInput = useMemo(() => ({ project, result, steps, exact, given, pick }), [project, result, steps, exact, given, pick]);
   const list = useMemo(() => freedoms(inp), [inp]);
   if (!exact || result.points.length === 0) return null;
@@ -60,7 +56,6 @@ export function FreeParameters({ project, result, steps, exact, given, pick, onP
             vent={vent}
             pick={pickFor(project, pick)}
             project={project}
-            onProjectChange={onProjectChange}
             onBox={pickBox}
             onVentPick={onVentPick}
             onTweeter={(key, v) => onShift(shiftFor(inp, key, v))}
@@ -76,13 +71,12 @@ interface RowProps {
   vent?: VentPlacement;
   pick?: VentPick;
   project: Project;
-  onProjectChange: (p: Project) => void;
   onBox: (dim: DimKey, value: number) => void;
   onVentPick: (pick: VentPick) => void;
   onTweeter: (key: 'twHeight' | 'twTop', value: number) => void;
 }
 
-function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick, onTweeter }: RowProps) {
+function FreedomRow({ f, vent, pick, project, onBox, onVentPick, onTweeter }: RowProps) {
   const s = f.status;
   const isDim = f.key === 'w' || f.key === 'h' || f.key === 'd';
   const isTweeter = f.key === 'twHeight' || f.key === 'twTop';
@@ -126,7 +120,7 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
     else if (vent) control = <SizeSlider f={f} vent={vent} pick={pick} onVentPick={onVentPick} />;
   } else if (s.kind === 'choice' && vent) {
     const set = (x: string) => x !== s.current && onVentPick(withPart(pickOf(vent, pick), s.part, x));
-    // Snap Ø: the pipe picked last, when it doesn't fit this box (the nearest that fits is on).
+    // The pipe picked last, when it doesn't fit this box (the nearest that fits is on).
     const picked = s.part === 'size' && pick?.lead === 'size' && pick.pipeOd !== undefined ? String(pick.pipeOd) : undefined;
     control =
       s.options.length > 4 && s.part !== 'size' ? (
@@ -154,13 +148,6 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
         </span>
       );
   }
-  if (f.key === 'ventSize' && project.vent.shape === 'round' && ventSizing(project).mode === 'free')
-    control = (
-      <span className="withsnap">
-        {control}
-        <SnapToggle project={project} onProjectChange={onProjectChange} />
-      </span>
-    );
   if (f.side)
     control = (
       <span className="withsnap">
@@ -188,25 +175,6 @@ function SizeDetail({ vent: v, project: p }: { vent: VentPlacement; project: Pro
       <VelocityHint project={p} velocity={v.velocity} />
       <F1Hint hz={v.resonanceHz} />
     </span>
-  );
-}
-
-/** Snap Ø, next to the Vent size control (round vents of free size): the slider becomes one button per standard pipe. */
-function SnapToggle({ project: p, onProjectChange }: { project: Project; onProjectChange: (p: Project) => void }) {
-  const pipes = pipesOf(p);
-  const range = pipes.length ? ` (Ø${pipes[0].od}…${pipes[pipes.length - 1].od})` : '';
-  return (
-    <label
-      className="snap"
-      title={`Standard drain pipes only${range}, each with its own inner Ø and wall: one button per pipe in the air velocity range; dimmed ones don’t fit this box. Length on the tuning curve, so Fb stays the same. Edit the pipes in Rules, Standard pipes.`}
-    >
-      <input
-        type="checkbox"
-        checked={!!p.vent.snapRound}
-        onChange={(e) => onProjectChange({ ...p, vent: { ...p.vent, snapRound: e.target.checked || undefined } })}
-      />
-      Snap Ø
-    </label>
   );
 }
 
@@ -272,7 +240,7 @@ function StopSlider({ stops, value, title, onChange }: { stops: number[]; value?
   return <Slider min={0} max={stops.length - 1} step={1} value={at} title={title} onChange={(i) => onChange(stops[i])} />;
 }
 
-/** Vent size on the tuning curve, continuous (Snap Ø: a chooser, see `freedoms`). Set: the size picked, if any. */
+/** Vent size on the tuning curve, continuous (round vents: a chooser of pipes, see `freedoms`). Set: the size picked, if any. */
 function SizeSlider({ f, vent, pick, onVentPick }: { f: Freedom; vent: VentPlacement; pick?: VentPick; onVentPick: (pick: VentPick) => void }) {
   const s = f.status;
   if (s.kind !== 'free') return null;

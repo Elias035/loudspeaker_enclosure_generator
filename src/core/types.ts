@@ -57,9 +57,7 @@ export interface Material {
   panel: number;
   /** Thickness of the front baffle. Empty = same as the panels. */
   baffle?: number;
-  /** Wall of a round vent tube (not a standard pipe, which has its own). Empty = a typical PVC pipe wall (bounds.ts). */
-  ventWallRound?: number;
-  /** Wall of a rectangular vent tube. Empty = same as the panels. */
+  /** Wall of a rectangular vent tube (a round one is a standard pipe, with its own). Empty = same as the panels. */
   ventWallRect?: number;
 }
 
@@ -176,8 +174,6 @@ export interface VentSpec {
    * Takes the place of velocityRef while it matches the vent as set. See docs/VENT_REQUIREMENTS.md §2.
    */
   model?: VentModel;
-  /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size free only. */
-  snapRound?: boolean;
   /**
    * Flare radius, mm, both ends: a quarter-round on the edge of the opening at the face of the panel the vent is mounted
    * in (a router roundover or a flared port flange), and a quarter-round flare at the tube's inner end, turning
@@ -202,7 +198,7 @@ export interface Pipe {
 export interface VentPick {
   /** Total inner area, cm² (any size on the tuning curve). */
   areaCm2?: number;
-  /** A standard pipe by its outer Ø (Snap Ø); takes the place of the area. */
+  /** Round vents: the standard pipe, by its outer Ø; takes the place of the area. */
   pipeOd?: number;
   count?: 1 | 2;
   location?: VentLocation;
@@ -269,7 +265,7 @@ export interface Project {
   basis: VxeBasis | null;
   /** The user's own values for rules (see rules.ts); a missing one uses its default. */
   rules: Rules;
-  /** The user's own standard pipe table for Snap Ø (text, see pipes.ts); missing = the default table. */
+  /** The user's own standard pipe table for round vents (text, see pipes.ts); missing = the default table. */
   pipeTable?: string;
 }
 
@@ -420,7 +416,7 @@ export interface VentPlacement {
   resonanceHz: number;
   /** Peak air velocity at max input, m/s, when VmaxR is known. */
   velocity?: number;
-  /** Round vent made of a standard pipe (Snap Ø). */
+  /** Round vents: the standard pipe it is made of. */
   pipe?: Pipe;
   /** A slot across the inside width: the side panels are walls too (`open` names the bottom or top panel). */
   slot?: true;

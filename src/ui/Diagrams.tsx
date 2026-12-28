@@ -368,10 +368,8 @@ export function VentFront({ vent, ...h }: HotProps & { vent: VentSpec }) {
       ))}
       <Dim {...h} id="vent.size" label="Inner area (total)" x1={cxl - r} y1={cy} x2={cxl + r} y2={cy} lx={330} ly={70} />
       <Dim {...h} id="vent.endRadius" label="Flare radius" x1={cxl} y1={cy + r} x2={cxl} y2={cy + r + FLARE} lx={330} ly={114} />
-      {vent.shape === 'rect' ? (
+      {vent.shape === 'rect' && (
         <Dim {...h} id="material.ventWallRect" label="Vent wall (rectangular)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
-      ) : (
-        <Dim {...h} id="material.ventWallRound" label="Vent wall (round)" x1={cxl + r} y1={cy} x2={cxl + R} y2={cy} lx={330} ly={92} />
       )}
     </Svg>
   );

@@ -196,7 +196,6 @@ export function App() {
             exact={exact}
             given={given}
             pick={ventPick}
-            onProjectChange={setProject}
             onPickBox={selectBox}
             onVentPick={setVentPick}
             onShift={setShift}

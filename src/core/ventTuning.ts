@@ -1,7 +1,7 @@
 import type { Pipe, Project, VentSpec } from './types';
 import { rule, ruleOn } from './rules';
 import { countedVelocity, simulate } from './ventModel';
-import { pipeArea, pipesOf } from './pipes';
+import { nearestPipe, pipeArea, pipeLabel, pipesOf } from './pipes';
 
 /**
  * Vent sizes on the tuning curve, with their air velocity at max input and first pipe resonance (shown as hints;
@@ -120,7 +120,7 @@ export interface VentSize {
   resonanceHz: number;
   /** Peak air velocity at max input, m/s (when VmaxR is known). */
   velocity?: number;
-  /** A standard pipe (Snap Ø: round, its own wall). */
+  /** Round vents: the standard pipe (its own wall). */
   pipe?: Pipe;
 }
 
@@ -138,6 +138,8 @@ export interface VentSizing {
   issues: string[];
   /** Why a free size fell back to the vent as set, when it did. */
   notes: string[];
+  /** Round, as set: the standard pipe built in place of the area as set, when that isn't a pipe's. */
+  pipeNote?: string;
 }
 
 const fmt = (v: number, digits = 1) => String(Number(v.toFixed(digits)));
@@ -176,7 +178,27 @@ export function ventSizing(p: Project): VentSizing {
     return out;
   }
 
+  const round = spec.shape === 'round';
+  const pipes = round ? pipesOf(p) : [];
+  if (round && pipes.length === 0) {
+    out.issues.push('No standard pipes for a round vent: add some (Rules, standard pipes).');
+    return out;
+  }
+
   const fixed = (): VentSizing => {
+    if (round) {
+      // The standard pipe nearest the area as set, for every allowed count, with its length on the curve (same Fb).
+      const sizes = counts
+        .map((count) => {
+          const pipe = nearestPipe(pipes, Sref / count)!;
+          return ventSizeAt(p, (count * pipeArea(pipe)) / 100, count, pipe);
+        })
+        .filter((s) => s.length > 0);
+      if (sizes.length === 0) out.issues.push('The standard pipe nearest the vent as set would have no positive length.');
+      const others = sizes.filter((s) => Math.abs(s.areaCm2 / spec.areaCm2 - 1) > 0.005);
+      const pipeNote = `Round vents are standard pipes: ${others.map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)} (${fmt(s.areaCm2)} cm², ${fmt(s.length, 0)} mm)`).join(' or ')} instead of ${fmt(spec.areaCm2)} cm², with the same Fb.`;
+      return { ...out, mode: 'fixed', sizes, ...(others.length ? { pipeNote } : {}) };
+    }
     // As set: the given total area for every allowed count, each with its length on the curve (same Fb).
     const sizes = counts
       .map((count) => ({ ...asSet, count, length: lengthFor(Sref, count) }))
@@ -200,10 +222,10 @@ export function ventSizing(p: Project): VentSizing {
   const sLo = (vel.vmax * Sref) / rule(p, 'ventVelocityMax');
   const hi = Math.max((vel.vmax * Sref) / rule(p, 'ventVelocityIdeal'), sLo);
   const sizes: VentSize[] = [];
-  if (spec.snapRound && spec.shape === 'round') {
-    // Snap Ø: standard pipes only. Every pipe in the range, and the next one above it (slower than the ideal).
+  if (round) {
+    // Every standard pipe in the range, and the next one above it (slower than the ideal).
     for (const count of counts) {
-      const areas = pipesOf(p).map((pipe) => ({ pipe, S: count * pipeArea(pipe) }));
+      const areas = pipes.map((pipe) => ({ pipe, S: count * pipeArea(pipe) }));
       const above = areas.find((a) => a.S > hi * (1 + 1e-9));
       for (const { pipe, S } of areas) {
         if (S < sLo * (1 - 1e-9) || (S > hi * (1 + 1e-9) && pipe !== above?.pipe)) continue;
@@ -212,7 +234,7 @@ export function ventSizing(p: Project): VentSizing {
       }
     }
     sizes.sort((a, b) => b.areaCm2 - a.areaCm2);
-    if (sizes.length === 0) out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm² (Snap Ø). Turn Snap Ø off, or add pipes (Rules, Standard pipes).`);
+    if (sizes.length === 0) out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm². Add pipes (Rules, standard pipes), or change the air velocity rules.`);
   } else {
     const n = hi / sLo < 1.01 ? 1 : FREE_SIZES;
     const areas = Array.from({ length: n }, (_, i) => (n === 1 ? hi : hi * Math.pow(sLo / hi, i / (n - 1))));

@@ -8,10 +8,6 @@ import { fixedDims } from './constraints';
 /** Baffle thickness: the panel thickness unless set separately. */
 export const baffleOf = (m: Material): number => m.baffle ?? m.panel;
 
-/** A typical PVC pipe wall: PVC-U drain pipe Ø110 SN4 (EN 1401-1), 3.2 mm. */
-export const DEFAULT_ROUND_VENT_WALL = 3.2;
-/** Wall of a round vent tube: the user's value, else a typical PVC pipe wall. */
-export const roundVentWall = (m: Material): number => m.ventWallRound ?? DEFAULT_ROUND_VENT_WALL;
 /** Wall of a rectangular vent tube: the user's value, else the panel thickness (a slot built from board). */
 export const rectVentWall = (m: Material): number => m.ventWallRect ?? m.panel;
 

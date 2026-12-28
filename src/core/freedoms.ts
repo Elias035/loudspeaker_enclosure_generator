@@ -24,7 +24,7 @@ export type FreedomKey =
   | 'ventAspect'
   | 'ventFold'
   | 'ventPosition';
-/** The vent parts a chooser sets ('size': a standard pipe by its outer Ø, Snap Ø). */
+/** The vent parts a chooser sets ('size': a round vent's standard pipe, by its outer Ø). */
 export type ChoicePart = PickPart;
 
 export interface ChoiceOption {
@@ -232,10 +232,10 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
 
   // Size along the tuning curve.
   const sz = ventSizing(p);
-  const size: Freedom = { key: 'ventSize', name: 'Vent size', value: v.areaCm2, status: { kind: 'fixed', by: 'Vent size (Fb locked): as set' } };
+  const size: Freedom = { key: 'ventSize', name: 'Vent size', value: v.areaCm2, status: { kind: 'fixed', by: `Vent size (Fb locked): as set${sz.pipeNote ? ', nearest standard pipe' : ''}` } };
   if (sz.mode === 'free' && sz.range) {
     if (v.pipe) {
-      // Snap Ø: one button per standard pipe in the velocity range, smallest first; those that don't fit dimmed.
+      // Round: one button per standard pipe in the velocity range, smallest first; those that don't fit dimmed.
       const pipes = sz.sizes.filter((s) => s.pipe && s.count === v.centres.length).sort((a, b) => a.areaCm2 - b.areaCm2);
       const at = new Map(pipes.map((s) => [String(s.pipe!.od), s]));
       const r1 = (x: number) => String(Math.round(x * 10) / 10);
@@ -245,7 +245,7 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
               const s = at.get(x)!;
               return `${r1(s.areaCm2)} cm², ${Math.round(s.length)} mm long${s.velocity !== undefined ? `, ${r1(s.velocity)} m/s` : ''}, f₁ ${Math.round(s.resonanceHz)} Hz`;
             }).status
-          : { kind: 'fixed', by: 'the only standard pipe in the velocity range (Snap Ø)' };
+          : { kind: 'fixed', by: 'the only standard pipe in the velocity range' };
     } else {
       const { lo, hi } = sz.range;
       size.status = hi - lo >= 0.1 ? { kind: 'free', lo, hi, step: 0.1 } : { kind: 'fixed', by: 'the only size in the velocity range' };

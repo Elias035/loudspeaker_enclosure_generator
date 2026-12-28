@@ -17,7 +17,7 @@ import {
   type VentConfig,
 } from './vent';
 import { ventSizeAt, ventSizing, type VentSize } from './ventTuning';
-import { pipeArea, pipeByOd } from './pipes';
+import { nearestPipe, pipeArea, pipeByOd, pipesOf } from './pipes';
 import { fixedDims, shiftLocked, shiftOptions, spareHeight } from './constraints';
 import { withShift } from './layout';
 
@@ -276,31 +276,18 @@ export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect',
 export type PickPart = (typeof PICK_ORDER)[number];
 
 /**
- * The sizes a pick asks for (Vent size free only; null when it names none): the pipe for every allowed count, or the
- * area on the tuning curve for every allowed count (with Snap Ø: the pipe nearest to it).
+ * The sizes a pick (see `pickFor`) asks for (Vent size free only; null when it names none): the pipe for every allowed
+ * count, or the area on the tuning curve for every allowed count.
  */
 function pickedSizes(p: Project, pick: VentPick): VentSize[] | null {
-  const sz = ventSizing(p);
-  if (sz.mode !== 'free') return null;
+  if (ventSizing(p).mode !== 'free') return null;
   const counts = ventCounts(p.vent);
   const ok = (s: VentSize) => s.length > 0;
   const pipe = pick.pipeOd !== undefined ? pipeByOd(p, pick.pipeOd) : undefined;
   if (pipe) return counts.map((c) => ventSizeAt(p, (c * pipeArea(pipe)) / 100, c, pipe)).filter(ok);
   const area = pick.areaCm2;
   if (area === undefined || !(area > 0)) return null;
-  const snap = !!p.vent.snapRound && p.vent.shape === 'round';
-  const out: VentSize[] = snap ? [] : counts.map((c) => ventSizeAt(p, area, c));
-  if (snap) {
-    for (const c of counts) {
-      const pipes = sz.sizes.filter((s) => s.pipe && s.count === c);
-      const near = pipes.reduce<VentSize | undefined>(
-        (a, s) => (!a || Math.abs(Math.log(s.areaCm2 / area)) < Math.abs(Math.log(a.areaCm2 / area)) ? s : a),
-        undefined,
-      );
-      if (near) out.push(near);
-    }
-  }
-  return out.filter(ok).sort((a, b) => b.areaCm2 - a.areaCm2);
+  return counts.map((c) => ventSizeAt(p, area, c)).filter(ok);
 }
 
 /** Whether a configuration has the picked value of one part (a part the pick leaves empty always matches). */
@@ -326,11 +313,18 @@ const pipeAreaCm2 = (p: Project, od: number): number | undefined => {
 };
 
 /**
- * The pick as the project allows it: a standard pipe only while Snap Ø is on for a round vent. A pipe picked before
- * Snap Ø was turned off (or the vent made rectangular) becomes its area on the tuning curve.
+ * The pick as the project allows it: a standard pipe for a round vent, an area for any other. One picked before the
+ * shape changed becomes the nearest pipe, or the pipe's area.
  */
 export function pickFor(p: Project, pick: VentPick | undefined): VentPick | undefined {
-  if (pick?.pipeOd === undefined || (p.vent.snapRound && p.vent.shape === 'round')) return pick;
+  if (!pick) return pick;
+  if (p.vent.shape === 'round') {
+    if (pick.pipeOd !== undefined || pick.areaCm2 === undefined) return pick;
+    const { areaCm2, ...rest } = pick;
+    const pipe = nearestPipe(pipesOf(p), (areaCm2 * 100) / (pick.count ?? 1));
+    return pipe ? { ...rest, pipeOd: pipe.od } : rest;
+  }
+  if (pick.pipeOd === undefined) return pick;
   const { pipeOd, ...rest } = pick;
   const one = pipeAreaCm2(p, pipeOd);
   return one === undefined ? rest : { ...rest, areaCm2: one * (pick.count ?? 1) };

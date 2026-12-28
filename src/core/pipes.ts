@@ -1,7 +1,7 @@
 import type { Pipe, Project } from './types';
 
 /**
- * Standard drain pipes for round vents (Snap Ø), as text: one pipe per line, `outer Ø × wall` as sold, mm; `#` starts
+ * Standard drain pipes, which every round vent is made of, as text: one pipe per line, `outer Ø × wall` as sold, mm; `#` starts
  * a comment. The user can replace it in the Rules card (Project.pipeTable; empty = this).
  * - 32…160: PP "HT" soil and waste pipe, EN 1451-1 (Ostendorf HT datasheet: 32 × 1.8 … 160 × 3.9).
  * - 200: PVC-U "KG" sewer pipe, EN 1401-1 SN4 (Pipelife catalogue: 200 × 4.9).
@@ -69,6 +69,12 @@ export const pipeArea = (pipe: Pipe): number => (Math.PI * pipeInner(pipe) ** 2)
 
 /** The project's pipe with this outer Ø, if it is in its table. */
 export const pipeByOd = (p: Pick<Project, 'pipeTable'>, od: number): Pipe | undefined => pipesOf(p).find((x) => x.od === od);
+
+/** The pipe whose area is nearest `areaMm2` (by ratio), if there are any. */
+export const nearestPipe = (pipes: Pipe[], areaMm2: number): Pipe | undefined => {
+  const off = (x: Pipe) => Math.abs(Math.log(pipeArea(x) / areaMm2));
+  return pipes.reduce<Pipe | undefined>((a, x) => (!a || off(x) < off(a) ? x : a), undefined);
+};
 
 /** How it is sold, e.g. `Ø110 pipe`. */
 export const pipeLabel = (pipe: Pipe): string => `Ø${pipe.od} pipe`;

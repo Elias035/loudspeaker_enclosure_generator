@@ -52,14 +52,14 @@ function dof(p: Project): { list: Freedom[]; inp: FreedomInput; get: (k: Freedom
   return { list, inp, get: (k) => list.find((f) => f.key === k) };
 }
 
-describe('standard pipes (Snap Ø)', () => {
+describe('standard pipes (round vents)', () => {
   it('inner Ø = outer − 2 × wall', () => {
     expect(pipeInner(pipeByOd({}, 110)!)).toBeCloseTo(104.6, 9);
   });
 
   it('round sizes are the pipes in the range, plus the next one above it; lengths on the tuning curve', () => {
     // 40 m/s max (rule): ≥ 40.2 cm²; ideal 17.2 m/s: 93.4 cm². Ø90 (57.5) and Ø110 (85.9) are in, Ø125 (110.8) is the next.
-    const s = ventSizing(base({ snapRound: true }));
+    const s = ventSizing(base());
     expect(s.sizes.map((z) => z.pipe?.od)).toEqual([125, 110, 90]);
     for (const z of s.sizes) {
       expect(z.areaCm2 * 100).toBeCloseTo(pipeArea(z.pipe!), 9);
@@ -69,7 +69,7 @@ describe('standard pipes (Snap Ø)', () => {
 
   it("the project's own pipe table replaces the default", () => {
     // Range 40.2…93.4 cm²: Ø100 × 2 (72.4 cm²) is in it, Ø140 × 3 (141.0 cm²) the next one above, Ø63 × 1.9 (27.5) below.
-    const s = ventSizing(base({ snapRound: true }, { pipeTable: '# other series\n100 x 2\n140 3\nØ63 × 1,9' }));
+    const s = ventSizing(base({}, { pipeTable: '# other series\n100 x 2\n140 3\nØ63 × 1,9' }));
     expect(s.sizes.map((z) => [z.pipe?.od, z.pipe?.wall])).toEqual([[140, 3], [100, 2]]);
   });
 
@@ -87,33 +87,46 @@ describe('standard pipes (Snap Ø)', () => {
 
   it('a lower max air velocity (rule) leaves out the smaller pipes', () => {
     // 20 m/s: ≥ 80.3 cm², so Ø90 (57.5) is out.
-    const s = ventSizing(base({ snapRound: true }, { rules: { ventVelocityMax: 20 } }));
+    const s = ventSizing(base({}, { rules: { ventVelocityMax: 20 } }));
     expect(s.sizes.map((z) => z.pipe?.od)).toEqual([125, 110]);
   });
 
   it('every size is a pipe, with its own wall', () => {
-    const cfgs = ventConfigs(base({ snapRound: true }));
+    const cfgs = ventConfigs(base());
     expect(cfgs.every((c) => c.size.pipe)).toBe(true);
     const pipe = cfgs.find((c) => c.size.pipe?.od === 110)!;
     expect(pipe.shape.outerW).toBe(110);
     expect(pipe.shape.section).toEqual({ kind: 'round', dia: expect.closeTo(104.6, 9) });
   });
 
-  it('rectangular vents ignore Snap Ø', () => {
-    const s = ventSizing(base({ snapRound: true, shape: 'rect' }));
+  it('rectangular vents take any size', () => {
+    const s = ventSizing(base({ shape: 'rect' }));
     expect(s.sizes.length).toBeGreaterThan(0);
     expect(s.sizes.every((z) => !z.pipe)).toBe(true);
   });
 
   it('no pipe in range: says why', () => {
     // 1 m/s needs ≥ 1606 cm²: larger than every pipe.
-    const s = ventSizing(base({ snapRound: true }, { rules: { ventVelocityMax: 1, ventVelocityIdeal: 1 } }));
+    const s = ventSizing(base({}, { rules: { ventVelocityMax: 1, ventVelocityIdeal: 1 } }));
     expect(s.sizes).toHaveLength(0);
     expect(s.issues[0]).toMatch(/No standard pipe between/);
   });
 
+  it('as set: the pipe nearest the area, with its length on the curve; a note says what it replaced', () => {
+    // 64 cm²: Ø90 (57.5) is nearer than Ø110 (85.9). As two: 32 cm² each, nearest Ø75 (39.8), not Ø50 (16.9).
+    const s = ventSizing(base({ sizing: 'fixed', count: 'auto' }));
+    expect(s.mode).toBe('fixed');
+    expect(s.sizes.map((z) => [z.count, z.pipe!.od])).toEqual([[1, 90], [2, 75]]);
+    for (const z of s.sizes) expect(effectiveLength(z.length, z.areaCm2 * 100, z.count, 0.732) / (z.areaCm2 * 100)).toBeCloseTo(K, 12);
+    expect(s.pipeNote).toMatch(/Ø90 pipe \(57\.5 cm², 137 mm\) or 2 × Ø75 pipe .* instead of 64 cm²/);
+    // An area that is a pipe's: as set exactly, no note.
+    const own = ventSizing(base({ sizing: 'fixed', areaCm2: pipeArea(pipeByOd({}, 90)!) / 100 }));
+    expect([own.sizes[0].length, own.pipeNote]).toEqual([156, undefined]);
+    expect(ventSizing(base({}, { pipeTable: '# none' })).issues[0]).toMatch(/No standard pipes/);
+  });
+
   it('a pipe vent says which pipe it is', () => {
-    const res = feasibleSet(base({ snapRound: true }));
+    const res = feasibleSet(base());
     expect(res.points.length).toBeGreaterThan(0);
     const ods = pipesOf({}).map((x) => x.od);
     expect(res.points.every((pt) => ods.includes(pt.vent!.pipe!.od))).toBe(true);
@@ -133,18 +146,16 @@ describe('vent pick', () => {
   });
 
   it('a pipe pick builds that pipe', () => {
-    const q = base({ snapRound: true });
+    const q = base();
     const r = exactSolve(q, given, { pipeOd: 90 })!;
     expect(r.vent!.pipe?.od).toBe(90);
   });
 
-  it('a pipe picked before Snap Ø was turned off (or the vent made rectangular) is no longer a pipe', () => {
-    const pipe = pipeByOd({}, 90)!;
-    for (const q of [base({ snapRound: false }), base({ snapRound: true, shape: 'rect' })]) {
-      const r = exactSolve(q, given, { pipeOd: 90, lead: 'size' })!;
-      expect(r.vent!.pipe).toBeUndefined();
-      expect(r.vent!.areaCm2).toBeCloseTo(pipeArea(pipe) / 100, 6);
-    }
+  it('a size picked before the shape changed: a pipe becomes its area, an area the nearest pipe', () => {
+    const r = exactSolve(p, given, { pipeOd: 90, lead: 'size' })!;
+    expect(r.vent!.pipe).toBeUndefined();
+    expect(r.vent!.areaCm2).toBeCloseTo(pipeArea(pipeByOd({}, 90)!) / 100, 6);
+    expect(exactSolve(base(), given, { areaCm2: 60, lead: 'size' })!.vent!.pipe?.od).toBe(90);
   });
 
   it('keeps what fits, dropping the least important part first', () => {
@@ -155,7 +166,7 @@ describe('vent pick', () => {
   });
 
   it('a size that does not fit stops at the largest smaller one that does (no jump back)', () => {
-    const q = base({ shape: 'round', location: 'rear' });
+    const q = base({ shape: 'rect', location: 'rear' });
     const sizes = ventSizing(q).sizes; // largest first
     const keeps = (box: Dims, a: number) => exactSolve(q, box, { areaCm2: a, lead: 'size' })!.vent?.areaCm2 === a;
     // A box too shallow for the largest (longest) vent, not for every one.
@@ -227,13 +238,13 @@ describe('free parameters', () => {
   });
 
   it('vent size: a slider over the free range, or a button per pipe; fixed when as set', () => {
-    const cont = dof(base()).get('ventSize')!.status;
+    const cont = dof(base({ shape: 'rect' })).get('ventSize')!.status;
     expect(cont.kind).toBe('free');
     if (cont.kind === 'free') {
       expect(cont.lo).toBeCloseTo((25.1 * 64) / 40, 9);
       expect(cont.stops).toBeUndefined();
     }
-    const snap = dof(base({ snapRound: true })).get('ventSize')!.status;
+    const snap = dof(base()).get('ventSize')!.status;
     expect(snap.kind).toBe('choice');
     if (snap.kind === 'choice') {
       expect(snap.options.map((o) => o.label)).toEqual(['Ø90', 'Ø110', 'Ø125']);

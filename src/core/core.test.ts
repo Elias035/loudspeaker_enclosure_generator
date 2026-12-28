@@ -51,7 +51,7 @@ const p: Project = {
     { id: 'tw', name: '1" tweeter', cutoutDia: 75, flangeDia: 104, mountDepth: 33, displacementL: 0.05 },
     { id: 'wf', name: '6.5" woofer', shape: 'cone', cutoutDia: 145, flangeDia: 166, mountDepth: 78, displacementL: 0.5 },
   ],
-  material: { panel: 18, ventWallRound: 3, ventWallRect: 3 },
+  material: { panel: 18, ventWallRect: 3 },
   layout: { gap: 10, marginTop: 30, marginBottom: 30, marginSide: 25, offsetX: 0, align: 'top' },
   clearances: { basket: 5 },
   bracing: { mode: 'percent', value: 5 },
@@ -60,6 +60,7 @@ const p: Project = {
   symmetric: false,
   basis: null,
   rules: { driverBackMin: 10 },
+  pipeTable: '56 × 3', // inner Ø 50
 };
 /** A constraint: '= value', or smallest / largest. */
 const con = (quantity: Constraint['quantity'], mode: Constraint['mode'], value?: number): Constraint => ({
@@ -272,9 +273,9 @@ describe('exact solve', () => {
 const A50 = (Math.PI * 25 ** 2) / 100;
 
 /** Bass reflex sample: one round Ø 50 vent, 100 mm long, location and arrangement auto. */
-/** Test vent settings; `wall` sets both vent walls (Material). */
+/** Test vent settings; `wall`: the wall of a rectangular vent (Material). */
 type TestVent = Partial<VentSpec> & { wall?: number };
-const withWall = (wall: number | undefined) => (wall === undefined ? p.material : { ...p.material, ventWallRound: wall, ventWallRect: wall });
+const withWall = (wall: number | undefined) => (wall === undefined ? p.material : { ...p.material, ventWallRect: wall });
 const bassReflex = ({ wall, ...vent }: TestVent = {}, extra: Partial<Project> = {}): Project => ({
   ...p,
   enclosure: 'bassReflex',
@@ -285,14 +286,14 @@ const bassReflex = ({ wall, ...vent }: TestVent = {}, extra: Partial<Project> = 
 
 describe('vent', () => {
   it('round displacement: outer area × inside length × count', () => {
-    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: A50 }, withWall(3));
+    const { shape } = ventConfigs(bassReflex())[0];
     expect(shape.outerW).toBeCloseTo(56, 9);
     expect(ventDisplacementL(shape, 132, 2)).toBeCloseTo((Math.PI * 28 ** 2 * 132 * 2) / 1e6, 9);
   });
 
   it('two vents split the total area', () => {
-    const [[shape]] = ventShapes({ ...p.vent, shape: 'round', areaCm2: 40 }, p.material, 2);
-    expect(shape.section).toEqual({ kind: 'round', dia: expect.closeTo(2 * Math.sqrt(2000 / Math.PI), 9) });
+    const [[shape]] = ventShapes({ ...p.vent, shape: 'rect', areaCm2: 40 }, p.material, 2);
+    expect(shape.section).toEqual({ kind: 'rect', w: expect.closeTo(Math.sqrt(2000), 9), h: expect.closeTo(Math.sqrt(2000), 9) });
   });
 
   it('rect: square first, squeezed shapes keep the area, never beyond max aspect', () => {
@@ -927,12 +928,11 @@ describe('vent height and side', () => {
 });
 
 describe('vent preference', () => {
-  it('rectangular: square first, then flatter; round: one round group', () => {
+  it('rectangular: square first, then flatter', () => {
     const vp: Project = { ...p, enclosure: 'bassReflex', vent: { ...p.vent, shape: 'rect', count: 1, areaCm2: 50, length: 100, maxAspect: 2 } };
     const groups = ventShapes(vp.vent, vp.material);
     expect(groups[0].every((s) => s.section.kind === 'rect' && s.aspect === 1)).toBe(true);
     expect(groups.slice(1).every((g) => g.every((s) => s.aspect > 1))).toBe(true);
-    expect(ventShapes({ ...vp.vent, shape: 'round' }, vp.material).map((g) => g.map((s) => s.section.kind))).toEqual([['round']]);
   });
 
   it('section ratio: round 1, square 0.89, flatter lower', () => {

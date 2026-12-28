@@ -73,9 +73,9 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
     if (lengths.length) rows.push(['Length (free)', `${span(Math.min(...lengths), Math.max(...lengths), 0)} mm`, why]);
     if (first.velocity !== undefined && last.velocity !== undefined) rows.push(['Air velocity (free)', `${span(first.velocity, last.velocity)} m/s`, why]);
     rows.push(['f₁ (free)', `${span(first.resonanceHz, last.resonanceHz, 0)} Hz`, why]);
-    if (V.snapRound && V.shape === 'round') {
+    if (V.shape === 'round') {
       const pipes = [...new Set(sz.sizes.filter((s) => s.pipe).map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)}`))];
-      rows.push(['Pipes (Snap Ø)', pipes.length ? pipes.join(', ') : 'none in this range']);
+      rows.push(['Standard pipes', pipes.length ? pipes.join(', ') : 'none in this range']);
     }
   }
 
@@ -174,6 +174,7 @@ export function VentPrompts({ project: p, linked, ventModel: vm }: Pick<Props, '
       {sz.notes.map((n) => (
         <li key={n}>{n} Using the vent as set.</li>
       ))}
+      {sz.pipeNote && <li>{sz.pipeNote}</li>}
     </ul>
     {linked && db && 'problems' in db && (
       <div className="diagnosis small">
