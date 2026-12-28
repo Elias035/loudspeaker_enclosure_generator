@@ -15,7 +15,7 @@ below is in [../calc/folded_vent/fold_rules.py](../calc/folded_vent/fold_rules.p
 
 ## 0. Principle
 
-As in [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) §0: the app builds what VituixCAD's .vxe describes, and where the built
+As in [VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) §6: the app builds what VituixCAD's .vxe describes, and where the built
 vent differs from VituixCAD's straight tube, it changes the **physical length** so that L_eff = L + k·D₁ is kept. A
 bend makes the air's path count for less than its centreline length, so a folded vent is built longer.
 
@@ -46,7 +46,7 @@ the vent plan once there is more than one bend.
   **L_cl = L_curve + roundedEndsLength(…).added − Σ ΔL_bend**
 
 - L_curve: the length on the tuning curve, as now (`lengthOnCurve`).
-- roundedEndsLength: the rounded-end compensation of VENT_RULES_PLAN §4, unchanged. Ends and bends are independent
+- roundedEndsLength: the rounded-end compensation of VENT_REQUIREMENTS §6, unchanged. Ends and bends are independent
   (§3.5).
 - Σ ΔL_bend: §3. Because ΔL < 0, the folded vent is longer than L_curve.
 
