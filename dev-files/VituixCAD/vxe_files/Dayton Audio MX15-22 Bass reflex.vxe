@@ -21,14 +21,14 @@
   <cmbEnclosureType>Bass reflex</cmbEnclosureType>
   <chkDiffraction>False</chkDiffraction>
   <txtDiffractionFile />
-  <txtBoxRVb>96.83865571667967</txtBoxRVb>
+  <txtBoxRVb>100</txtBoxRVb>
   <txtBoxRQa>25</txtBoxRQa>
   <txtBoxRQl>15</txtBoxRQl>
-  <txtBoxRFb>21.75</txtBoxRFb>
+  <txtBoxRFb>25</txtBoxRFb>
   <chkBoxRFb>True</chkBoxRFb>
-  <txtVentRLen>50</txtVentRLen>
-  <txtVentRDia>10.881007413847668</txtVentRDia>
-  <txtVentRArea>92.98825411901156</txtVentRArea>
+  <txtVentRLen>34.545710750803465</txtVentRLen>
+  <txtVentRDia>10.884394249575404</txtVentRDia>
+  <txtVentRArea>93.0461504043469</txtVentRArea>
   <chkVentRArea>True</chkVentRArea>
   <txtVentRQp>80</txtVentRQp>
   <txtVentRNbr>1</txtVentRNbr>
