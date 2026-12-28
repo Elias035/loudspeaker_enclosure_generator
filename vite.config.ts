@@ -7,5 +7,7 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [react()],
   test: {
     include: ['src/**/*.test.ts'],
+    // Searches of wide-open projects with two vents take seconds, more on a busy machine.
+    testTimeout: 30000,
   },
 }));

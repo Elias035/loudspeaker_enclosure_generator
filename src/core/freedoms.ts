@@ -65,13 +65,15 @@ const DIM_NAME: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' }
 
 /**
  * The pick that describes a placed vent: its size (or pipe), count, location, arrangement and aspect; with `keep`,
- * also that pick's Vent height and side (where the vent goes stays when another part changes).
+ * also that pick's Vent height, side and bend (they stay when another part changes; a bend the solver chose doesn't, so a
+ * new size gets the least bend that fits).
  */
 export function pickOf(v: VentPlacement, keep?: VentPick): VentPick {
   const count = v.centres.length as 1 | 2;
   return {
     ...(keep?.height !== undefined ? { height: keep.height } : {}),
     ...(keep?.side ? { side: keep.side } : {}),
+    ...(keep?.fold !== undefined ? { fold: keep.fold } : {}),
     ...(v.pipe ? { pipeOd: v.pipe.od } : { areaCm2: v.areaCm2 }),
     count,
     location: v.location,
@@ -93,6 +95,8 @@ export function partValue(v: VentPlacement, part: ChoicePart): string {
       return v.arrangement;
     case 'aspect':
       return String(v.aspect);
+    case 'fold':
+      return String(v.fold?.angle ?? 0);
   }
 }
 
@@ -102,7 +106,7 @@ export function withPart(pick: VentPick, part: ChoicePart, value: string): VentP
     const { areaCm2: _a, ...rest } = pick;
     return { ...rest, pipeOd: Number(value), lead: 'size' };
   }
-  const v: unknown = part === 'count' || part === 'aspect' ? Number(value) : value;
+  const v: unknown = part === 'count' || part === 'aspect' || part === 'fold' ? Number(value) : value;
   return { ...pick, [part]: v, lead: part } as VentPick;
 }
 
@@ -162,6 +166,12 @@ function boxFreedom(inp: FreedomInput, dim: DimKey): Freedom {
 
 const LOCATION_LABEL: Record<string, string> = { front: 'front', rear: 'rear' };
 const ARR_LABEL: Record<string, string> = { side: 'side by side', stacked: 'stacked', apart: 'apart' };
+const FOLD_LABEL: Record<string, string> = { 0: 'straight', 90: '90°', 180: 'U-turn' };
+const FOLD_HINT: Record<string, string> = {
+  0: 'A straight vent',
+  90: 'One 90° bend: leg 2 runs across the box',
+  180: 'Two bends: leg 2 runs back beside leg 1. The most flow loss',
+};
 const SETTING_ARR: Record<string, string> = { side: 'side by side', stacked: 'stacked' };
 
 const ALIGN_NAME: Record<string, string> = { top: 'top', center: 'centre' };
@@ -278,12 +288,8 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
         : { key: 'ventAspect', name: 'Squeeze', status: { kind: 'fixed', by: 'square (Max squeeze 1 : 1)' } },
     );
   }
-  // Folded only when the vent doesn't fit straight; how it folds follows from the box and the rules.
-  out.push({
-    key: 'ventFold',
-    name: 'Fold',
-    status: { kind: 'fixed', by: v.fold ? 'folded once: too long to fit straight' : 'straight: it fits' },
-  });
+  // The least bend that fits, unless the user picks another.
+  out.push(choice('ventFold', 'Fold', 'fold', Object.keys(FOLD_LABEL), (x) => FOLD_LABEL[x], (x) => FOLD_HINT[x]));
   out.push(heightFreedom(inp, v));
   return out;
 }

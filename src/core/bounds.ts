@@ -87,12 +87,12 @@ export function computeRanges(p: Project): Ranges {
   }
 
   if (p.enclosure === 'bassReflex') {
-    const need = ventConfigs(p).map((c) => c.insideLength + c.endGap);
+    const need = ventConfigs(p).map((c) => c.minDepth);
     if (need.length) {
       mins.d.push({
         value: Math.min(...need),
         label: 'vent length',
-        reason: 'vent length inside the box + free space at its inner end (Vent back (min)); folded once, when that takes less depth',
+        reason: 'vent length inside the box + free space at its inner end (Vent back (min)), or the least depth it takes folded',
       });
     }
   }

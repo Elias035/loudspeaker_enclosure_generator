@@ -41,6 +41,17 @@ export function jetFormsAt(pl: Pick<VentPlacement, 'section' | 'slot'>): number 
   return 0.5 * ((2 * s.w * s.h) / (s.w + s.h));
 }
 
+type FacedPanel = 'back panel' | 'front panel' | 'top panel' | 'bottom panel' | 'side panel';
+
+/** The panel a vent's inner end faces: a U-turn the one it is mounted in, a 90° bend the one leg 2 runs towards. */
+export function facedPanel(pl: Pick<VentPlacement, 'location' | 'fold'>): FacedPanel {
+  if (pl.fold?.angle === 90) {
+    const d = pl.fold.dirs[0];
+    return d === 'up' ? 'top panel' : d === 'down' ? 'bottom panel' : 'side panel';
+  }
+  return (pl.location === 'front') !== !!pl.fold ? 'back panel' : 'front panel';
+}
+
 export interface JetHint {
   /** Input voltage above which a jet forms, V. */
   formsV: number;
@@ -49,7 +60,7 @@ export interface JetHint {
   /** The set input, V. */
   inputV: number;
   /** What the inner end faces. */
-  surface: 'back panel' | 'front panel' | 'driver';
+  surface: FacedPanel | 'driver';
   /** Stroke at the set input, mm. */
   stroke: number;
 }
@@ -64,7 +75,6 @@ export function jetHint(p: Project, pl: VentPlacement): JetHint | null {
   const stroke = (ref.stroke * p.vent.areaCm2) / pl.areaCm2;
   const formsV = (ref.inputV * jetFormsAt(pl)) / stroke;
   const reachesV = Math.max(formsV, (ref.inputV * pl.endClearance) / stroke);
-  // A folded vent's inner end (leg 2) faces the panel it is mounted in.
-  const surface = pl.endFaces === 'driver' ? 'driver' : (pl.location === 'front') !== !!pl.fold ? 'back panel' : 'front panel';
+  const surface = pl.endFaces === 'driver' ? 'driver' : facedPanel(pl);
   return { formsV, reachesV, inputV: ref.inputV, surface, stroke };
 }

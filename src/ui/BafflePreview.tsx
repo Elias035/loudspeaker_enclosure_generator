@@ -1,10 +1,12 @@
 import type { Box, Driver, Project, VentPlacement } from '../core/types';
 import { driverPositions, slotReserve } from '../core/layout';
 import { cutoutOutline, flangeOutline, profileOutline, type Outline } from '../core/driver';
-import { boreRect, foldedLeg1 } from '../core/vent';
+import { boreRect } from '../core/vent';
+import { dirSign, isVertical, placedLegs } from '../core/ventLegs';
+import { facedPanel } from '../core/ventJet';
 import { baffleOf } from '../core/bounds';
 import { flareRadius } from '../core/ventEnds';
-import { flaredTube, foldedTube } from './ventPaths';
+import { bentTube, flaredTube, foldedTube } from './ventPaths';
 
 interface Props {
   project: Project;
@@ -23,9 +25,11 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   const pos = driverPositions(p.drivers, p.layout, p.material, p.clearances, ext.w, ext.h, slotReserve(vent, p.material));
   // Rear vents are hidden behind the baffle: drawn dashed in the front view.
   const ventCls = front ? 'vent' : 'vent hidden';
-  // Folded: leg 1 (with the opening) is drawn like a straight tube, leg 2 (always behind the panel) dashed beside it.
-  const shown = vent?.fold ? foldedLeg1(vent) : vent ? { leg1: vent, dy: 0 } : null;
-  const tubeRows = shown ? [...new Set(shown.leg1.centres.map((c) => c.y))] : [];
+  const tubeRows = vent ? [...new Set(vent.centres.map((c) => c.y))] : [];
+  // Folded: one drawing per row and way it turns.
+  const folds = vent?.fold
+    ? vent.centres.flatMap((c, i, all) => (all.findIndex((o, j) => o.y === c.y && vent.fold!.dirs[j] === vent.fold!.dirs[i]) === i ? [i] : []))
+    : [];
   // Flared ends: drawn rounded over at the panel face (front view: the opening's outer edge) and flared at the inner end.
   const flare = vent ? flareRadius(p.vent) : 0;
   // Thickness of the panel the vent is mounted in.
@@ -44,18 +48,27 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   const fontSize = px(11);
   const deepest = p.drivers.length ? pos.reduce((a, b) => (b.driver.mountDepth > a.driver.mountDepth ? b : a)) : null;
   // Free space at the inner end of the (first row of) tube(s): towards the back for front vents, the front for rear.
-  // Folded: in front of leg 2's opening, back to the mounting panel.
-  const ventGap =
-    vent && shown && tubeRows.length
-      ? vent.fold
-        ? front
-          ? { x0: tb, x1: tb + vent.endClearance, y: tubeRows[0] + shown.dy }
-          : { x0: ext.d - t - vent.endClearance, x1: ext.d - t, y: tubeRows[0] + shown.dy }
-        : front
-          ? { x0: vent.length, x1: vent.length + vent.endClearance, y: tubeRows[0] }
-          : { x0: ext.d - vent.length - vent.endClearance, x1: ext.d - vent.length, y: tubeRows[0] }
-      : null;
-  const facing = vent?.endFaces === 'driver' ? 'driver' : front === !vent?.fold ? 'back panel' : 'baffle';
+  // Folded: in front of leg 2's opening, in the view that shows it (a U-turn sideways: neither does).
+  const X = (z: number) => (front ? tm + z : ext.d - tm - z); // depth from the mounting panel, in the side section
+  let ventGap: GapLine | null = null;
+  let frontGap: GapLine | null = null;
+  if (vent?.fold) {
+    const { free } = placedLegs(vent, 0);
+    const my = (free.y0 + free.y1) / 2;
+    if (vent.fold.angle === 90) {
+      if (isVertical(vent.fold.dirs[0])) ventGap = { x: X(vent.fold.corner), y0: free.y0, y1: free.y1 };
+      else frontGap = { x0: free.x0, x1: free.x1, y: my };
+    } else if (isVertical(vent.fold.dirs[0])) {
+      const [a, b] = [X(free.z0), X(free.z1)];
+      ventGap = { x0: Math.min(a, b), x1: Math.max(a, b), y: my };
+    }
+  } else if (vent && tubeRows.length) {
+    ventGap = front
+      ? { x0: vent.length, x1: vent.length + vent.endClearance, y: tubeRows[0] }
+      : { x0: ext.d - vent.length - vent.endClearance, x1: ext.d - vent.length, y: tubeRows[0] };
+  }
+  const facing = !vent ? '' : vent.endFaces === 'driver' ? 'driver' : facedPanel(vent);
+  const gapTitle = `Vent back: free space at the tube's inner end${vent?.fold ? ' (leg 2)' : ''}, to the ${facing}`;
 
   return (
     <svg
@@ -85,12 +98,13 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           </g>
         );
       })}
-      {shown?.leg1.centres.map((_, i) => (
+      {vent?.centres.map((_, i) => (
         <g key={`v${i}`}>
-          {vent?.fold && <TubeFront v={shown.leg1} i={i} className="vent hidden" flare={0} leg2={{ dy: shown.dy, h: vent.fold.spacing }} />}
-          <TubeFront v={shown.leg1} i={i} className={ventCls} flare={flare} />
+          {vent.fold && <Leg2Front v={vent} i={i} />}
+          <TubeFront v={vent} i={i} className={ventCls} flare={flare} />
         </g>
       ))}
+      {frontGap && <Gap line={frontGap} fontSize={fontSize} title={gapTitle} />}
       <text x={ext.w / 2} y={-px(8)} textAnchor="middle" className="dim">
         W {r1(ext.w)}
       </text>
@@ -122,11 +136,10 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           );
         })}
         {vent?.fold &&
-          shown &&
-          tubeRows.map((y) => {
-            const { tube, bore } = foldedSide(shown.leg1, shown.dy, y, vent.fold!, tm);
+          folds.map((i) => {
+            const { tube, bore } = foldedSide(vent, i, tm);
             return (
-              <g key={`t${y}`} className="vent" transform={front ? undefined : `translate(${ext.d} 0) scale(-1 1)`}>
+              <g key={`t${i}`} className="vent" transform={front ? undefined : `translate(${ext.d} 0) scale(-1 1)`}>
                 <path d={tube} />
                 <path d={bore} className="bore" />
               </g>
@@ -155,20 +168,12 @@ export function BafflePreview({ project: p, box, vent }: Props) {
           })}
         {deepest && (
           <Gap
-            x0={deepest.driver.mountDepth}
-            x1={ext.d - t}
-            y={deepest.y}
+            line={{ x0: deepest.driver.mountDepth, x1: ext.d - t, y: deepest.y }}
             fontSize={fontSize}
             title={`Driver back: ${deepest.driver.name} to the back panel`}
           />
         )}
-        {ventGap && vent && (
-          <Gap
-            {...ventGap}
-            fontSize={fontSize}
-            title={`Vent back: free space at the tube's inner end${vent.fold ? ' (leg 2)' : ''}, to the ${facing}`}
-          />
-        )}
+        {ventGap && <Gap line={ventGap} fontSize={fontSize} title={gapTitle} />}
         <text x={ext.d / 2} y={-px(8)} textAnchor="middle" className="dim">
           D {r1(ext.d)}
         </text>
@@ -177,27 +182,22 @@ export function BafflePreview({ project: p, box, vent }: Props) {
   );
 }
 
-/**
- * Tube `i` of a straight placement (a folded vent's leg 1) seen from the front: its outside, airway and flare. `leg2`:
- * draw instead the folded vent's leg 2, `dy` from leg 1 and `h` high (its airway and far wall; the divider is leg 1's).
- */
-function TubeFront({ v, i, className, flare, leg2 }: { v: VentPlacement; i: number; className: string; flare: number; leg2?: { dy: number; h: number } }) {
+/** Tube `i` (folded: its leg 1, with the opening) seen from the front: its outside, airway and flare. */
+function TubeFront({ v, i, className, flare }: { v: VentPlacement; i: number; className: string; flare: number }) {
   const { x, y } = v.centres[i];
-  const dy = leg2?.dy ?? 0;
   if (v.section.kind === 'round')
     return (
       <g className={className}>
-        <circle cx={x} cy={y + dy} r={v.outerW / 2} />
-        <circle cx={x} cy={y + dy} r={v.section.dia / 2} className="bore" />
-        {flare > 0 && <circle cx={x} cy={y + dy} r={v.section.dia / 2 + flare} className="flare" />}
+        <circle cx={x} cy={y} r={v.outerW / 2} />
+        <circle cx={x} cy={y} r={v.section.dia / 2} className="bore" />
+        {flare > 0 && <circle cx={x} cy={y} r={v.section.dia / 2 + flare} className="flare" />}
       </g>
     );
   const b = boreRect(v, i);
-  const y0 = !leg2 ? y - v.outerH / 2 : dy < 0 ? y - v.outerH / 2 - leg2.h : y + v.outerH / 2;
   return (
     <g className={className}>
-      <rect x={x - v.outerW / 2} y={y0} width={v.outerW} height={leg2 ? leg2.h : v.outerH} />
-      <rect x={b.x} y={b.y + dy} width={b.w} height={b.h} className="bore" />
+      <rect x={x - v.outerW / 2} y={y - v.outerH / 2} width={v.outerW} height={v.outerH} />
+      <rect x={b.x} y={b.y} width={b.w} height={b.h} className="bore" />
       {flare > 0 && (
         <rect x={b.x - flare} y={b.y - flare} width={b.w + 2 * flare} height={b.h + 2 * flare} rx={flare} ry={flare} className="flare" />
       )}
@@ -205,27 +205,90 @@ function TubeFront({ v, i, className, flare, leg2 }: { v: VentPlacement; i: numb
   );
 }
 
-/**
- * A folded vent's row at leg 1's centre `y` in the side section (face at x = 0, the mounting panel `tm` thick): leg 1
- * from the face, the turn, and leg 2 `dy` away back to its opening.
- */
-function foldedSide(leg1: VentPlacement, dy: number, y: number, f: NonNullable<VentPlacement['fold']>, tm: number) {
-  const s = Math.sign(dy);
-  const X = (z: number) => tm + z;
-  if (leg1.section.kind === 'round') {
-    const [d, od] = [leg1.section.dia / 2, leg1.outerW / 2];
-    return foldedTube(
-      { n1: y + s * d, f1: y - s * d, on1: y + s * od, of1: y - s * od, d: dy, on2: y + dy - s * od, of2: y + dy + s * od },
-      { in: X(f.corner - od), tip: X(f.corner - d), end: X(f.corner + d), out: X(f.corner + od), open: X(f.open) },
+/** The airway of leg 1 of tube `i` on the panel. */
+function airway(v: VentPlacement, i: number): { x: number; y: number; w: number; h: number } {
+  if (v.section.kind === 'rect') return boreRect(v, i);
+  const d = v.section.dia;
+  return { x: v.centres[i].x - d / 2, y: v.centres[i].y - d / 2, w: d, h: d };
+}
+
+/** Leg 2 of folded tube `i` seen from the front, dashed (always behind the panel): across the box, or beside leg 1. */
+function Leg2Front({ v, i }: { v: VentPlacement; i: number }) {
+  const f = v.fold!;
+  const { leg2: o } = placedLegs(v, i);
+  const b = airway(v, i);
+  const vertical = isVertical(f.dirs[i]);
+  if (f.angle === 180) {
+    const d = dirSign(f.dirs[i]) * f.spacing!;
+    const [dx, dy] = vertical ? [0, d] : [d, 0];
+    if (v.section.kind === 'round') {
+      const { x, y } = v.centres[i];
+      return (
+        <g className="vent hidden">
+          <circle cx={x + dx} cy={y + dy} r={v.outerW / 2} />
+          <circle cx={x + dx} cy={y + dy} r={v.section.dia / 2} className="bore" />
+        </g>
+      );
+    }
+    return (
+      <g className="vent hidden">
+        <rect x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} />
+        <rect x={b.x + dx} y={b.y + dy} width={b.w} height={b.h} className="bore" />
+      </g>
     );
   }
-  const b = boreRect(leg1, leg1.centres.findIndex((c) => c.y === y));
-  const [n1, f1] = s < 0 ? [b.y, b.y + b.h] : [b.y + b.h, b.y];
-  const wall = f.divider ?? 0;
-  const half = (f.gap ?? 0) / 2;
+  return (
+    <g className="vent hidden">
+      <rect x={o.x0} y={o.y0} width={o.x1 - o.x0} height={o.y1 - o.y0} />
+      <rect
+        x={vertical ? b.x : o.x0}
+        y={vertical ? o.y0 : b.y}
+        width={vertical ? b.w : o.x1 - o.x0}
+        height={vertical ? o.y1 - o.y0 : b.h}
+        className="bore"
+      />
+    </g>
+  );
+}
+
+/**
+ * Folded tube `i` in the side section (face at x = 0, the mounting panel `tm` thick): turning up or down, both legs;
+ * turning sideways, leg 1 to the end of the fold (leg 2 runs towards or away from the viewer there).
+ */
+function foldedSide(v: VentPlacement, i: number, tm: number): { tube: string; bore: string } {
+  const f = v.fold!;
+  const X = (z: number) => tm + z;
+  const { leg1, leg2 } = placedLegs(v, i);
+  const b = airway(v, i);
+  const vertical = isVertical(f.dirs[i]);
+  const s = vertical ? dirSign(f.dirs[i]) : 1;
+  const half = (vertical ? b.h : b.w) / 2;
+  // Leg 1's edges towards leg 2 and away from it: airway and outside.
+  const [n, fa] = s > 0 ? [b.y + b.h, b.y] : [b.y, b.y + b.h];
+  const [on, of] = s > 0 ? [leg1.y1, leg1.y0] : [leg1.y0, leg1.y1];
+  const end = f.angle === 180 && f.gap !== undefined ? f.corner + f.gap / 2 : f.corner + half;
+  if (!vertical)
+    return { tube: `M 0 ${of} H ${X(leg1.z1)} V ${on} H 0 Z`, bore: `M 0 ${fa} H ${X(end)} V ${n} H 0 Z` };
+  if (f.angle === 90)
+    return bentTube(
+      { on, of, n, f: fa, end: s > 0 ? leg2.y1 : leg2.y0 },
+      { o0: X(leg2.z0), o1: X(leg2.z1), a0: X(f.corner - half), a1: X(f.corner + half) },
+    );
+  const d = s * f.spacing!;
+  const opening = X(f.corner - f.leg2);
+  if (f.gap === undefined) {
+    const od = v.outerH / 2;
+    const y = v.centres[i].y;
+    return foldedTube(
+      { n1: n, f1: fa, on1: on, of1: of, d, on2: y + d - s * od, of2: y + d + s * od },
+      { in: X(f.corner - od), tip: X(f.corner - half), end: X(end), out: X(leg1.z1), open: opening },
+    );
+  }
+  const wall = s * f.divider!;
+  const tip = X(f.corner - f.gap / 2);
   return foldedTube(
-    { n1, f1, on1: n1 + s * wall, of1: y - (s * leg1.outerH) / 2, d: dy, on2: n1 + s * wall, of2: n1 + dy + s * wall },
-    { in: X(f.corner - half), tip: X(f.corner - half), end: X(f.corner + half), out: X(f.corner + half + wall), open: X(f.open) },
+    { n1: n, f1: fa, on1: n + wall, of1: of, d, on2: n + wall, of2: n + d + wall },
+    { in: tip, tip, end: X(end), out: X(leg1.z1), open: opening },
   );
 }
 
@@ -234,17 +297,32 @@ export function OutlineShape({ o, x, y, className }: { o: Outline; x: number; y:
   return <rect x={x - o.w / 2} y={y - o.h / 2} width={o.w} height={o.h} rx={o.r} ry={o.r} className={className} />;
 }
 
-/** A free-space dimension in the side section: a line between two depths with end ticks, its length above it. */
-function Gap({ x0, x1, y, fontSize, title }: { x0: number; x1: number; y: number; fontSize: number; title: string }) {
+/** A free-space dimension: a level line at `y`, or an upright one at `x`. */
+type GapLine = { x0: number; x1: number; y: number } | { x: number; y0: number; y1: number };
+
+/** A free-space dimension drawn as a line with end ticks and its length beside it. */
+function Gap({ line: l, fontSize, title }: { line: GapLine; fontSize: number; title: string }) {
   const tick = fontSize * 0.4;
+  if ('x' in l)
+    return (
+      <g className="gap">
+        <title>{title}</title>
+        <line x1={l.x} y1={l.y0} x2={l.x} y2={l.y1} />
+        <line x1={l.x - tick} y1={l.y0} x2={l.x + tick} y2={l.y0} />
+        <line x1={l.x - tick} y1={l.y1} x2={l.x + tick} y2={l.y1} />
+        <text x={l.x - tick - fontSize * 0.2} y={(l.y0 + l.y1) / 2 + fontSize / 3} textAnchor="end" className="dim">
+          {r1(l.y1 - l.y0)}
+        </text>
+      </g>
+    );
   return (
     <g className="gap">
       <title>{title}</title>
-      <line x1={x0} y1={y} x2={x1} y2={y} />
-      <line x1={x0} y1={y - tick} x2={x0} y2={y + tick} />
-      <line x1={x1} y1={y - tick} x2={x1} y2={y + tick} />
-      <text x={(x0 + x1) / 2} y={y - tick - fontSize * 0.2} textAnchor="middle" className="dim">
-        {r1(x1 - x0)}
+      <line x1={l.x0} y1={l.y} x2={l.x1} y2={l.y} />
+      <line x1={l.x0} y1={l.y - tick} x2={l.x0} y2={l.y + tick} />
+      <line x1={l.x1} y1={l.y - tick} x2={l.x1} y2={l.y + tick} />
+      <text x={(l.x0 + l.x1) / 2} y={l.y - tick - fontSize * 0.2} textAnchor="middle" className="dim">
+        {r1(l.x1 - l.x0)}
       </text>
     </g>
   );

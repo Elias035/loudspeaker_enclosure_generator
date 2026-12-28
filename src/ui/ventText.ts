@@ -1,4 +1,4 @@
-import type { VentPlacement, VentSpec } from '../core/types';
+import type { VentFold, VentPlacement, VentSpec } from '../core/types';
 import { refCount } from '../core/ventTuning';
 import { pipeInner, pipeLabel } from '../core/pipes';
 import type { JetHint } from '../core/ventJet';
@@ -28,17 +28,20 @@ function againstText(pl: VentPlacement): string {
   return sides.length === 2 ? 'against side panels' : `against ${sides[0]} panel`;
 }
 
+/** `90° up`, `U-turn left and right` (a pair turning apart). */
+export const foldText = (f: VentFold): string => `${f.angle === 90 ? '90°' : 'U-turn'} ${[...new Set(f.dirs)].join(' and ')}`;
+
 /**
  * Short description, e.g. `front, 2 stacked, Ø 50 × 160 mm`, `rear, 64 × 100 × 156 mm, against bottom panel` or
  * `rear, Ø110 pipe × 222 mm, inner Ø 104.6, 85.9 cm²` or `front, 236 × 21 × 150 mm, slot along bottom panel`. A folded
- * vent says so after its (centreline) length: `front, Ø 50 × 340 mm, folded up`.
+ * vent says so after its length (along the centre line): `front, Ø 50 × 320 mm, 90° up`.
  */
 export const describeVent = (pl: VentPlacement): string =>
   [
     pl.location,
     ARR[pl.arrangement],
     `${pl.pipe ? pipeLabel(pl.pipe) : ventSize(pl)} × ${r0(pl.length)} mm`,
-    pl.fold ? `folded ${pl.fold.dir}` : '',
+    pl.fold ? foldText(pl.fold) : '',
     pipeText(pl),
     againstText(pl),
   ]

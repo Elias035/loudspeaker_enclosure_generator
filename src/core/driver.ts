@@ -138,10 +138,15 @@ export function profileOutline(d: Driver): [number, number][] {
   return pts;
 }
 
+/** Profiles worked out once per driver object (they are never changed in place): the vent search asks for them a lot. */
+const profiles = new WeakMap<Driver, ProfileSeg[]>();
+
 /** Round body: deepest point (from the front face) where the outline reaches out to radius `rho`; 0 when it never does. */
 export function depthAtRadius(d: Driver, rho: number): number {
   let deepest = 0;
-  for (const s of driverProfile(d)) {
+  let profile = profiles.get(d);
+  if (!profile) profiles.set(d, (profile = driverProfile(d)));
+  for (const s of profile) {
     if (Math.max(s.r0, s.r1) < rho) continue;
     if (s.r1 >= rho) deepest = Math.max(deepest, s.z1);
     else deepest = Math.max(deepest, s.z0 + ((s.z1 - s.z0) * (s.r0 - rho)) / (s.r0 - s.r1));

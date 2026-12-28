@@ -64,6 +64,6 @@ it('searches a wide-open bass reflex project quickly', { timeout: 60000 }, () =>
   const t0 = performance.now();
   const r = feasibleSet(p);
   expect(r.points.length).toBeGreaterThan(5000);
-  // Around 1 s; a wide margin for slow machines.
-  expect(performance.now() - t0).toBeLessThan(10000);
+  // Around 3 s alone (27,000 boxes, most with a folded vent), up to 10 s beside the other tests; the rest is margin.
+  expect(performance.now() - t0).toBeLessThan(20000);
 });

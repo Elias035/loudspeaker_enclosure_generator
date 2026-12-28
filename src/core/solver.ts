@@ -3,8 +3,10 @@ import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement
 import { computeRanges, DIM_NAMES, toExt, toInt, type DimRange, type Ranges } from './bounds';
 import { MM3_PER_L, volumeBreakdown } from './volume';
 import {
+  bendOf,
   boxWithVent,
   chooseVent,
+  tooLarge,
   ventConfigs,
   ventCounts,
   ventDisplacementAt,
@@ -175,6 +177,7 @@ export function feasibleSet(p: Project): FeasibleResult {
   const valsA = gridValues(a, ra, upperA, step, p);
   const valsB = gridValues(b, rb, upperB, step, p);
 
+  const byBend = [0, 90, 180].map((a) => configs.filter((c) => bendOf(c) === a));
   const inRange = (vs: number) => vs >= rs.min.value - 1e-9 && !(rs.max && vs > rs.max.value + 1e-9);
   const points: FeasiblePoint[] = [];
   let truncated = false;
@@ -205,18 +208,22 @@ export function feasibleSet(p: Project): FeasibleResult {
       };
       // Vents larger than the box are left out once for all driver positions, with plain arithmetic: in a large search
       // that is nearly all of them. (A slot's size depends on the box: chooseVent sees to it.)
-      const w = a === 'w' ? va : Infinity;
-      const h = a === 'h' ? va : b === 'h' ? vb : Infinity;
       const area = va * vb;
-      const small = configs.filter((c) => {
+      const box = make(0);
+      const couldFit = (c: VentConfig) => {
         if (c.slot) return true;
-        if (c.shape.outerW > w + 1e-6 || c.shape.outerH > h + 1e-6) return false;
         const vs = ((grossL + c.displacementL) * MM3_PER_L) / area;
-        return inRange(vs) && (solvedDim !== 'd' || vs >= c.insideLength + c.endGap - 1e-6);
-      });
+        if (!inRange(vs)) return false;
+        box[solvedDim] = vs;
+        return !tooLarge(c, box);
+      };
+      // Bend by bend, as chooseVent prefers them: most boxes never get to the U-turns.
+      const small: VentConfig[][] = [];
       let found = false;
       for (const s of shifts) {
-        const ch = chooseVent(small, withShift(p, s), intFor);
+        const shifted = withShift(p, s);
+        let ch: VentChoice | null = null;
+        for (let k = 0; k < byBend.length && !ch; k++) ch = chooseVent((small[k] ??= byBend[k].filter(couldFit)), shifted, intFor);
         if (!ch) continue;
         points.push(makePoint(p, ranges, ch.int, ch, s));
         found = true;
@@ -265,7 +272,7 @@ export interface ExactResult {
 }
 
 /** What a vent pick can hold, most important first. The solver drops them from the end until a vent fits. */
-export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect'] as const;
+export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect', 'fold'] as const;
 export type PickPart = (typeof PICK_ORDER)[number];
 
 /**
@@ -307,6 +314,8 @@ function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 's
       return pick.arrangement === undefined || cfg.count === 1 || cfg.arrangement === pick.arrangement;
     case 'aspect':
       return pick.aspect === undefined || !!cfg.slot || cfg.shape.section.kind === 'round' || Math.abs(cfg.shape.aspect - pick.aspect) < 1e-6;
+    case 'fold':
+      return pick.fold === undefined || bendOf(cfg) === pick.fold;
   }
 }
 
@@ -350,11 +359,12 @@ const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
   location: 'location',
   arrangement: 'arrangement',
   aspect: 'aspect',
+  fold: 'fold',
 };
 
 /**
  * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
- * (aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits. The pick's
+ * (bend, aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits. The pick's
  * Vent height and side only say where it goes among the spots that fit.
  */
 function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, asked?: VentPick): VentChoice | null {

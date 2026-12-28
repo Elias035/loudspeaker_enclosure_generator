@@ -42,3 +42,18 @@ export function foldedTube(
   const bore = `M 0 ${y.n1} H ${x.tip} V ${y.f1 + y.d} H ${x.open} V ${y.n1 + y.d} H ${x.end} V ${y.f1} H 0 Z`;
   return { tube, bore };
 }
+
+/**
+ * A tube with one 90° bend, in side section through both legs: the mounting panel's face at x = 0. In y: leg 1's near
+ * edges (towards leg 2) and far edges, outside (`on`, `of`) and airway (`n`, `f`), and leg 2's opening `end`. In x:
+ * leg 2's outside from `o0` to `o1`, its airway from `a0` to `a1`. Drawn sharp.
+ */
+export function bentTube(
+  y: { on: number; of: number; n: number; f: number; end: number },
+  x: { o0: number; o1: number; a0: number; a1: number },
+): { tube: string; bore: string } {
+  return {
+    tube: `M 0 ${y.of} H ${x.o1} V ${y.end} H ${x.o0} V ${y.on} H 0 Z`,
+    bore: `M 0 ${y.f} H ${x.a1} V ${y.end} H ${x.a0} V ${y.n} H 0 Z`,
+  };
+}

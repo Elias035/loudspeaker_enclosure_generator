@@ -209,8 +209,10 @@ export interface VentPick {
   arrangement?: VentArrangement;
   /** Rectangular: long side / short side. */
   aspect?: number;
+  /** The bend, only when the user chose it (unset: the least that fits). */
+  fold?: FoldAngle;
   /** The part the user changed last: kept before all others. */
-  lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect';
+  lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect' | 'fold';
   /**
    * Where the vent goes (placement preferences, never part of fitting: they choose among the spots that fit).
    * Vent height: box bottom (external) to the vent centre (a pair: the mean of its centres), mm; the vent goes as near
@@ -333,27 +335,36 @@ export type VentSection = { kind: 'round'; dia: number } | { kind: 'rect'; w: nu
 /** A side, top or bottom panel, seen from the front. */
 export type PanelSide = 'left' | 'right' | 'top' | 'bottom';
 
+/** How far a vent is bent: straight, one 90° bend or a U-turn. */
+export type FoldAngle = 0 | 90 | 180;
+
+/** Which way a folded vent's leg 2 lies from leg 1, seen from the front. */
+export type FoldDir = 'up' | 'down' | 'left' | 'right';
+
 /**
- * A vent folded once: a U-turn back towards the panel it is mounted in. Leg 1 runs from the opening; leg 2 lies beside
- * it (seen from the front: above it, or below when leg 1 is against the top panel) and opens into the box facing the
- * mounting panel. Rectangular vents and slots turn around a divider (leg 1's wall) against an end wall of their own;
- * round vents turn through two 90° mitred bends. Depths are from the inner face of the mounting panel. See ventFold.ts.
+ * A vent folded once, at one 90° bend or as a U-turn (180°). Leg 1 runs from the opening in the mounting panel into the
+ * box; leg 2 runs from there to the inner opening: across the box (90°), or beside leg 1 back towards the mounting panel
+ * (180°). Rectangular vents and slots turn at a sharp corner, or around a divider (leg 1's wall) against an end wall of
+ * their own; round vents turn through one or two 90° mitred bends. The legs meet at the corner points on the vent's
+ * centre line. Depths are from the inner face of the mounting panel. See ventFold.ts (lengths), ventLegs.ts (shape).
  */
 export interface VentFold {
-  /** Where leg 2 lies from leg 1, seen from the front. */
-  dir: 'up' | 'down';
-  /** Height of leg 1's part of the footprint (the straight tube's outer height); leg 2 takes the rest. */
-  leg1H: number;
-  /** Centre-to-centre distance of the legs (rectangular: airway height + divider). */
-  spacing: number;
-  /** Depth of the corner points (rectangular: half the turn gap beyond the divider's tip; round: the bends' corners). */
+  angle: 90 | 180;
+  /** Per tube: which way it turns. */
+  dirs: FoldDir[];
+  /** Depth of the corner point(s). */
   corner: number;
-  /** Depth of leg 2's inner opening: the free space in front of it, to the mounting panel. */
-  open: number;
-  /** Rectangular and slot: the turn gap (divider tip to end wall) and the divider's thickness. */
+  /** Along the centre line, from the (last) corner point to the inner opening. */
+  leg2: number;
+  /** From the corner point's depth on to the outside of the fold's end; 90°: `before`, back to leg 2's near side. */
+  after: number;
+  before: number;
+  /** 180°: centre-to-centre distance of the legs (rectangular: airway + divider). */
+  spacing?: number;
+  /** 180°, rectangular and slot: the turn gap (divider tip to end wall) and the divider's thickness. */
   gap?: number;
   divider?: number;
-  /** Length the turn adds to the centreline (≥ 0), included in `VentPlacement.length`. */
+  /** Length the turn adds to the centre line (≥ 0), included in `VentPlacement.length`. */
   added: number;
   /** The turn is beyond the computed range: the added length is approximate. */
   approximate?: true;
@@ -374,8 +385,8 @@ export interface VentPlacement {
   /** Per tube: the panel that forms one wall of its airway (no tube wall there), or null. */
   open: (PanelSide | null)[];
   /**
-   * Physical tube length to build (incl. panel), from the panel face to the inner lip. Folded: the centreline through
-   * the corner points.
+   * Physical tube length to build (incl. panel), from the panel face to the inner lip. Folded: along the centre
+   * line, through the corner points.
    */
   length: number;
   /**
@@ -383,7 +394,7 @@ export interface VentPlacement {
    * VituixCAD takes. Equal to `length` unless an end is rounded or the vent is folded.
    */
   sharpLength: number;
-  /** Folded once, because it doesn't fit straight. `outerH` is then the whole footprint, both legs. */
+  /** Folded once. The footprint and centres are still the opening's (leg 1's); for the legs see ventLegs.ts. */
   fold?: VentFold;
   /** A rounded end is beyond the computed range: the length added for it is approximate. */
   endsApprox?: true;
@@ -393,10 +404,13 @@ export interface VentPlacement {
   insideLength: number;
   /**
    * Free space at the inner end, from the lip (to the opposite panel or a driver behind/in front of it). Folded: in front
-   * of leg 2's opening, to the mounting panel.
+   * of leg 2's opening.
    */
   endClearance: number;
-  /** What the inner end faces at `endClearance`: a panel (folded: the mounting panel), or a driver. */
+  /**
+   * What the inner end faces at `endClearance`: a panel (straight: the opposite one; U-turn: the mounting panel; 90°: the
+   * one leg 2 runs towards), or a driver.
+   */
   endFaces: 'panel' | 'driver';
   /** Volume the tubes take inside the box, litres (all vents). */
   displacementL: number;
