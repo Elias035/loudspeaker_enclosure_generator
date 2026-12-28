@@ -220,7 +220,9 @@ Steady-flow loss coefficients (pressure loss ÷ dynamic pressure), for scale onl
 |---|---|---|
 | Both ends of a sharp vent together | ≈ 1.5 | entry 0.5 + exit 1.0 (standard) |
 | Round 90° mitre | ≈ 1.1–1.3 | handbook values (Idelchik), as quoted in the vent-rules work |
+| Round 90° bend, R/D ≈ 0.55 (short drain bend) | ≈ 0.6–0.7 | between R/D 0.5 (0.71) and 0.75 (0.33), [VENT_RESEARCH.md](VENT_RESEARCH.md) (ASHRAE fitting 3-1) |
 | Round 90° bend, R/D = 1 | ≈ 0.2 | same |
+| Round 90° bend, R/D ≥ 2 (long pressure pipe bend) | ≈ 0.13 | same |
 | Sharp 180° turn, rectangular channel, g ≈ w | ≈ 3 (2.85–3.22 measured for one geometry at Re 14 000–78 000, incl. some straight channel) | Metzger, Plevich & Fan, J. Eng. Gas Turbines Power 106:677, 1984, as tabulated by Kim, Energies 16:3050, 2023, whose CFD reproduces them within 0.6–12 % |
 
 So one sharp 180° turn loses about as much as the two vent ends together, or more; a fold adds compression and noise

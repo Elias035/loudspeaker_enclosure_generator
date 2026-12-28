@@ -182,25 +182,26 @@ with the sample files: 1 × 64 cm² at 156 mm and 2 × 64 cm² at 378.08 mm have
 both counts have the same velocity and the same f₁ (f₁ = c / (2·K·S)), but two vents are longer.
 
 **Vent size: as set.** The solver builds the vent as set (each count with its length on the curve), whatever its
-velocity; the hints say what it suits.
+velocity; the hints say what it suits. A round vent gets the standard pipe nearest to the set area (below).
 
 **Vent size (Fb locked): free.** This needs the velocity (the vent model or VmaxR; with the in-band rule, the counted velocity); without it the app uses the vent as set and says why. The
 solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on the curve, and starts with the largest
 that fits in each box. With count `auto` it tries 1 and 2 vents.
 
-**Snap Ø.** Real round vents are usually drain pipes, so with Shape round and Vent size free the
-sizes can be limited to standard pipes (Free parameters card: *Snap Ø* next to the Vent
-size slider). The default pipes are
+**Round vents are standard pipes.** Real round vents are usually drain pipes, and only those have bends to buy, so the
+app builds no other round sizes. Vent size as set: the pipe whose area is nearest to the set one (by ratio), for each
+count, with its length on the tuning curve, so Fb stays the same; a note says which pipe replaced what. Vent size
+free: the pipes in the free range. The default pipes are
 in [src/core/pipes.ts](../src/core/pipes.ts): PP "HT" soil and waste pipe, EN 1451-1, Ø32 × 1.8 …
 Ø160 × 3.9 (Ostendorf HT datasheet), and PVC-U "KG" sewer pipe, EN 1401-1 SN4, Ø200 × 4.9
-(Pipelife catalogue). Other series or countries' sizes: edit the table in Rules, *standard pipes (Snap Ø)*
-(one `outer Ø × wall` per line, mm; saved with the project). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
-footprint and displacement; the Vent wall fields (Material) are for the other vents. The solver tries
+(Pipelife catalogue). Other series or countries' sizes: edit the table in Rules, *standard pipes*
+(one `outer Ø × wall` per line, mm, then its bends, see section 8; saved with the project). Each pipe has its own inner Ø (outer − 2 × wall) and its own wall for the
+footprint and displacement; Vent wall (rectangular) (Material) is for the other vents. With a free size the solver tries
 every pipe whose area (× number of vents) lies in [S_lo, S_hi], plus the next pipe up, each with
 its length on the tuning curve. With no pipe in the range, the app says so.
 
 **Free parameters** (its own card). Vent size is a slider along the tuning curve: any area
-from S_lo to S_hi, with the air velocity (what it suits) and f₁ as hints. With Snap Ø it is one
+from S_lo to S_hi, with the air velocity (what it suits) and f₁ as hints. For a round vent it is one
 button per pipe in the range instead; pipes that don't fit the box are dimmed. Moving it re-solves the
 selected box with that vent; if it doesn't fit, the largest smaller size that does is used (a pipe: the nearest
 pipe that fits) and a ⚠ line
@@ -247,7 +248,7 @@ Rules):
 | S_lo (max 40 m/s) | 40.2 cm² | 87 mm | 40.0 m/s (high) | 1231 Hz |
 | S_hi (ideal 17.2 m/s) | 93.4 cm² | 244 mm | 17.2 m/s (quiet) | 529 Hz |
 
-With Snap Ø the slider steps over Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), Ø110 and Ø125 (the next one up).
+As a round vent the choices are the pipes Ø90 (57.5 cm², 137 mm, 27.9 m/s, 859 Hz), Ø110 and Ø125 (the next one up).
 
 **Checked against VituixCAD** (2026-12-11): RS225-8, 50 L bass reflex. Several suggested vents entered in VituixCAD
 gave the same Fb and the predicted VmaxR (VmaxR · S_ref / S).
@@ -346,12 +347,62 @@ front of it allow. The box volume doesn't depend on where the corner is.
 or from a driver in front of it: the fold then reaches deeper by half the difference.
 - Rectangular tube or slot: the turn goes around leg 1's wall (the divider, as thick as the vent's wall) with a gap of
   Turn gap (min) × w (w the airway's width in the plane of the turn); the fold has an end wall as thick.
-- Round tube: two mitred 90° bends, the legs side by side (their outsides touch).
+- Round tube: two 90° pipe bends (below).
 
 Leg 2 is at least ¾ w (¾ D) long past its corner, and at least long enough to clear leg 1's outside. The displacement is
-the legs' outside volume. (A rectangular U-turn pushed deeper by a driver takes about 0.3 % more of the vent volume than counted, at most, a strip
+the legs' outside volume (round: through the bends' arcs, plus the sockets). (A rectangular U-turn pushed deeper by a driver takes about 0.3 % more of the vent volume than counted, at most, a strip
 of one wall's thickness.) The jet hint looks at what leg 2's opening faces: the top, bottom or a side panel for a 90°
 bend, the mounting panel for a U-turn, or a driver.
+
+**Pipe bends.** A round vent turns through the smooth 90° bends sold for its pipe, never through a mitre, whose loss is
+the largest (about 1.2 × the dynamic pressure; both vent ends together about 1.5). There are two kinds:
+
+| | What it is | Centre line radius R | Loss of one bend |
+|---|---|---|---|
+| Short | push-fit drain bend: one socket, one plain end | about 0.55 × Ø | about 0.6 to 0.7 |
+| Long | PVC-U pressure pipe bend, a socket at both ends | 2 × Ø | about 0.13 |
+
+At each vent size and fold the long bend is used where it fits, else the short one. A vent is never made smaller to fit a
+long bend: that would cost more than the bend saves. *Bend* (Free parameters) picks the other one.
+
+Sizes, mm. z: from the corner point (where the axes cross) to the bottom of the socket, taken as the bend's radius.
+Socket: outer Ø × depth. Plain end: from the corner point to its end.
+
+| Pipe | Short: z | socket | plain end | Long: z | socket |
+|---|---|---|---|---|---|
+| 32 × 1.8 | 19 | 44 × 40 | 65 | 65.5 | 41 × 22 |
+| 40 × 1.8 | 23 | 53 × 55 | 68 | 80.5 | 50 × 26 |
+| 50 × 1.8 | 28 | 63 × 56 | 77 | 100.5 | 61 × 31 |
+| 75 × 1.9 | 40 | 88 × 61 | 94 | 150 | 94 × 44 |
+| 90 × 2.2 | 46 | 105 × 58 | 103 | 180 | 113 × 51 |
+| 110 × 2.7 | 57 | 125 × 76 | 119 | 220 | 137 × 61 |
+| 125 × 3.1 | 65 | 143 × 82 | 135 | none | |
+| 160 × 3.9 | 83 | 181 × 90 | 169 | 320 | 192 × 86 |
+| 200 × 4.9 | 105 | 225 × 106 | 204 | none | |
+
+Sources: short, [Ostendorf HT catalogue](https://media.hornbach.at/hb/document/as.46067374.pdf) (HTB 87°) and, Ø200,
+[Ostendorf KG catalogue](https://media.hornbach.de/hb/document/as.46293821.pdf) (KGB 87°); long,
+[FIP PVC-U catalogue](https://www.marleyplumbinganddrainage.com/_default_upload_bucket/TECHNICAL_CATALOGUE_PIPE_FITTINGS_PVC-U_EN.pdf)
+(SIV, 90° long radius bend, R = 2d) and, Ø160,
+[Georg Fischer datasheet 21 00 01](https://static.chipdip.ru/lib/716/DOC028716970.pdf) (FIP's own Ø160 is tighter, z 207).
+The table is in Rules, *standard pipes*, after each pipe: `| short z, socket Ø × depth, plain end | long z, socket Ø ×
+depth`. A pipe without a short bend there gets one in proportion to its Ø; without a long one it has none.
+
+How they are built in:
+- Leg 1 is a pipe pushed into the bend's socket, and the whole socket is inside the box: the corner point is at least z +
+  socket depth from the mounting panel. The sockets keep the clearances from panels, drivers and the other vent.
+- Leg 2, long bend: a pipe in the other socket. Short bend: its plain end, cut to length, or with a pipe pushed on it.
+- U-turn, long bends: the two sockets meet mouth to mouth on a piece of pipe, the legs 2 × (z + socket depth) apart
+  (Ø110: 562 mm). Short bends: the plain end of one in the socket of the other, z + plain end apart (Ø110: 176 mm).
+- The Design card's *Pipes* row lists the pieces of pipe to cut.
+
+What the catalogues leave open:
+- A short bend's radius isn't given. R = z is the most it can be, so its loss may be a little higher than shown.
+- The bends' inner Ø isn't given and is taken as the pipe's. PVC-U pressure bends may be a little narrower.
+- The short bends' socket depth is the pipes' (the catalogue gives none for the bends). If the bend's own socket is
+  shallower or deeper, a U-turn's length differs by the same amount.
+- Drain bends turn 87°, drawn and checked as 90°: leg 2 leans about 5 mm per 100 mm.
+- PP (HT) pipe can't be solvent-welded into a PVC-U bend: seal it, or use PVC-U pipe.
 
 **Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centre line length,
 so a folded vent is built longer, keeping the .vxe's L_eff = L + k·D₁; Fb and f₁ stay as VituixCAD predicts. One sharp
@@ -366,7 +417,8 @@ point of a 90° bend is where the leg centre lines cross (a round bend too, as d
   ½ w;
 - rectangular channel, 180° turn around a divider: from a table over gap ÷ w and divider ÷ w;
 - round tube, 90° or 45° elbow: from a table over R ÷ D (R the bend's centre line radius, 0 = a mitre: −0.392 D at
-  90°, −0.079 D at 45°), a formula beyond it. Drain-pipe bends count as mitres.
+  90°, −0.079 D at 45°), a formula beyond it. D is the pipe's inner Ø. The app uses
+  90° bends only. The Design card gives the length through the arc, (2 − π/2) R per bend less than through the corner point.
 
 w is the channel's side in the plane of the turn; the result holds for any depth. Several bends add up, and bends and
 ends are independent while a wall separates each leg from the room or the box. Beyond the computed range (a corner
@@ -378,8 +430,9 @@ velocity hints show, losses rise quickly, and the turn's tuning becomes sensitiv
 back (min). With it, and legs as wide as the vent, the velocities and their limits stay as for a straight vent.
 
 **Losses** are mentioned, not modelled: in steady flow a sharp bend loses about as much as one vent end, and a sharp
-180° turn as much as both ends together or more. A folded vent's Fold row says `bends add flow loss (more
-compression and noise at high level than VituixCAD shows)`.
+180° turn as much as both ends together or more; pipe bends lose less (table above). A folded vent's Fold row says `bends
+add flow loss (more compression and noise at high level than VituixCAD shows)`, or for long bends `long bends add little
+flow loss`.
 
 ## 9. Assumptions and limits of this draft
 

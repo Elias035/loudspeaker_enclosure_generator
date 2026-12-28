@@ -221,9 +221,8 @@ follows no file on disk).` when the example's linked file is read from the app's
 that only read a file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
 values stay):`). Off: standalone, the same values become editable. Then Net volume (not linked), then sections, each with a diagram
 fold. All values have units.
-- **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (round)
-  (bass reflex; empty = 3.2, a typical PVC pipe wall; standard pipes use their own) · Vent wall (rectangular)
-  (bass reflex; empty = panel thickness) · Bracing allowance (`% of net` / `L`). The vent walls are drawn in the
+- **Material** (collapsible): Panel thickness · Baffle thickness (empty = panel thickness) · Vent wall (rectangular)
+  (bass reflex; empty = panel thickness; round vents are pipes with a wall of their own) · Bracing allowance (`% of net` / `L`). The vent wall is drawn in the
   Vent diagram.
 - **Vent** (bass reflex only; `details.collapsible`, closed by default): one section for everything that sets the vent's dimensions, the vent itself first, then its sizing.
   Number of vents (auto / 1 / 2; also
@@ -252,7 +251,7 @@ fold. All values have units.
   for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),
   a stale or missing VmaxR, and why a free size fell back. Then a `▸ details` fold, and under it the `▸ diagram` fold (the Vent diagram). The `▸ details` fold (`table.spec.wide`): the vent
   model's Peak and In band (`19 m/s at 36.4 Hz`) and f3; the free range as Area (free) · Length (free) · Air
-  velocity (free) · f₁ (free), and Pipes (Snap Ø). The vent as set is not repeated (it is in the file's details,
+  velocity (free) · f₁ (free), and Pipes (round). The vent as set is not repeated (it is in the file's details,
   or the fields above), nor the built vent's velocity and f₁ (hints at the Vent size slider).
   A database that can't be read goes in the red diagnosis box. Why
   nothing can be tried goes in a red `div.diagnosis`. There are no velocity or resonance limits
@@ -287,8 +286,8 @@ title shows a dimmed `n changed` when any rule is set. One row per rule from `RU
 in band, Vent velocity slope below f3): an empty field whose placeholder is the
 default (empty = default), the reason as its tooltip, unit in the unit column. A toggle rule (`kind: 'toggle'`) is
 a checkbox in the value column, the reason as its tooltip; set back to its default it counts as unchanged. A rule
-that only acts while a toggle is on (`needs`) has its label dimmed (`inactive`) while it is off. Under the rows, a `▸ standard pipes (Snap Ø)` fold holds the
-pipe table as text in a `textarea.paste` (one `outer Ø × wall` per line, `#` comments; the default table shown in
+that only acts while a toggle is on (`needs`) has its label dimmed (`inactive`) while it is off. Under the rows, a `▸ standard pipes (round vents)` fold holds the
+pipe table as text in a `textarea.paste` (one `outer Ø × wall` per line, then its bends after `|`, `#` comments; the default table shown in
 full, so it can be edited), applied on blur; a muted count and Ø range under it, lines that aren't a pipe in a
 `diagnosis` box, and a quiet `Default pipes` once it is changed (it counts as one change). A quiet `Reset rules`
 appears when any of them is changed, and resets the pipes too.
@@ -323,22 +322,21 @@ performance goals: the Vent size row in Free parameters shows air velocity and f
   two sliders, Tweeter height and Tweeter to top, over the one DOF: moving one moves the other,
   and the summary counts them once as `driver position`), then for a bass reflex Vent size · Number of vents ·
   Location · Arrangement (2 vents) · Squeeze (rectangular; a slot: `fixed: slot: the inside width`) · Fold (`straight | 90° | U-turn`, the
-  bends that don't fit dimmed; the solver picks the least that fits) · Vent height (a slider,
+  bends that don't fit dimmed; the solver picks the least that fits) · Bend (a folded round vent: `short | long`, radius and
+  loss as tooltip, the solver picks long where it fits; a pipe without one: `fixed: no standard long bend for Ø125`) · Vent height (a slider,
   box bottom to the vent centre (a folded vent: its opening's centre), over the heights between the bottom and top panels: the vent goes as near as it fits,
   the blue dot showing where; a slot: `fixed: slot: along the bottom panel`; when the vent sits off the centre line and
-  its mirror image is just as good, a **Right** checkbox right of the slider, as Snap Ø, moves it to the right). A DOF that
+  its mirror image is just as good, a **Right** checkbox right of the slider moves it to the right). A DOF that
   something else decides has a dimmed name and `fixed: <what>` in the control cell (`fixed:` is a hanging label:
 a reason that wraps lines up with its own first line) (the `=`
   constraint such as `Height = 1000`, the filter step that left one value such as `Width: minimize` or
   `Baffle area: minimize`, the Enclosure-card setting, or the automatic rule); the dimension
   solved from the volume says `from the volume`. Free box dimensions get a slider over the
   sizes the constraints keep (picks the nearest such design); Vent size a slider along the
-  tuning curve over the free range (continuous), with a **Snap Ø** checkbox right of it for a
-  round vent of free size: on, the slider becomes a segmented chooser with one button per
+  tuning curve over the free range (continuous); for a round vent of free size a segmented chooser instead, one button per
   standard pipe in the velocity range (`Ø90 | Ø110 | Ø125`, smallest first; src/core/pipes.ts),
   pipes that don't fit the box dimmed and disabled, each with area, length, velocity and f₁ as
-  tooltip. Snap Ø is the one project setting in this section (it is about which
-  sizes exist, not which one is picked). Under the control a dimmed line of hints in two fixed
+  tooltip. Under the control a dimmed line of hints in two fixed
   columns (`.sizehints`, tabular figures, so nothing shifts while dragging): `17.2 m/s peak (low)` |
   `f₁ 529 Hz`; the velocity says which one it is: `peak` (over all frequencies, VituixCAD's VmaxR) or
   `in band` (the vent model with Rules: Vent velocity in band). The vent's section and length are not repeated
@@ -360,10 +358,12 @@ Its status (✓ or what doesn't fit) is at the top of the Constraints card, not 
 `2, side by side`) · Section (`Ø 109 mm`, `64 × 100 mm`, `Ø110 pipe, inner Ø 104.6 mm`) · Area
 (`2 × 42.9 cm²`) · Length (the length to build; with flared ends a dimmed `incl. flares, 2 × 20 mm` after it (the flare radii, panel face and inner end; `20 + 6 mm` when a rectangular tube's inner end is rounded less), the
 reason as the row's tooltip, and beyond the computed range a `.softwarn` line under it, `flare beyond the computed
-range: approximate`; a folded vent: a dimmed `along the centre line, incl. 39 mm for the turn` after it and, beyond the computed range,
+range: approximate`; a folded vent: a dimmed `along the centre line, incl. 39 mm for the turn` after it (a pipe bend: through its arc) and, beyond the computed range,
 `fold beyond the computed range: approximate`) · Fold (folded vents only: `90° up` or `U-turn left`, dimmed `legs 270 + 90 mm`,
 a U-turn with `, 43 mm across` and, rectangular, `, turn gap 40 mm`, and a dimmed line under it, `bends add flow loss (more compression and noise at high level
-than VituixCAD shows)`, the loss as its tooltip) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
+than VituixCAD shows)`, the loss as its tooltip; a round vent: `90° up, long bend (R 220 mm)`, and with long bends `long bends add little flow
+loss`) · Pipes (folded round vents: the pieces to cut, `94 + 44 mm`, dimmed `leg 1, leg 2`, and dimmed lines for a plain end to cut,
+the 87° of drain bends or gluing) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
 `▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)
 `at the set input` / `above 9.8 V` · Jet reaches (estimate) `back panel, above 29 V` (or `front panel`, `top panel`, `driver`);
 tooltips say what each is and that the jet is unverified. Right under it, only when a free size or the count
@@ -375,7 +375,8 @@ dashed (hidden behind the baffle), tubes show in the side section. A flared vent
 in the front view (an outline, the airway's size + 2 × the radius) and, in the side section, its airway rounded over
 at the panel face and flared at the inner end (a rectangular tube: its wall's inner edge rounded over; rear vents
 mirrored). A folded vent shows leg 1 in the front view and leg 2 dashed behind it; its side section draws
-the bend in full when it turns up or down, and the depth it takes when it turns sideways (without flares). A tube against a panel
+the bend in full when it turns up or down, and the depth it takes when it turns sideways (without flares). Pipe bends
+are drawn with their arcs and sockets, the sockets dashed in the front view. A tube against a panel
 draws its airway flush with that panel (no wall there); a slot spans the inside width. The Vent table's Section
 reads `slot, W × H mm` and Against `bottom and side panels`. The side section dimensions the free
 space behind the deepest driver and at the vent's inner end (thin line with end ticks, value

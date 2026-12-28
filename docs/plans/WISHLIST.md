@@ -14,6 +14,8 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
   could be allowed closer.
 - Folded vents: the app bends a vent by 90° or into a U-turn (VENT_REQUIREMENTS §8). Still to do:
   - 45° bends (the tuning rules cover round 45° elbows already), and more bends than a U-turn, for very shallow boxes;
+  - two 45° drain bends in place of a 90° one: a wider turn with less loss than a short bend, where a long one doesn't fit;
+  - drain bends as the 87° they are, not 90° (leg 2 leans about 5 mm per 100 mm; the Design card says so);
   - choosing which way leg 2 goes (up, down, left, right); now the solver decides;
   - a single vent's 90° bend turning away from the middle of the box, where a driver blocks the way to the middle: very
     rare (1 of about 12,000 random boxes with a rear vent, none with a front vent);
@@ -25,8 +27,6 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
   Not covered by the tuning rules ([ventFold.ts](../../src/core/ventFold.ts)): legs of different widths, rounded divider
   tips (computed values are in the calculations file), radiused rectangular bends, angles other than 90°/180°
   (rectangular) and 45°/90° (round).
-- A bend radius per standard pipe, for moulded drain-pipe bends (now treated as mitres: within 4.4 mm on Ø110 if their
-  radius is at most 0.75 D).
 - Verify a folded vent's Fb by measurement (impedance dip).
 - Verify the jet hint (inner-end jet reaching a panel) by measurement. If it is confirmed, it could also prefer
   positions with more free space than the hard minimum.

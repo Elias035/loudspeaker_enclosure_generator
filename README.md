@@ -41,8 +41,8 @@ Nothing to install: it runs in your browser.
 6. In the **Constraints** card, set constraints for what you have decided: Width, Height and Depth each `=` a value,
    minimize or maximize (off = free), plus optional ones such as Tweeter height = 950 or Baffle area: minimize. The **Free parameters** card shows what each dimension and
    vent choice is fixed by, and a slider or chooser for whatever is still free: move it to pick a design.
-   For a round vent, **Snap Ø** next to the Vent size slider swaps it for one button per standard drain pipe
-   (the pipe table can be edited in Rules).
+   A round vent is always a standard drain pipe, so its size is one button per pipe instead of a slider
+   (the pipes and their bends can be edited in Rules).
 
 Saved designs keep the values, not the link, so they never change when the file does. Loading a
 saved design opens it read-only. **Edit a copy** makes it editable.

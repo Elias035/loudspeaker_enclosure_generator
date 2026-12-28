@@ -100,7 +100,7 @@ You can leave the **Rules** card alone; each rule's tooltip explains its default
      design that fits.
    - Under the Vent size slider you'll see the air velocity (*in band* or *peak*: which one sizes the vent) and the
      vent resonance (f₁) as hints.
-   - **Snap Ø** gives one button per standard drain pipe instead of the slider.
+   - A round vent is always a standard drain pipe: one button per pipe instead of the slider.
    - Keep going until it reads **✓ fully constrained**, or until you like what the sliders show.
 
 ## 6. Check the design
