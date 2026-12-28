@@ -50,7 +50,7 @@ describe('folded vents: ΔL per bend (docs/plans/FOLDED_VENT_PLAN.md test values
     const small = bendDeltaL({ kind: 'turn', width: 40, gap: 10, divider: 18 });
     const half = bendDeltaL({ kind: 'turn', width: 40, gap: 20, divider: 18 });
     expect(small.approximate).toBe(true);
-    expect(small.dL - half.dL).toBeCloseTo(10, 9); // C_tip held, so ΔL gains the 10 mm of centreline it lost
+    expect(small.dL - half.dL).toBeCloseTo(10, 9); // C_tip held, so ΔL gains the 10 mm of centre line it lost
     const block = bendDeltaL({ kind: 'turn', width: 40, gap: 40, divider: 18, chamfer: 60 });
     expect(block.approximate).toBe(true);
     expect(block.dL).toBeCloseTo(bendDeltaL({ kind: 'turn', width: 40, gap: 40, divider: 18, chamfer: 40 }).dL, 9);

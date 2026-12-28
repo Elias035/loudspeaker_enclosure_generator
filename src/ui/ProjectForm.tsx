@@ -426,7 +426,7 @@ export function ProjectForm({ project: p, onChange, vxe, ventModel }: Props) {
                 min={0}
                 value={p.clearances.ventSide}
                 placeholder="0"
-                title="Least space between a vent tube and the side, top and bottom panels. Empty: tubes may touch them. A tube that uses a panel as its wall sits against it."
+                title="Least space between a vent tube and the side, top and bottom panels. Empty: tubes may touch them. A tube that uses a panel as its wall sits against it. Both legs of a folded vent keep it."
                 onChange={(v) => set('clearances', { ...p.clearances, ventSide: v })}
               />
             </Row>

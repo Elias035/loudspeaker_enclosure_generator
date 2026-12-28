@@ -1,8 +1,8 @@
 # Plan: folded vents, tuning rules
 
 Status: the length rules (§3, §7) are implemented in `src/core/ventFold.ts` (2026-12-14), with the test values of
-§7, and the docs are updated as §9 asks. A first app draft (one U-fold, on branch `folded-vents`) uses them, with Turn
-gap (min) (§4) in the Rules, the length and approximate notes (§7) and the loss note (§6); see VENT_REQUIREMENTS §8.
+§7, and the docs are updated as §9 asks. The app uses them for 90° bends and U-turns, with Turn gap (min) (§4) in the
+Rules, the length and approximate notes (§7) and the loss note (§6); see VENT_REQUIREMENTS §8.
 
 Scope: the maths only. How a folded vent is laid out in the box, which folds the solver tries, the inputs, the
 drawing and the displacement belong to the folded-vent software plan. This plan gives that plan, and Code, the
@@ -16,7 +16,7 @@ below is in [../calc/folded_vent/fold_rules.py](../calc/folded_vent/fold_rules.p
 
 As in [VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) §6: the app builds what VituixCAD's .vxe describes, and where the built
 vent differs from VituixCAD's straight tube, it changes the **physical length** so that L_eff = L + k·D₁ is kept. A
-bend makes the air's path count for less than its centreline length, so a folded vent is built longer.
+bend makes the air's path count for less than its centre line length, so a folded vent is built longer.
 
 Why it is modelled: one sharp 90° corner in a 40 mm channel counts 17.7 mm short, one 180° turn around an 18 mm
 divider 36.5 mm. Uncompensated, on the example vent of §8 that is +2.7 % and +5.6 % in Fb, above the 3 % threshold of
@@ -24,33 +24,33 @@ the vent plan once there is more than one bend.
 
 ## 1. Conventions
 
-- **Centreline polyline.** A folded vent is a chain of straight legs. Its centreline is the polyline through the
+- **Centre line polyline.** A folded vent is a chain of straight legs. Its centre line is the polyline through the
   **corner points**:
-  - 90° corner (rectangular channel or round tube): the point where the two leg centrelines (axes) cross. For a round
+  - 90° corner (rectangular channel or round tube): the point where the two leg centre lines (axes) cross. For a round
     bend of radius R that is the crossing of the straight pipes' axes, as drain-pipe fittings are dimensioned
     (their z-lengths), not the arc.
-  - 180° turn around a divider: two corner points, each on its leg's centreline, a distance g/2 beyond the divider's
-    tip. The polyline goes along leg 1 to g/2 beyond the tip, across (w + t) to leg 2's centreline, and back.
-- **L_cl**: the length of that polyline from the outer face of the panel the vent is mounted in to the plane of the
+  - 180° turn around a divider: two corner points, each on its leg's centre line, a distance g/2 beyond the divider's
+    tip. The polyline goes along leg 1 to g/2 beyond the tip, across (w + t) to leg 2's centre line, and back.
+- **Centre line length**: the length of that polyline from the outer face of the panel the vent is mounted in to the plane of the
   inner opening. This is the folded counterpart of VituixCAD's L (which includes the panel).
-- **ΔL**: per bend, effective length − its share of L_cl. Negative: the bend counts for less.
+- **ΔL**: per bend, effective length − its share of the centre line length. Negative: the bend counts for less.
 - **w** (rectangular channels): the channel's width **in the plane of the turn**, i.e. the side of the cross-section
-  that lies in the plane the centreline turns in. The other side (depth) does not matter: the result is exact for any
+  that lies in the plane the centre line turns in. The other side (depth) does not matter: the result is exact for any
   depth. A slot folded up a panel uses its height; a flat 40 × 230 mm channel turned flatwise uses 40, turned edgewise
   230.
 - **D** (round): inner Ø.
 
 ## 2. Length to build
 
-  **L_cl = L_curve + roundedEndsLength(…).added − Σ ΔL_bend**
+  **Centre line length = length on the tuning curve + roundedEndsLength(…).added − Σ ΔL_bend**
 
-- L_curve: the length on the tuning curve, as now (`lengthOnCurve`).
+- Length on the tuning curve: as now (`lengthOnCurve`).
 - roundedEndsLength: the rounded-end compensation of VENT_REQUIREMENTS §6, unchanged. Ends and bends are independent
   (§3.5).
-- Σ ΔL_bend: §3. Because ΔL < 0, the folded vent is longer than L_curve.
+- Σ ΔL_bend: §3. Because ΔL < 0, the folded vent is longer than the length on the tuning curve.
 
-The software plan turns L_cl into leg lengths. Example: an L-shaped slot vent along the bottom panel and up the back
-panel, mounted in the baffle: L_cl = (baffle thickness + leg along the bottom to the corner point) + (corner point to
+The software plan turns the centre line length into leg lengths. Example: an L-shaped slot vent along the bottom panel and up the back
+panel, mounted in the baffle: centre line length = (baffle thickness + leg along the bottom to the corner point) + (corner point to
 the inner opening).
 
 ## 3. Rules per bend
@@ -98,7 +98,7 @@ C_tip (rows t/w, columns g/w):
 
 ### 3.3 Round tube, 90° and 45° elbows
 
-Angles 90° (an 87° drain-pipe bend counts as 90°) and 45°. R = centreline radius of the bend; R = 0 is a mitre (two
+Angles 90° (an 87° drain-pipe bend counts as 90°) and 45°. R = centre line radius of the bend; R = 0 is a mitre (two
 cut tubes). Against the axes-crossing polyline (§1):
 
   **ΔL = E_θ(R / D) · D**
@@ -129,7 +129,7 @@ geometry is a turn around a divider.
 ### 3.5 Bends and vent ends
 
 Independent, provided a wall separates the next leg from the room or the box (the corner point at least 0.75 w along
-the centreline from the opening plane; any real panel gives this). Keep VituixCAD's end correction k and the
+the centre line from the opening plane; any real panel gives this). Keep VituixCAD's end correction k and the
 rounded-end compensation as for a straight vent. Vent back (min) and the jet hint apply to the inner opening of the
 last leg, as for a straight vent.
 
@@ -153,7 +153,7 @@ experiments show loss rising as the clearance shrinks and use g = w as their ref
 
 ## 5. What stays unchanged
 
-- *Equivalents in VituixCAD*: L_curve, the straight tube.
+- *Equivalents in VituixCAD*: the length on the tuning curve, the straight tube.
 - f₁ = c / (2·L_eff): unchanged, since L_eff is kept. (Bends shift higher pipe modes a little; not modelled, as box
   modes aren't.)
 - Air velocity and its limits: unchanged. With g ≥ w and constant leg width, the vent's own area stays the throat.
@@ -181,19 +181,19 @@ export type Bend =
   | { kind: 'corner'; width: number; chamfer?: number }
   /** Rectangular channel, 180° around a divider: gap = divider tip to end wall, divider = its thickness. */
   | { kind: 'turn'; width: number; gap: number; divider: number; chamfer?: number }
-  /** Round tube elbow. radius: centreline radius, 0 = mitre. dia: inner Ø. */
+  /** Round tube elbow. radius: centre line radius, 0 = mitre. dia: inner Ø. */
   | { kind: 'elbow'; dia: number; angle: 90 | 45; radius: number };
 
 /** ΔL of one bend against its share of the corner-point polyline, mm (negative). */
 export function bendDeltaL(b: Bend): { dL: number; approximate: boolean };
 
-/** How much longer to build the folded vent's centreline than L_curve: −Σ ΔL (≥ 0). */
+/** How much longer to build the folded vent's centre line than the length on the tuning curve: −Σ ΔL (≥ 0). */
 export function foldedLength(bends: Bend[]): { added: number; approximate: boolean };
 ```
 
 - `approximate`: show `fold beyond the computed range: approximate` beside the length, like the rounded-end note.
-- Design card, Vent table: Length shows L_cl, with `+x mm for bends` (and the rounded-end note if any) when it differs
-  from L_curve.
+- Design card, Vent table: Length shows the centre line length, with `+x mm for bends` (and the rounded-end note if any) when it differs
+  from the length on the tuning curve.
 - The `turnGapMin` check belongs to placement (hard limit), not to `bendDeltaL`.
 
 **Test values** (from `fold_rules.py`):
@@ -225,9 +225,9 @@ export function foldedLength(bends: Bend[]): { added: number; approximate: boole
 
 The example's largest free vent, 93.4 cm² × 244 mm (k 0.732, D₁ 109.1 mm, L_eff 323.8 mm), as a 40 × 233.5 mm channel
 folded flatwise:
-- one 90° corner: build L_cl = 244 + 17.7 = 261.7 mm (uncompensated: Fb +2.7 %);
-- one 180° turn around an 18 mm divider, gap 40 mm: L_cl = 244 + 36.5 = 280.5 mm (uncompensated: +5.6 %);
-- both: L_cl = 298.2 mm.
+- one 90° corner: build a centre line of 244 + 17.7 = 261.7 mm (uncompensated: Fb +2.7 %);
+- one 180° turn around an 18 mm divider, gap 40 mm: 244 + 36.5 = 280.5 mm (uncompensated: +5.6 %);
+- both: 298.2 mm.
 
 ## 9. Docs to update
 

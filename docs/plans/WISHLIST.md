@@ -11,12 +11,13 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
 - Allow a driver to partly invade the vent back hard minimum. A driver is a smaller obstacle than a panel, so treating
   it like one (1 × D_eq) is conservative; a partial overlap of the vent's footprint, or a driver narrower than the vent,
   could be allowed closer.
-- Folded vents: the app folds a vent once, as a U (VENT_REQUIREMENTS §8). Still to do:
-  - an L-fold (one 90° corner, the vent turning along a panel) and two or more folds, for boxes too shallow for a U;
-  - legs side by side (horizontal) as an alternative, and a choice between up and down;
-  - the flange and driver checks on leg 2's opening and leg 1 separately, not the whole U footprint;
+- Folded vents: the app bends a vent by 90° or into a U-turn (VENT_REQUIREMENTS §8). Still to do:
+  - 45° bends (the tuning rules cover round 45° elbows already), and more bends than a U-turn, for very shallow boxes;
+  - choosing which way leg 2 goes (up, down, left, right); now the solver decides;
+  - a single vent's 90° bend turning away from the middle of the box, where a driver blocks the way to the middle: very
+    rare (1 of about 12,000 random boxes with a rear vent, none with a front vent);
+  - a rear slot whose leg 2 stops behind the drivers instead of running up the baffle (its volume then depends on the box);
   - flares drawn on a fold's side section (the length includes them already);
-  - "Vent doesn't fit" naming what the folded vent needs, not only the straight one;
   - a gap wider than Turn gap (min) when there is room (lower loss).
 
   Not covered by the rules ([FOLDED_VENT_PLAN.md](FOLDED_VENT_PLAN.md)): legs of different widths, rounded divider
@@ -36,7 +37,8 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
 ## Search
 - Run the search in the background (a web worker), so the page always opens and stays responsive. Now it runs before
   the first render and on every change: a heavy project or a very small Search step freezes the page. One project took
-  40 s and the app didn't open (since sped up; `src/core/searchSpeed.test.ts` guards it).
+  40 s and the app didn't open (since sped up to about 3 s; `src/core/searchSpeed.test.ts` guards it). Folded vents made
+  searches with no fixed dimension slower again: more boxes have a vent that fits, and each tries more vents.
 
 ## Examples
 Instead of a single example file make the 'reset to example' open a set of options, each showcasing various features. At least folded vents and slots should be included. Still keep the current 2 x RS270 as the default example.

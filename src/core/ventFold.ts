@@ -2,14 +2,14 @@ import { lookup } from './ventEnds';
 
 /**
  * Folded vents: tuning rules for bends. VituixCAD models a straight tube; a bend makes the air's path count for less
- * than its centreline length, so the app builds a folded vent longer by as much, which keeps the .vxe's effective
+ * than its centre line length, so the app builds a folded vent longer by as much, which keeps the .vxe's effective
  * length L + k·D₁ (as for rounded ends, ventEnds.ts):
- *   L_cl = L_curve + roundedEndsLength(…).added − Σ ΔL_bend
- * L_cl is the length of the centreline polyline through the corner points, from the outer face of the panel the vent
+ *   centre line length = length on the tuning curve + roundedEndsLength(…).added − Σ ΔL_bend
+ * The centre line is the polyline through the corner points, from the outer face of the panel the vent
  * is mounted in to the plane of the inner opening. Corner points:
- * - 90° corner, rectangular or round: where the two leg centrelines (axes) cross; for a round bend of radius R that is
+ * - 90° corner, rectangular or round: where the two leg centre lines (axes) cross; for a round bend of radius R that is
  *   the crossing of the straight pipes' axes (drain-pipe z-lengths), not the arc;
- * - 180° turn around a divider: two points, each on its leg's centreline, g/2 beyond the divider's tip.
+ * - 180° turn around a divider: two points, each on its leg's centre line, g/2 beyond the divider's tip.
  * Rectangular channels use w, the side in the plane of the turn (exact for any depth); round tubes their inner Ø.
  * Ends and bends are independent while a wall separates the next leg from the room or the box. Potential flow (low
  * frequency, linear); losses are not modelled. Derivation and accuracy: docs/FOLDED_VENT_CALCULATIONS.md; rules:
@@ -23,7 +23,7 @@ export type Bend =
   | { kind: 'corner'; width: number; chamfer?: number }
   /** Rectangular channel, 180° around a divider: gap = divider tip to end wall, divider = its thickness. */
   | { kind: 'turn'; width: number; gap: number; divider: number; chamfer?: number }
-  /** Round tube elbow. radius: centreline radius, 0 = mitre. dia: inner Ø. */
+  /** Round tube elbow. radius: centre line radius, 0 = mitre. dia: inner Ø. */
   | { kind: 'elbow'; dia: number; angle: 90 | 45; radius: number };
 
 /** ΔL / w of a 90° corner against c / w, c the leg of a 45° corner block on the outer corner (0 = sharp). */
@@ -122,7 +122,7 @@ export function bendDeltaL(b: Bend): { dL: number; approximate: boolean } {
   }
 }
 
-/** How much longer to build the folded vent's centreline than L_curve: −Σ ΔL (≥ 0). */
+/** How much longer to build the folded vent's centre line than the length on the tuning curve: −Σ ΔL (≥ 0). */
 export function foldedLength(bends: Bend[]): { added: number; approximate: boolean } {
   let added = 0;
   let approximate = false;

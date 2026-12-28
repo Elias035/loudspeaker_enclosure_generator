@@ -275,8 +275,8 @@ the inner lip): **ΔL = f · a · T(r / a)** (negative), with a = D/2 (round) or
 1 + 0.75 · (1 − short/long) (rectangular, 1 for a square to 1.75 for a flat vent), and T from potential-flow tables
 (src/core/ventEnds.ts): *flanged* for the outer end, *free* (a thin-walled flare) for the inner end, interpolated
 linearly. Beyond the tables (r/a > 2 outside, > 4 inside) the last segment is extended and the Design card says
-`flare beyond the computed range: approximate`. The length to build is **L_build = L_curve − ΔL_outer −
-ΔL_inner**; the inside length, the displacement and the fit use it. Velocities and their limits are unchanged (same
+`flare beyond the computed range: approximate`. The rule is **length to build = length on the tuning curve −
+ΔL_outer − ΔL_inner**; the inside length, the displacement and the fit use it. Velocities and their limits are unchanged (same
 throat area). Example: 12.7 mm on both ends of the example's 80 × 80 vent adds 6.2 mm; left out, Fb would rise 1.7 %.
 
 **Fit.** The opening at the panel face grows to Ø D + 2r (rectangular: each side by r); it keeps the vent gap to the
@@ -317,38 +317,55 @@ jet's energy is lost anyway (exit loss); what a jet hitting a panel adds in nois
 
 ## 8. Folded vents
 
-A vent that doesn't fit straight is folded once, as a U (draft, branch `folded-vents`). Tuning rules:
+A vent that doesn't fit straight is bent: once by 90°, or, where that doesn't fit either, into a U-turn. Tuning rules:
 [src/core/ventFold.ts](../src/core/ventFold.ts) (rules and test values: [plans/FOLDED_VENT_PLAN.md](plans/FOLDED_VENT_PLAN.md);
-derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)). Layout: `foldConfig` in
-[src/core/vent.ts](../src/core/vent.ts).
+derivation: [FOLDED_VENT_CALCULATIONS.md](FOLDED_VENT_CALCULATIONS.md)). Choice and placement:
+[src/core/vent.ts](../src/core/vent.ts); the legs' shape: [src/core/ventLegs.ts](../src/core/ventLegs.ts).
 
-**When.** For each vent size the solver tries the straight vents first, then the same vents folded; a folded vent is
-used only where no straight one fits (it ranks after them). Pairs and slots fold the same way.
+**Which bend.** The least that fits: straight, then 90°, then a U-turn (each bend adds flow loss and work). Folds only
+extend the range of sizes:
+- A size picked with the Vent size slider is kept, and gets the least bend that fits it.
+- Until a size is picked, less bend comes before a larger size: the slider starts at the largest straight vent that fits,
+  else the largest with a 90° bend, else the largest U-turn. The search gives each box its vent in the same order.
+- Fold (Free parameters) picks another bend that fits. Moving the size slider keeps a bend picked there, if it fits.
 
-**Shape.** Leg 1 runs in from the mounting panel, turns 180° and leg 2 runs back towards that panel, ending Vent back
-(min) from its inner face. Leg 2 is above leg 1 (below when leg 1 is against the top panel). Both legs reach the same
-depth, the least for the length:
-- rectangular tube or slot: the turn goes around leg 1's wall (the divider, as thick as the vent's wall) with a gap of
-  Turn gap (min) × w (w the airway's height); the fold has an end wall as thick;
-- round tube: two mitred 90° bends, the legs side by side (OD apart, plus a flare's lip).
+**Leg 1 and leg 2.** Leg 1 runs in from the mounting panel, leg 2 from the bend to the inner opening. Only the opening
+takes room on the baffle: the flange gap applies to it alone. Inside the box each leg is checked on its own against the
+driver bodies, the panels and the other vent, so leg 2 may lie behind a driver that is shallow enough.
 
-The vent is not folded when leg 2 would be shorter than ¾ w (¾ D) past its corner. The footprint checks treat the whole
-U as the tube: the flange gap and the other drivers are kept from all of it, not only from leg 1's opening.
-Displacement is the U's outside volume; the inner end has the panel in front of it (the jet hint looks there).
+**90° bend.** Leg 2 runs up, down or sideways across the box. The length along the centre line is fixed, so a deeper
+corner makes leg 2 shorter: a front vent's corner is as deep as the box allows, a rear vent's as deep as the drivers in
+front of it allow. The box volume doesn't depend on where the corner is.
+- A single vent turns towards the middle of the box (exactly in the middle: up, or left), where leg 2 has the most room.
+  Two vents turn the same way or opposite ways.
+- A rectangular tube uses a panel as its wall only when leg 2 runs along that panel too.
+- A slot turns up (or down) the opposite panel, which is leg 2's outer wall. In a box too deep for that, it gets an end
+  wall of its own and the shortest leg 2.
 
-**Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centreline length,
+**U-turn.** Leg 2 runs back beside leg 1 (above, below, left or right) and opens Vent back (min) from the mounting panel,
+or from a driver in front of it: the fold then reaches deeper by half the difference.
+- Rectangular tube or slot: the turn goes around leg 1's wall (the divider, as thick as the vent's wall) with a gap of
+  Turn gap (min) × w (w the airway's width in the plane of the turn); the fold has an end wall as thick.
+- Round tube: two mitred 90° bends, the legs side by side (their outsides touch).
+
+Leg 2 is at least ¾ w (¾ D) long past its corner, and at least long enough to clear leg 1's outside. The displacement is
+the legs' outside volume. (A rectangular U-turn pushed deeper by a driver takes about 0.3 % more of the vent volume than counted, at most, a strip
+of one wall's thickness.) The jet hint looks at what leg 2's opening faces: the top, bottom or a side panel for a 90°
+bend, the mounting panel for a U-turn, or a driver.
+
+**Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centre line length,
 so a folded vent is built longer, keeping the .vxe's L_eff = L + k·D₁; Fb and f₁ stay as VituixCAD predicts. One sharp
 90° corner in a 40 mm channel counts 17.7 mm short, one 180° turn around an 18 mm divider 36.5 mm: uncompensated, on
 the example's largest free vent (93.4 cm² × 244 mm, as a 40 × 233.5 mm channel) Fb would rise 2.7 % and 5.6 %.
 
-**Length to build.** **L_cl = L_curve + (rounded ends, section 6) − Σ ΔL_bend**. L_cl is the centreline through the
-corner points, from the outer face of the panel the vent is mounted in to the plane of the inner opening. The corner
-point of a 90° bend is where the leg centrelines cross (a round bend too, as drain-pipe fittings are dimensioned); a
-180° turn around a divider has one on each leg's centreline, half the gap beyond the divider's tip. Per bend (ΔL < 0):
+**Length to build.** **Centre line length = length on the tuning curve + (rounded ends, section 6) − Σ ΔL_bend**. The
+centre line runs through the corner points, from the outer face of the panel the vent is mounted in to the plane of the inner opening. The corner
+point of a 90° bend is where the leg centre lines cross (a round bend too, as drain-pipe fittings are dimensioned); a
+180° turn around a divider has one on each leg's centre line, half the gap beyond the divider's tip. Per bend (ΔL < 0):
 - rectangular channel, 90° corner: −0.4413 w sharp; a 45° corner block on the outer corner changes it little up to
   ½ w;
 - rectangular channel, 180° turn around a divider: from a table over gap ÷ w and divider ÷ w;
-- round tube, 90° or 45° elbow: from a table over R ÷ D (R the bend's centreline radius, 0 = a mitre: −0.392 D at
+- round tube, 90° or 45° elbow: from a table over R ÷ D (R the bend's centre line radius, 0 = a mitre: −0.392 D at
   90°, −0.079 D at 45°), a formula beyond it. Drain-pipe bends count as mitres.
 
 w is the channel's side in the plane of the turn; the result holds for any depth. Several bends add up, and bends and

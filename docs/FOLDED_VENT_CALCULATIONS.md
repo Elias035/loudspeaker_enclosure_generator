@@ -11,9 +11,9 @@ built vent differs it changes the physical length so the .vxe's effective length
 principle of [VENT_REQUIREMENTS.md](VENT_REQUIREMENTS.md) §6). A folded vent differs in its bends. So for each bend
 the app needs
 
-  **ΔL = (effective length of the bent vent) − (its centreline length)**
+  **ΔL = (effective length of the bent vent) − (its centre line length)**
 
-and builds the folded vent with a centreline length L_curve − Σ ΔL. A bend shortens the acoustic path (ΔL < 0), so
+and builds the folded vent with a centre line length of (length on the tuning curve) − Σ ΔL. A bend shortens the acoustic path (ΔL < 0), so
 the folded vent is built longer than the straight one.
 
 Size of the effect, ΔFb/Fb ≈ −ΔL/(2·L_eff): for the example vent below (93.4 cm² as a 40 × 233.5 mm channel, L = 244 mm,
@@ -26,7 +26,7 @@ turns would be 11 %. That is above the 3 % threshold the vent plan uses for mode
 moves as an incompressible, inviscid potential flow. Its acoustic mass is M = ρ/G, where G is the conductance of the
 airway: the volume flow for a unit difference in velocity potential between its ends, from Laplace's equation with
 rigid walls. A straight airway of area S and length L has G = S/L, so **L_eq = S/G**. Every value here is a difference
-L_eq − (centreline length), computed in long straight legs so the ends cancel. This is the same model and solver
+L_eq − (centre line length), computed in long straight legs so the ends cancel. This is the same model and solver
 family as the vent plan's end tables (validated there against Selamet's measured bellmouth, 2.33a vs 2.32a).
 
 Viscous boundary layers (a few tenths of a mm at 20–40 Hz) and nonlinear flow separation at high level are outside
@@ -66,7 +66,7 @@ extrapolation is on a sound basis. Typical change from the finest grid to the ex
 | Interpolation in the 180° turn table at 4 off-grid points | | direct solution | ≤ 0.006 w |
 
 The corner value: the corner square [0, w]² of an L-shaped strip carries the current like 0.5587 squares of straight
-strip, while the centreline through it is w long (1 square). So ΔL = (0.5587 − 1)·w = −0.4413 w.
+strip, while the centre line through it is w long (1 square). So ΔL = (0.5587 − 1)·w = −0.4413 w.
 
 **Analytic check for toroidal bends.** Inside a toroidal bend (away from its ends) the potential φ = c·θ (θ the angle
 around the bend axis) is an exact solution: it is harmonic and its gradient is parallel to every wall. The flow per
@@ -74,7 +74,7 @@ unit c is ∫ dA/r = 2π(R − √(R² − a²)) instead of S/R, so the bend bod
 
   L_body = R·θ · β² / (2·(1 − √(1 − β²))),  β = a/R = D/(2R)
 
-shorter than its centreline Rθ. The flow must redistribute from uniform to this 1/r profile at both ends of the bend,
+shorter than its centre line Rθ. The flow must redistribute from uniform to this 1/r profile at both ends of the bend,
 which adds a little back. The full 3D results equal the body term plus a junction term of +0.24 D (R/D 0.5), +0.04 D
 (0.75), +0.017 D (1), +0.003 D (1.5) and ≈ 0 above. This also shows that earlier estimates of "≈ 0 for R/D ≥ 1.5"
 (the wishlist's note from the vent-rules thread) were too small: the body term alone is −0.067 D at R/D 1.5.
@@ -85,7 +85,7 @@ which adds a little back. The full 3D results equal the body term plus a junctio
 
 Geometry: both legs width w; sharp inner corner; outer corner sharp or cut by a 45° corner block whose faces meet the
 outer walls a distance c from the corner. ΔL against the polyline through the corner point (where the two leg
-centrelines cross). Script `corner90.py`.
+centre lines cross). Script `corner90.py`.
 
 | c / w | 0 (sharp) | 0.25 | 0.5 | 0.75 | 1.0 |
 |---|---|---|---|---|---|
@@ -101,9 +101,9 @@ wall is a distance g (the turn gap) beyond the tip. Script `uturn.py`.
 
 The result is given as C_tip: the extra length, in units of w, of the whole turn region beyond the divider-tip plane:
 
-  L_eq = L₁ + L₂ + C_tip·w,  L₁, L₂ = each leg's centreline length up to the tip plane.
+  L_eq = L₁ + L₂ + C_tip·w,  L₁, L₂ = each leg's centre line length up to the tip plane.
 
-Against the polyline through the centre of the gap (each leg's centreline to g/2 beyond the tip, across, and back),
+Against the polyline through the centre of the gap (each leg's centre line to g/2 beyond the tip, across, and back),
 whose turn part is g + w + t long:
 
   **ΔL = (C_tip − g/w − 1 − t/w)·w**
@@ -132,7 +132,7 @@ C_tip (rows t/w, columns g/w):
 
 Reading it:
 - **Gap.** Beyond g ≈ 1.5 w the air in the far part of the turn barely moves: for dividers up to 0.5 w, C_tip
-  changes by under 0.06 w from g = 1.5 w to 3 w, and the extra centreline length is not acoustic length. Thick
+  changes by under 0.06 w from g = 1.5 w to 3 w, and the extra centre line length is not acoustic length. Thick
   dividers keep more of the turn active (t = 2 w: −0.37 w over the same range). Below g = w the gap becomes a constriction and C_tip rises steeply
   (t = 0.5 w: +0.21 w at g = 0.75 w, +0.69 w at g = 0.5 w).
 - **Divider.** For a thick divider the crossing part is a channel of width g, so C_tip grows by 1/g per unit of t:
@@ -165,17 +165,17 @@ values. Staircase error on the round tip limits these to about ±0.01 w.
   (0.25 w), −0.907 (0.5 w), −0.887 (w). Interaction is ≤ 0.1 w even when the bends touch and ≤ 0.005 w from 1 w
   apart. For a vent of L_eff ≥ 5 w, 0.1 w is ≤ 1 % in Fb: adding the bends' ΔL is accurate enough, and the 180° table
   covers the close same-direction case exactly.
-- **A corner next to an open end** (`endcorner.py`): a flanged opening, then a straight of centreline length l to a
+- **A corner next to an open end** (`endcorner.py`): a flanged opening, then a straight of centre line length l to a
   90° corner. The difference from (straight vent + one corner) is −0.002 w at l = 0.75 w and below 0.0002 w from
   l = 1.5 w. A wall must separate the second leg from the room (l > 0.5 w); with that, bends and ends are independent.
 
 ## 5. Round tubes (3D)
 
 Geometry: a tube of inner Ø D bent by 90° or 45°, either sharp (mitre: two cut tubes joined) or toroidal with
-centreline radius R. Scripts `roundbend2.py` (90°) and `polybend.py` (45°, solved as a pair of 45° bends 2 D apart
+centre line radius R. Scripts `roundbend2.py` (90°) and `polybend.py` (45°, solved as a pair of 45° bends 2 D apart
 and halved; legs grid-aligned so the ports are exact).
 
-Two ways to measure a round bend's centreline:
+Two ways to measure a round bend's centre line:
 - along the arc (Rθ), the natural choice for a bent tube;
 - to the point where the two leg axes cross, as drain-pipe fittings are dimensioned (their z-lengths). This is the
   polyline convention used for everything in the plan. Conversion: ΔL_int = ΔL_arc + R·(θ − 2·tan(θ/2)).

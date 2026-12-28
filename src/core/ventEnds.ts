@@ -2,8 +2,9 @@ import type { VentSection, VentSpec } from './types';
 
 /**
  * Rounded and flared vent ends. VituixCAD models a straight tube with sharp ends; a rounded end counts for less
- * effective length, so the app builds the vent longer by as much: L_build = L_curve − ΔL_outer − ΔL_inner, which keeps
- * the .vxe's effective length L + k·D₁, so Fb and f₁ stay as VituixCAD predicts. Velocities are unchanged (same throat
+ * effective length, so the app builds the vent longer by as much:
+ *   length to build = length on the tuning curve − ΔL_outer − ΔL_inner,
+ * which keeps the .vxe's effective length L + k·D₁, so Fb and f₁ stay as VituixCAD predicts. Velocities are unchanged (same throat
  * area); rounded ends get no credit there. Sources and accuracy: docs/VENT_RESEARCH.md, docs/VENT_REQUIREMENTS.md.
  *
  * For each rounded end, against a sharp end at the same overall length (to the panel face, or to the inner lip):
