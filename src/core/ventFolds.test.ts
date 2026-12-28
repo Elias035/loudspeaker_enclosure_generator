@@ -175,6 +175,14 @@ describe('90° bend', () => {
     }
   });
 
+  it('tight boxes a brute-force search found a fit for: beside a side panel; a flare only at leg 2’s end', () => {
+    const tight = (vent: Partial<VentSpec>) =>
+      project({ flangeGap: 8, ...vent }, { material: { panel: 18, ventWallRound: 3, ventWallRect: 5 }, clearances: { basket: 5, ventSide: 6 } });
+    const rear = choose(tight({ shape: 'rect', areaCm2: 26.2, length: 487, maxAspect: 1.18, location: 'rear' }), { w: 271, h: 461, d: 195 }, 90)!;
+    expect(Math.min(rear.centres[0].x, 307 - rear.centres[0].x) - rear.outerW / 2).toBeCloseTo(24, 9);
+    expect(choose(tight({ areaCm2: 58.1, length: 364, endRadius: 10, location: 'front' }), { w: 184.6, h: 454.4, d: 169.9 }, 90)).toBeDefined();
+  });
+
   it('slot: up the opposite panel, or with a wall of its own when leg 2 would be too short', () => {
     const p = project({ shape: 'slot', areaCm2: 60, length: 400, location: 'front' }, { material: { panel: 18, ventWallRound: 3, ventWallRect: 10 } });
     const cfgs = only(ventConfigs(p), 90).filter((c) => c.against === 'bottom');

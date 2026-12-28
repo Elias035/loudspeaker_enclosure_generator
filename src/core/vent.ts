@@ -579,9 +579,9 @@ function leastReach(cfg: VentConfig, int: Dims, sc: number): number {
     : (vertical ? cfg.shape.outerH : cfg.shape.outerW) / 2 + f.spacing + cfg.lipGrow + sc;
 }
 
-/** A front vent's 90° bend with its corner as deep as the box allows: the depth of leg 2's near side (its lip's). */
+/** A front vent's 90° bend with its corner as deep as the box allows: the depth of leg 2's near side (not its lip's). */
 const leg2Depth = ({ fold: f, lipGrow: lip }: VentConfig, int: Dims, sc: number): number =>
-  Math.min(f!.run - f!.minLeg2, int.d - f!.after - lip - sc) - f!.before - lip;
+  Math.min(f!.run - f!.minLeg2, int.d - f!.after - lip - sc) - f!.before;
 
 /** A tube at `c` turning in direction `d` turns towards the middle of the box (in the middle: up, or left). */
 const towardsMiddle = (d: FoldDir, c: Pt, ext: Dims): boolean => {
@@ -650,7 +650,7 @@ function foldFitter(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: 
     if (deep.length === 0) return false;
     const m = centreOf(r);
     const far = least;
-    const b = { x0: r.x0 - lip, y0: r.y0 - lip, x1: r.x1 + lip, y1: r.y1 + lip };
+    const b = { ...r };
     if (d === 'up') [b.y0, b.y1] = [m.y - far, m.y];
     else if (d === 'down') [b.y0, b.y1] = [m.y, m.y + far];
     else if (d === 'left') [b.x0, b.x1] = [m.x - far, m.x];
@@ -714,8 +714,8 @@ function foldFitter(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: 
     const ls = legs(fold);
     for (let i = 0; i < ls.length; i++) {
       if (!solid(ls[i]).every((b) => inside(b, i0 + i, sc)) || !inside(ls[i].free, i0 + i, 0)) return null;
-      // (`near` set: `blocked` has checked leg 2, and the caller leg 1, at the baffle.)
-      if (near === null && !(solid(ls[i]).every(clear) && clear(ls[i].free))) return null;
+      // (`near` set: `blocked` has checked leg 2, all but its lip, and the caller leg 1, at the baffle.)
+      if ((near === null || lip > 0) && !(solid(ls[i]).every(clear) && clear(ls[i].free))) return null;
     }
     if (ls.length === 2) {
       const [a, b] = ls;
@@ -1198,6 +1198,12 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
       if (cfg.fold.axis === 'v') for (const { dy } of row.tubes) ys.add(clampY(v - oh / 2 - dy));
       else if (!p.symmetric) for (const { dx } of row.tubes) xs.push({ x0: clampX(v - ow / 2 - dx) });
     }
+    // Beside a side panel: leg 2 may pass the edge of a basket, or a driver less deep than the box.
+    // (Its flare, across the fold's axis, keeps the side clearance too.)
+    for (const e of cfg.lipGrow > 0 ? [0, cfg.lipGrow] : [0]) {
+      if (!p.symmetric) xs.push({ x0: clampX(xl + e) }, { x0: clampX(xr - e) });
+      ys.add(clampY(yt + e)).add(clampY(yb - e));
+    }
   }
 
   // A tube using a panel as its wall sits flush against that panel.
@@ -1302,7 +1308,6 @@ function leg2Blocked(p: Project, int: Dims, ext: { w: number; h: number }, cfg: 
   const last = size - t - outA / 2;
   const first = Math.max(t + far, cfg.count === 1 ? size / 2 - EPS : 0);
   if (first > last + EPS) return true;
-  const lip = cfg.lipGrow;
   const b: Rect = { x0: 0, y0: 0, x1: 0, y1: 0 };
   return drivers.some((d) => {
     if (d.driver.mountDepth - tb <= near + EPS) return false;
@@ -1310,7 +1315,7 @@ function leg2Blocked(p: Project, int: Dims, ext: { w: number; h: number }, cfg: 
       for (const mirror of [false, true]) {
         const [a0, a1] = mirror ? [size - at, size - at + far] : [at - far, at];
         for (const c0 of [t, wide - t - outC]) {
-          const [k0, k1] = [c0 - lip, c0 + outC + lip];
+          const [k0, k1] = [c0, c0 + outC];
           if (vertical) [b.x0, b.x1, b.y0, b.y1] = [k0, k1, a0, a1];
           else [b.x0, b.x1, b.y0, b.y1] = [a0, a1, k0, k1];
           if (bodyDepthNear(d.driver, d.x, d.y, b, c - EPS) - tb <= near + 2 * EPS) return false;
