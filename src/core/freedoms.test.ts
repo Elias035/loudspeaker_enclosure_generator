@@ -77,11 +77,30 @@ describe('standard pipes (round vents)', () => {
     expect(parsePipeTable(DEFAULT_PIPE_TABLE)).toEqual({ pipes: expect.any(Array), problems: [] });
     expect(pipesOf({}).map((x) => x.od)).toEqual([32, 40, 50, 75, 90, 110, 125, 160, 200]);
     const t = parsePipeTable('110 × 2.7  # HT\n\n90x2.2\nfoo\n110 × 3\n20 × 10\n');
-    expect(t.pipes).toEqual([{ od: 90, wall: 2.2 }, { od: 110, wall: 2.7 }]);
+    expect(t.pipes.map(({ od, wall }) => [od, wall])).toEqual([[90, 2.2], [110, 2.7]]);
     expect(t.problems).toEqual([
       'line 4: “foo” is not outer Ø × wall',
       'line 5: Ø110 is already listed',
       'line 6: wall must be less than half the outer Ø',
+    ]);
+  });
+
+  it('the table’s bends: short in proportion to the Ø unless given, long only when given; a bad one skips its pipe', () => {
+    expect(pipesOf({}).filter((x) => !x.long).map((x) => x.od)).toEqual([125, 200]);
+    expect(pipesOf({}).find((x) => x.od === 110)).toMatchObject({
+      short: { z: 57, socketDia: 125, socketDepth: 76, plain: 119 },
+      long: { z: 220, socketDia: 137, socketDepth: 61 },
+    });
+    const t = parsePipeTable('100 × 3\n110 × 2,7 | LONG 220,5, 137 x 61\n50 × 2 | long 20, 60 × 30\n40 × 2 | short 23, 53 × 55\n32 × 2 | short 20, 30 × 20, 40\n');
+    expect(t.pipes.map((x) => x.od)).toEqual([100, 110]);
+    expect(t.pipes[0].long).toBeUndefined();
+    const { z, socketDia, socketDepth, plain } = t.pipes[0].short;
+    [z, socketDia, socketDepth, plain!].forEach((x, i) => expect(x).toBeCloseTo([52, 115, 65, 108][i], 9));
+    expect(t.pipes[1].long).toEqual({ z: 220.5, socketDia: 137, socketDepth: 61 });
+    expect(t.problems).toEqual([
+      'line 3: long bend: z must be at least half the outer Ø',
+      expect.stringMatching(/^line 4: “short 23, 53 × 55” is not/),
+      'line 5: short bend: the socket must be wider than the pipe',
     ]);
   });
 

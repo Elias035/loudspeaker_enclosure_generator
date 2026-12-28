@@ -1,11 +1,11 @@
-import type { FoldDir, PanelSide, VentFold, VentPlacement, VentSection } from './types';
+import type { BendKind, FoldDir, PanelSide, PipeBend, VentFold, VentPlacement, VentSection } from './types';
 import type { Rect } from './driver';
 
 /**
  * The legs of a folded vent as boxes, the one description of its shape: placement (vent.ts), the drawing
  * (BafflePreview.tsx) and the checks all use it. x and y are external mm from the top-left corner seen from the front;
  * z is the depth from the inner face of the panel the vent is mounted in. Boxes are outsides (walls included); a round
- * tube takes its square.
+ * tube takes its square, and a pipe bend a row of boxes along its arc.
  */
 export interface Box3 extends Rect {
   z0: number;
@@ -13,10 +13,12 @@ export interface Box3 extends Rect {
 }
 
 export interface FoldLegs {
-  /** From the mounting panel to the outside of the fold's end. */
+  /** From the mounting panel to the outside of the fold's end (round: to where the bend starts). */
   leg1: Box3;
-  /** The part beside leg 1, to the inner opening. */
+  /** The part beside leg 1, to the inner opening (round: from where the bend ends). */
   leg2: Box3;
+  /** Round: the bend(s), the pipe between two bends, and the sockets. */
+  bends?: Box3[];
   /** The flare's lip at the inner opening (round tubes with flared ends). */
   lip?: Box3;
   /** The space kept free in front of the inner opening. */
@@ -26,6 +28,15 @@ export interface FoldLegs {
 export const isVertical = (d: FoldDir): boolean => d === 'up' || d === 'down';
 /** Which way a direction points along its axis (external mm grow right and down). */
 export const dirSign = (d: FoldDir): 1 | -1 => (d === 'down' || d === 'right' ? 1 : -1);
+
+/** Every solid part of a folded tube. */
+export const solidParts = (l: FoldLegs): Box3[] => [l.leg1, l.leg2, ...(l.bends ?? []), ...(l.lip ? [l.lip] : [])];
+
+/** Boxes along the arc of a pipe bend: fine enough for a long bend, whose arc runs well inside its corner. */
+const ARC_BOXES: Record<BendKind, number> = { long: 10, short: 4 };
+
+/** Whether a round vent's leg 2 has a socket at the bend: a long bend always, a short one when its plain end isn't enough. */
+export const leg2Socket = (b: PipeBend, leg2: number): boolean => b.plain === undefined || leg2 > b.plain + 1e-6;
 
 /** Centre of the airway along the fold's axis: the footprint's, unless a panel is the tube's wall on that axis. */
 function airwayCentre(r: Rect, open: PanelSide | null, section: VentSection, vertical: boolean): number {
@@ -58,6 +69,7 @@ export function foldLegs(
     const [lo, hi] = a < b ? [a, b] : [b, a];
     return v ? { x0: r.x0 - g, x1: r.x1 + g, y0: lo, y1: hi, z0, z1 } : { x0: lo, x1: hi, y0: r.y0 - g, y1: r.y1 + g, z0, z1 };
   };
+  if (f.bend) return pipeLegs(v ? (r.y0 + r.y1) / 2 : (r.x0 + r.x1) / 2, v ? r.y1 - r.y0 : r.x1 - r.x0, f, f.bend, s, lip, free, box);
   const far = f.corner + f.after;
   const [lo, hi] = v ? [r.y0, r.y1] : [r.x0, r.x1];
   const near = s > 0 ? hi : lo; // leg 1's edge towards leg 2
@@ -72,16 +84,71 @@ export function foldLegs(
       free: box(end, end + s * free, z0 - lip, z1 + lip, lip),
     };
   }
-  // U-turn: leg 2 beside leg 1, back towards the mounting panel. Rectangular: leg 1's wall is the divider between them.
+  // U-turn: leg 2 beside leg 1, back towards the mounting panel. Leg 1's wall is the divider between them.
   const opening = f.corner - f.leg2;
   const d = s * f.spacing!;
-  const [a, b] = section.kind === 'round' ? [lo + d, hi + d] : [near, near + d];
-  const [a1, b1] = [Math.min(a, b) - lip, Math.max(a, b) + lip];
+  return { leg1, leg2: box(near, near + d, opening, far), free: box(near, near + d, opening - free, opening) };
+}
+
+/**
+ * The legs of a pipe (outer Ø `od`, leg 1's axis at `c` along the fold's axis) that turns through pipe bends: straight
+ * legs, arcs of the bend's radius and its sockets. `box` as in `foldLegs`.
+ */
+function pipeLegs(
+  c: number,
+  od: number,
+  f: VentFold,
+  b: PipeBend,
+  s: 1 | -1,
+  lip: number,
+  free: number,
+  box: (a: number, b: number, z0: number, z1: number, g?: number) => Box3,
+): FoldLegs {
+  const [half, sock, grow] = [od / 2, b.socketDia / 2, (b.socketDia - od) / 2];
+  /** u: from leg 1's axis towards leg 2. */
+  const at = (u0: number, u1: number, z0: number, z1: number, g = 0) => box(c + s * u0, c + s * u1, z0, z1, g);
+  const start = f.corner - b.z; // where the bend leaves leg 1's straight part
+  const [ro, ri] = [b.z + half, Math.max(0, b.z - half)];
+  const bends: Box3[] = [];
+  const n = ARC_BOXES[f.bend!.kind];
+  /** The quarter turn from depth to across; `mirror`: the second bend of a U-turn, about its own corner. */
+  const arc = (mirror?: number) => {
+    for (let i = 0; i < n; i++) {
+      const [a0, a1] = [(i * Math.PI) / (2 * n), ((i + 1) * Math.PI) / (2 * n)];
+      const [u0, u1] = [b.z - ro * Math.cos(a0), b.z - ri * Math.cos(a1)];
+      const [z0, z1] = [start + ri * Math.sin(a0), start + ro * Math.sin(a1)];
+      bends.push(mirror === undefined ? at(u0, u1, z0, z1) : at(mirror - u1, mirror - u0, z0, z1));
+    }
+  };
+  const leg1 = at(-half, half, 0, start);
+  arc();
+  bends.push(at(-sock, sock, start - b.socketDepth, start, grow));
+  if (f.angle === 90) {
+    const end = f.leg2;
+    const [z0, z1] = [f.corner - half, f.corner + half];
+    if (leg2Socket(b, end)) bends.push(at(b.z, b.z + b.socketDepth, f.corner - sock, f.corner + sock, grow));
+    return {
+      leg1,
+      leg2: at(b.z, end, z0, z1),
+      bends,
+      ...(lip > 0 ? { lip: at(end - lip, end, z0 - lip, z1 + lip, lip) } : {}),
+      free: at(end, end + free, z0 - lip, z1 + lip, lip),
+    };
+  }
+  const d = f.spacing!;
+  const opening = f.corner - f.leg2;
+  arc(d);
+  // Between the bends: long, their two sockets (mouth to mouth); short, the second one's socket on the first one's plain end.
+  bends.push(at(b.z, d - b.z, f.corner - half, f.corner + half));
+  bends.push(at(b.plain === undefined ? b.z : Math.max(b.z, d - b.z - b.socketDepth), d - b.z, f.corner - sock, f.corner + sock, grow));
+  if (leg2Socket(b, f.leg2)) bends.push(at(d - sock, d + sock, start - b.socketDepth, start, grow));
+  const [a0, a1] = [d - half - lip, d + half + lip];
   return {
     leg1,
-    leg2: box(a, b, opening, far),
-    ...(lip > 0 ? { lip: box(a1, b1, opening, opening + lip, lip) } : {}),
-    free: box(a1, b1, opening - free, opening, lip),
+    leg2: at(d - half, d + half, opening, start),
+    bends,
+    ...(lip > 0 ? { lip: at(a0, a1, opening, opening + lip, lip) } : {}),
+    free: at(a0, a1, opening - free, opening, lip),
   };
 }
 

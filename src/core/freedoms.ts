@@ -1,5 +1,5 @@
 import { rule } from './rules';
-import type { Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
+import type { BendKind, Box, DimKey, Dims, FeasiblePoint, Project, VentPick, VentPlacement } from './types';
 import { activeConstraints, constraintLabel, spareHeight, tweeterOf, type ConstraintStep } from './constraints';
 import { baffleRequirements, withShift } from './layout';
 import { exactSolve, pickPartFits, type ExactResult, type FeasibleResult, type PickPart } from './solver';
@@ -23,6 +23,7 @@ export type FreedomKey =
   | 'ventArrangement'
   | 'ventAspect'
   | 'ventFold'
+  | 'ventBend'
   | 'ventPosition';
 /** The vent parts a chooser sets ('size': a round vent's standard pipe, by its outer Ø). */
 export type ChoicePart = PickPart;
@@ -65,8 +66,8 @@ const DIM_NAME: Record<DimKey, string> = { w: 'Width', h: 'Height', d: 'Depth' }
 
 /**
  * The pick that describes a placed vent: its size (or pipe), count, location, arrangement and aspect; with `keep`,
- * also that pick's Vent height, side and bend (they stay when another part changes; a bend the solver chose doesn't, so a
- * new size gets the least bend that fits).
+ * also that pick's Vent height, side, bend and kind of pipe bend (they stay when another part
+ * changes; a bend the solver chose doesn't, so a new size gets the least bend that fits).
  */
 export function pickOf(v: VentPlacement, keep?: VentPick): VentPick {
   const count = v.centres.length as 1 | 2;
@@ -74,6 +75,7 @@ export function pickOf(v: VentPlacement, keep?: VentPick): VentPick {
     ...(keep?.height !== undefined ? { height: keep.height } : {}),
     ...(keep?.side ? { side: keep.side } : {}),
     ...(keep?.fold !== undefined ? { fold: keep.fold } : {}),
+    ...(keep?.bend ? { bend: keep.bend } : {}),
     ...(v.pipe ? { pipeOd: v.pipe.od } : { areaCm2: v.areaCm2 }),
     count,
     location: v.location,
@@ -97,6 +99,8 @@ export function partValue(v: VentPlacement, part: ChoicePart): string {
       return String(v.aspect);
     case 'fold':
       return String(v.fold?.angle ?? 0);
+    case 'bend':
+      return v.fold?.bend?.kind ?? '';
   }
 }
 
@@ -172,6 +176,9 @@ const FOLD_HINT: Record<string, string> = {
   90: 'One 90° bend: leg 2 runs across the box',
   180: 'Two bends: leg 2 runs back beside leg 1. The most flow loss',
 };
+/** Steady-flow loss of one bend against the air's dynamic pressure (docs/VENT_RESEARCH.md). */
+export const BEND_LOSS: Record<BendKind, string> = { long: 'about 0.13', short: 'about 0.6 to 0.7' };
+const BEND_NAME: Record<BendKind, string> = { short: 'Short: a push-fit drain bend', long: 'Long: a PVC-U pressure pipe bend, radius 2 × Ø' };
 const SETTING_ARR: Record<string, string> = { side: 'side by side', stacked: 'stacked' };
 
 const ALIGN_NAME: Record<string, string> = { top: 'top', center: 'centre' };
@@ -290,6 +297,30 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
   }
   // The least bend that fits, unless the user picks another.
   out.push(choice('ventFold', 'Fold', 'fold', Object.keys(FOLD_LABEL), (x) => FOLD_LABEL[x], (x) => FOLD_HINT[x]));
+  if (v.fold?.bend && v.pipe) {
+    const pipe = v.pipe;
+    const at = { ...current, fold: v.fold.angle };
+    const cur = v.fold.bend.kind;
+    out.push(
+      pipe.long
+        ? {
+            key: 'ventBend',
+            name: 'Bend',
+            status: {
+              kind: 'choice',
+              part: 'bend',
+              current: cur,
+              options: (['short', 'long'] as const).map((k) => ({
+                value: k,
+                label: k,
+                fits: k === cur || pickPartFits(p, inp.given, withPart(at, 'bend', k), 'bend'),
+                hint: `${BEND_NAME[k]} (R ${pipe[k]!.z} mm). Flow loss ${BEND_LOSS[k]} × the dynamic pressure; both vent ends together about 1.5`,
+              })),
+            },
+          }
+        : { key: 'ventBend', name: 'Bend', status: { kind: 'fixed', by: `no standard long bend for Ø${pipe.od}` } },
+    );
+  }
   out.push(heightFreedom(inp, v));
   return out;
 }

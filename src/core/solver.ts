@@ -272,7 +272,7 @@ export interface ExactResult {
 }
 
 /** What a vent pick can hold, most important first. The solver drops them from the end until a vent fits. */
-export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect', 'fold'] as const;
+export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect', 'fold', 'bend'] as const;
 export type PickPart = (typeof PICK_ORDER)[number];
 
 /**
@@ -303,6 +303,8 @@ function matchesPick(cfg: VentConfig, pick: VentPick, part: Exclude<PickPart, 's
       return pick.aspect === undefined || !!cfg.slot || cfg.shape.section.kind === 'round' || Math.abs(cfg.shape.aspect - pick.aspect) < 1e-6;
     case 'fold':
       return pick.fold === undefined || bendOf(cfg) === pick.fold;
+    case 'bend':
+      return pick.bend === undefined || !cfg.fold?.bend || cfg.fold.bend.kind === pick.bend;
   }
 }
 
@@ -354,11 +356,12 @@ const PICK_FIELD: Record<Exclude<PickPart, 'size'>, keyof VentPick> = {
   arrangement: 'arrangement',
   aspect: 'aspect',
   fold: 'fold',
+  bend: 'bend',
 };
 
 /**
  * The best fitting vent that keeps as much of the pick as it can: every part, else drop the least important part
- * (bend, aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits. The pick's
+ * (pipe bend, fold, aspect, arrangement, location, count, size), and so on. No pick: the most preferred vent that fits. The pick's
  * Vent height and side only say where it goes among the spots that fit.
  */
 function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null, asked?: VentPick): VentChoice | null {
@@ -495,8 +498,10 @@ export function pickPartFits(p: Project, fixedExt: Partial<Dims>, asked: VentPic
   const sized = pickedSizes(p, pick);
   // A size (a pipe): that size with the picked count, anywhere it fits.
   if (part === 'size') return !!sized && !!chooseVent(ventConfigs(p, sized).filter((c) => matchesPick(c, pick, 'count')), p, st.intFor);
+  // A kind of pipe bend: in a vent folded as asked.
+  const keeps = (c: VentConfig) => matchesPick(c, pick, part) && (part !== 'bend' || (!!c.fold && matchesPick(c, pick, 'fold')));
   for (const base of sized ? [ventConfigs(p, sized), st.configs] : [st.configs]) {
-    if (chooseVent(base.filter((c) => matchesPick(c, pick, part)), p, st.intFor)) return true;
+    if (chooseVent(base.filter(keeps), p, st.intFor)) return true;
   }
   return false;
 }

@@ -1,10 +1,12 @@
 import type {
+  BendKind,
   Dims,
   Driver,
   FoldAngle,
   FoldDir,
   Material,
   PanelSide,
+  PipeBend,
   Project,
   VentArrangement,
   VentFold,
@@ -19,10 +21,10 @@ import { slotReserve, stackPositions, type BaffleReserve } from './layout';
 import { baffleOf, rectVentWall } from './bounds';
 import { rule } from './rules';
 import { ventCounts, ventSizing, type VentSize } from './ventTuning';
-import { pipeInner } from './pipes';
+import { arcSaving, bendKinds, pipeInner, socketVolume } from './pipes';
 import { flareRadius, roundedEndsLength } from './ventEnds';
 import { foldedLength, type Bend } from './ventFold';
-import { boxesOverlap, boxGap, foldLegs, type Box3, type FoldLegs } from './ventLegs';
+import { boxesOverlap, boxGap, foldLegs, solidParts, type Box3 } from './ventLegs';
 
 const MM3_PER_L = 1e6;
 const EPS = 1e-6;
@@ -215,6 +217,8 @@ export interface FoldSpec {
   after: number;
   /** Least depth of the corner point. */
   minCorner: number;
+  /** Round: the pipe bend it turns through. */
+  bend?: PipeBend & { kind: BendKind };
   /** 180°: centre-to-centre distance of the legs; rectangular: the turn gap and the divider. */
   spacing: number;
   gap?: number;
@@ -239,12 +243,17 @@ function sizeShapes(p: Project, size: VentSize): VentShape[][] {
 
 /**
  * Every bend × size × count × shape × location × arrangement the requirements allow, in preference order: the vents
- * that need the least bending first (straight, then one 90° bend, then a U-turn), each from the largest size down.
+ * that need the least bending first (straight, then one 90° bend, then a U-turn), each from the largest size down. A
+ * folded pipe: its long bend before its short one at the same size (a size smaller would cost more than the bend saves).
  * `sizes`: the sizes to build (default: what `ventSizing` allows).
  */
 export function ventConfigs(p: Project, sizes: VentSize[] = ventSizing(p).sizes): VentConfig[] {
   const straight = sizes.flatMap((size) => sizeShapes(p, size).map((group) => groupConfigs(p, size, group)));
-  const folded = (angle: 90 | 180) => straight.map((group) => group.flatMap((c) => foldConfigs(p, c, angle)));
+  const folded = (angle: 90 | 180) =>
+    straight.flatMap((group) => {
+      const pipe = group[0]?.size.pipe;
+      return (pipe ? bendKinds(pipe) : [undefined]).map((kind) => group.flatMap((c) => foldConfigs(p, c, angle, kind)));
+    });
   return [...straight, ...folded(90), ...folded(180)]
     .filter((group) => group.length > 0)
     .flatMap((group, rank) => group.map((c) => ({ ...c, rank })));
@@ -329,30 +338,31 @@ function groupConfigs(p: Project, size: VentSize, group: VentShape[]): VentConfi
   return out;
 }
 
-/** The ways a straight configuration can be folded once with this bend. */
-function foldConfigs(p: Project, cfg: VentConfig, angle: 90 | 180): VentConfig[] {
+/** The ways a straight configuration can be folded once at this angle (round: with this kind of pipe bend). */
+function foldConfigs(p: Project, cfg: VentConfig, angle: 90 | 180, kind?: BendKind): VentConfig[] {
   if (cfg.slot) {
     // A slot's fold depends on its box width (`atWidth`): until then, lower bounds.
     const ends = angle === 90 ? (['panel', 'own'] as const) : [undefined];
     return ends.map((end) => ({ ...foldConfig(p, cfg, angle, 'v', end, true)!, insideLength: 0, minDepth: 0, displacementL: 0 }));
   }
-  return (['v', 'h'] as const).flatMap((axis) => foldConfig(p, cfg, angle, axis) ?? []);
+  return (['v', 'h'] as const).flatMap((axis) => (kind ? pipeFold(p, cfg, angle, axis, kind) : foldConfig(p, cfg, angle, axis)) ?? []);
 }
 
 /**
- * The configuration folded once, turning up / down or sideways (`axis`), or null when it can't be. The turn counts for
+ * A rectangular vent or slot folded once, turning up / down or sideways (`axis`), or null when it can't be (round vents:
+ * `pipeFold`). The turn counts for
  * less than its centre line, so the centre line is built longer by `foldedLength` (ventFold.ts): Fb stays the same.
  * Its shape: `VentFold` and ventLegs.ts. Where the corner goes depends on the box (`foldFitter`), but never the volume:
  * the legs of a tube have the same outside, and the centre line's length is fixed.
- * - 90°: a sharp corner or a mitred bend. A tube uses a panel as its wall only when leg 2 runs along that panel too.
- * - U-turn: a rectangular vent or slot turns around a divider (leg 1's wall) at Turn gap (min), against an end wall as
- *   thick; a round one through two 90° mitred bends, leg 2 far enough from leg 1 for its flare. Both legs are as deep.
+ * - 90°: a sharp corner. A tube uses a panel as its wall only when leg 2 runs along that panel too.
+ * - U-turn: around a divider (leg 1's wall) at Turn gap (min), against an end wall as thick. Both legs are as deep.
  * Leg 2 is at least 0.75 w long past its corner (shorter, the opening would change the turn; see
  * docs/FOLDED_VENT_CALCULATIONS.md §4.3) and opens clear of leg 1. `anyLength` skips that check (a slot before its width
  * is known).
  */
 function foldConfig(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h', end?: 'panel' | 'own', anyLength = false): VentConfig | null {
   const s = cfg.shape.section;
+  if (s.kind !== 'rect') return null;
   const { outerW, outerH } = cfg.shape;
   const vertical = axis === 'v';
   // Symmetric: off the centre line only as a mirrored pair.
@@ -361,16 +371,12 @@ function foldConfig(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h
   if (angle === 90 && alongAxis && !cfg.slot) return null;
   const tp = panelAt(p, cfg.location);
   const wall = rectVentWall(p.material);
-  const round = s.kind === 'round';
-  // The airway's side in the plane of the turn, the outside there and across it, and a flare's reach beyond the tube.
-  const w = round ? s.dia : vertical ? s.h : s.w;
+  // The airway's side in the plane of the turn, and the outside there.
+  const w = vertical ? s.h : s.w;
   const outA = vertical ? outerH : outerW;
-  const lip = cfg.lipGrow;
   const gap = rule(p, 'turnGapMin') * w;
 
-  const bends: Bend[] =
-    angle === 90 ? [round ? mitre(s.dia) : { kind: 'corner', width: w }] : round ? [mitre(s.dia), mitre(s.dia)] : [{ kind: 'turn', width: w, gap: gap, divider: wall }];
-  const turn = foldedLength(bends);
+  const turn = foldedLength([angle === 90 ? { kind: 'corner', width: w } : { kind: 'turn', width: w, gap, divider: wall }]);
   const length = cfg.length + turn.added;
   const run = length - tp;
 
@@ -380,30 +386,28 @@ function foldConfig(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h
   if (angle === 90) {
     const half = cfg.slot ? w / 2 + wall : outA / 2;
     const after = end === 'panel' ? w / 2 : half;
-    const minLeg2 = Math.max(0.75 * w, half + lip);
+    const minLeg2 = Math.max(0.75 * w, half);
     // Leg 2 clear of the mounting panel, and the corner far enough from the outer opening.
-    const minCorner = Math.max(half + lip + (cfg.slot ? 0 : (p.clearances.ventSide ?? 0)), 0.75 * w - tp);
+    const minCorner = Math.max(half + (cfg.slot ? 0 : (p.clearances.ventSide ?? 0)), 0.75 * w - tp);
     if (!anyLength && run - minLeg2 < minCorner - EPS) return null;
     const corner = end === 'own' ? run - minLeg2 : minCorner;
-    insideLength = corner + after + (cfg.slot ? 0 : lip);
+    insideLength = corner + after;
     spec = { minLeg2, before: half, after, minCorner: corner, spacing: 0, ...(end ? { end } : {}) };
     if (!cfg.slot) displacementL = ventDisplacementL(cfg.shape, run, cfg.count);
     // Leg 1's shelf, then leg 2 above it: against the opposite panel, or with two walls of its own.
     else if (end === 'panel') displacementL = (outerW * outerH * (run - wall)) / MM3_PER_L;
     else displacementL = (outerW * (outerH * (corner + half) + 2 * half * (w / 2 + minLeg2 - outerH))) / MM3_PER_L;
   } else {
-    const spacing = round ? outerW + lip : w + wall;
-    const after = round ? outerW / 2 : gap / 2 + wall;
-    const minLeg2 = Math.max(0.75 * w, round ? outerW / 2 : gap / 2);
+    const spacing = w + wall;
+    const after = gap / 2 + wall;
+    const minLeg2 = Math.max(0.75 * w, gap / 2);
     // Centre line: leg 1 to its corner, across, and leg 2 back to Vent back (min) from the panel: corner − open = leg 2.
     const corner = (run - spacing + cfg.endGap) / 2;
     if (!anyLength && corner - cfg.endGap < minLeg2 - EPS) return null;
     insideLength = corner + after;
-    spec = { minLeg2, before: 0, after, minCorner: corner, spacing, ...(round ? {} : { gap: gap, divider: wall }) };
-    // Leg 1 takes the whole depth; leg 2 (its airway and far wall) only from its opening on. Round: the pipes' lengths.
-    displacementL = round
-      ? ventDisplacementL(cfg.shape, run, cfg.count)
-      : ((vertical ? outerW : outerH) * (outA * insideLength + spacing * (insideLength - cfg.endGap)) * cfg.count) / MM3_PER_L;
+    spec = { minLeg2, before: 0, after, minCorner: corner, spacing, gap, divider: wall };
+    // Leg 1 takes the whole depth; leg 2 (its airway and far wall) only from its opening on.
+    displacementL = ((vertical ? outerW : outerH) * (outA * insideLength + spacing * (insideLength - cfg.endGap)) * cfg.count) / MM3_PER_L;
   }
   return {
     ...cfg,
@@ -416,8 +420,63 @@ function foldConfig(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h
   };
 }
 
-/** A 90° mitred bend of a round vent of inner Ø `dia`. */
-const mitre = (dia: number): Bend => ({ kind: 'elbow', dia, angle: 90, radius: 0 });
+/**
+ * A round vent folded once through its pipe's 90° bend of this kind (a U-turn: two), or null when it can't be. Lengths,
+ * corner points and depths as in `foldConfig`.
+ * - Leg 1 is a pipe pushed into the bend's socket, which stays inside the box. Leg 2 is a pipe in the bend's other socket
+ *   (long), or its plain end, cut or with a pipe on it (short); at least 0.75 Ø long past its corner and clear of leg 1.
+ * - Two long bends meet with the mouths of their sockets, on a piece of pipe in both; of two short ones, the first's
+ *   plain end is in the second's socket.
+ * The volume counts a socket on leg 2 also when a short bend's plain end is enough (at most 0.2 L less on Ø110), so it
+ * doesn't depend on where the corner is.
+ */
+function pipeFold(p: Project, cfg: VentConfig, angle: 90 | 180, axis: 'v' | 'h', kind: BendKind): VentConfig | null {
+  const pipe = cfg.size.pipe!;
+  const b = pipe[kind]!;
+  if (axis === 'h' && p.symmetric && cfg.arrangement !== 'side') return null;
+  const tp = panelAt(p, cfg.location);
+  const dia = pipeInner(pipe);
+  const half = pipe.od / 2;
+  const lip = cfg.lipGrow;
+  const n = angle === 90 ? 1 : 2;
+  const elbow: Bend = { kind: 'elbow', dia, angle: 90, radius: b.z };
+  const turn = foldedLength(Array<Bend>(n).fill(elbow));
+  const length = cfg.length + turn.added;
+  const run = length - tp;
+  // From each corner point: leg 1's socket clears the mounting panel; leg 2 has at least the bend's end.
+  const toSocket = b.z + b.socketDepth;
+  const least2 = Math.max(b.plain === undefined ? toSocket : b.z, 0.75 * dia);
+  // Beyond the corner points: the sockets across, or (90°) leg 2's flare, which `foldFitter` adds.
+  const after = Math.max(b.socketDia / 2 - (angle === 90 ? lip : 0), half);
+
+  let spec: Pick<FoldSpec, 'minLeg2' | 'minCorner' | 'spacing'>;
+  let insideLength: number;
+  if (angle === 90) {
+    const minLeg2 = Math.max(least2, b.socketDia / 2 + lip);
+    const minCorner = Math.max(toSocket, half + lip + (p.clearances.ventSide ?? 0));
+    if (run - minLeg2 < minCorner - EPS) return null;
+    insideLength = minCorner + after + lip;
+    spec = { minLeg2, minCorner, spacing: 0 };
+  } else {
+    const spacing = Math.max(b.plain === undefined ? 2 * toSocket : b.z + b.plain, b.socketDia, lip > 0 ? half + b.socketDia / 2 + lip : 0);
+    const corner = (run - spacing + cfg.endGap) / 2;
+    if (corner < toSocket - EPS || corner - cfg.endGap < least2 - EPS) return null;
+    insideLength = corner + after;
+    spec = { minLeg2: least2, minCorner: corner, spacing };
+  }
+  const sockets = b.plain === undefined ? 2 * n : n + 1;
+  const displacementL =
+    ventDisplacementL(cfg.shape, run - n * arcSaving(b), cfg.count) + (sockets * socketVolume(pipe, b) * cfg.count) / MM3_PER_L;
+  return {
+    ...cfg,
+    length,
+    insideLength,
+    minDepth: insideLength,
+    displacementL,
+    straight: cfg,
+    fold: { angle, axis, run, before: half, after, ...spec, bend: { ...b, kind }, added: turn.added, ...(turn.approximate ? { approximate: true as const } : {}) },
+  };
+}
 
 /**
  * The configuration in a box `intW` wide inside: a slot spans that width (folded: then folded); anything else stays as
@@ -546,8 +605,11 @@ function grown(r: Rect, open: PanelSide | null, g: number): Rect {
 /** The opening on the mounting panel stays on the panel: within its outer edges. */
 const onPanel = (face: Rect, ext: Dims): boolean => face.x0 >= -EPS && face.y0 >= -EPS && face.x1 <= ext.w + EPS && face.y1 <= ext.h + EPS;
 
-/** Two tubes of a pair keep the gap between them, at the panel face and at the inner lip alike. */
-const pairGrow = (cfg: VentConfig): number => Math.max(cfg.faceGrow, cfg.lipGrow);
+/** How far a pipe bend's sockets reach beyond the pipe's outside. */
+const socketGrow = (cfg: VentConfig): number => (cfg.fold?.bend ? (cfg.fold.bend.socketDia - cfg.shape.outerW) / 2 : 0);
+
+/** Two tubes of a pair keep the gap between them, at the panel face, at the inner lip and at the bends' sockets alike. */
+const pairGrow = (cfg: VentConfig): number => Math.max(cfg.faceGrow, cfg.lipGrow, socketGrow(cfg));
 
 type Placed = { driver: Driver; x: number; y: number };
 
@@ -625,7 +687,7 @@ function foldFitter(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: 
       b.z0 >= -EPS && b.z1 <= int.d + EPS
     );
   };
-  const solid = (l: FoldLegs): Box3[] => (l.lip ? [l.leg1, l.leg2, l.lip] : [l.leg1, l.leg2]);
+  const solid = solidParts;
 
   const least = leastReach(cfg, int, sc);
   /**
@@ -668,6 +730,7 @@ function foldFitter(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: 
       after: f.after,
       ...(f.angle === 180 ? { spacing: f.spacing } : {}),
       ...(f.gap !== undefined ? { gap: f.gap, divider: f.divider } : {}),
+      ...(f.bend ? { bend: f.bend } : {}),
       added: f.added,
       ...(f.approximate ? { approximate: true as const } : {}),
     });
@@ -710,8 +773,8 @@ function foldFitter(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: 
     const ls = legs(fold);
     for (let i = 0; i < ls.length; i++) {
       if (!solid(ls[i]).every((b) => inside(b, i0 + i, sc)) || !inside(ls[i].free, i0 + i, 0)) return null;
-      // (`near` set: `blocked` has checked leg 2, all but its lip, and the caller leg 1, at the baffle.)
-      if ((near === null || lip > 0) && !(solid(ls[i]).every(clear) && clear(ls[i].free))) return null;
+      // (`near` set: `blocked` has checked leg 2, all but its lip and a pipe bend's arc and sockets, and the caller leg 1.)
+      if ((near === null || lip > 0 || f.bend) && !(solid(ls[i]).every(clear) && clear(ls[i].free))) return null;
     }
     if (ls.length === 2) {
       const [a, b] = ls;
@@ -751,7 +814,7 @@ function foldSpots(p: Project, int: Dims, ext: Dims, cfg: VentConfig, drivers: P
   const c = p.clearances.basket;
   const vertical = f.axis === 'v';
   const size = vertical ? ext.h : ext.w;
-  const outA = vertical ? cfg.shape.outerH : cfg.shape.outerW;
+  const outA = (vertical ? cfg.shape.outerH : cfg.shape.outerW) + 2 * Math.max(0, socketGrow(cfg) - cfg.lipGrow);
   const sc = p.clearances.ventSide ?? 0;
   const deepest = drivers.reduce((o, d) => Math.max(o, d.driver.mountDepth - baffleOf(p.material)), 0);
   const reaches =
@@ -853,8 +916,9 @@ function placeFront(
     xs.add(xl).add(xr).add((t + d.x - d.rx) / 2).add((d.x + d.rx + ext.w - t) / 2);
     ys.add(d.y).add(d.y - d.ry - gap - oh / 2).add(d.y + d.ry + gap + oh / 2);
   }
-  // Rounded ends: the opening (flange gap) and the lip (side clearance) reach beyond the footprint.
-  for (const e of [cfg.faceGrow, lipGrow]) {
+  // Rounded ends: the opening (flange gap) and the lip (side clearance; folded: leg 2's) reach beyond the footprint, and
+  // so do a pipe bend's sockets.
+  for (const e of [cfg.faceGrow, cfg.lipGrow, socketGrow(cfg)]) {
     if (!(e > 0)) continue;
     xs.add(t + sc + e + ow / 2).add(ext.w - t - sc - e - ow / 2);
     ys.add(t + sc + e + oh / 2).add(ext.h - t - sc - e - oh / 2);
@@ -1195,8 +1259,8 @@ export function placeVent(p: Project, int: Dims, cfg0: VentConfig, onlyFit = fal
       else if (!p.symmetric) for (const { dx } of row.tubes) xs.push({ x0: clampX(v - ow / 2 - dx) });
     }
     // Beside a side panel: leg 2 may pass the edge of a basket, or a driver less deep than the box.
-    // (Its flare, across the fold's axis, keeps the side clearance too.)
-    for (const e of cfg.lipGrow > 0 ? [0, cfg.lipGrow] : [0]) {
+    // (Its flare, across the fold's axis, and its bends' sockets keep the side clearance too.)
+    for (const e of new Set([0, cfg.lipGrow, socketGrow(cfg)])) {
       if (!p.symmetric) xs.push({ x0: clampX(xl + e) }, { x0: clampX(xr - e) });
       ys.add(clampY(yt + e)).add(clampY(yb - e));
     }
@@ -1349,7 +1413,7 @@ export function ventKey(cfg: VentConfig): string {
     : s.kind === 'round'
       ? `pipe ${cfg.size.pipe!.od}`
       : `rect ${cfg.shape.aspect} ${s.w >= s.h ? 'wide' : 'tall'}`;
-  return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec, ...(cfg.fold ? [`${cfg.fold.angle}° ${cfg.fold.axis}`] : [])].join('|');
+  return [cfg.size.areaCm2.toFixed(3), cfg.count, cfg.location, cfg.arrangement, cfg.against ?? '-', sec, ...(cfg.fold ? [`${cfg.fold.angle}° ${cfg.fold.axis}${cfg.fold.bend ? ` ${cfg.fold.bend.kind}` : ''}`] : [])].join('|');
 }
 
 export interface VentChoice {
@@ -1423,11 +1487,11 @@ function lexLess(a: number[], b: number[]): boolean {
 /** How far a configuration is bent. */
 export const bendOf = (cfg: VentConfig): FoldAngle => cfg.fold?.angle ?? 0;
 
-/** Why no vent fits: the closest miss per bend and location, for the most preferred size and shape. */
+/** Why no vent fits: the closest miss per bend and location, for the most preferred size and shape (and a pipe's short bend). */
 export function ventIssues(configs: VentConfig[], p: Project, intFor: (cfg: VentConfig) => Dims | null): string[] {
   const out: string[] = [];
   for (const bend of [0, 90, 180] as FoldAngle[]) {
-    const bent = configs.filter((c) => bendOf(c) === bend);
+    const bent = configs.filter((c) => bendOf(c) === bend && c.fold?.bend?.kind !== 'long');
     for (const location of ['front', 'rear'] as VentLocation[]) {
       for (const cfg of bent) {
         if (cfg.rank !== bent[0].rank || cfg.location !== location) continue;

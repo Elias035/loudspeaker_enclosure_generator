@@ -185,10 +185,27 @@ export interface VentSpec {
   fb?: number;
 }
 
-/** A standard pipe: outer Ø and wall as sold, mm. */
+/** A standard pipe: outer Ø and wall as sold, and its 90° bends (see pipes.ts), mm. */
 export interface Pipe {
   od: number;
   wall: number;
+  short: PipeBend;
+  /** Not every pipe has a long bend. */
+  long?: PipeBend;
+}
+
+/** Short: a push-fit drain bend. Long: a PVC-U pressure pipe bend, centre line radius 2 × outer Ø. */
+export type BendKind = 'short' | 'long';
+
+/** A 90° pipe bend. Distances are from the corner point, where the axes of its two ends cross. */
+export interface PipeBend {
+  /** To the bottom of its socket, where the pipe pushed into it ends. Its centre line radius too: a full quarter turn. */
+  z: number;
+  /** The socket's outer Ø and depth. */
+  socketDia: number;
+  socketDepth: number;
+  /** To the end of its plain end (short bends: one socket, one plain end). Missing: a socket at both ends. */
+  plain?: number;
 }
 
 /**
@@ -207,8 +224,10 @@ export interface VentPick {
   aspect?: number;
   /** The bend, only when the user chose it (unset: the least that fits). */
   fold?: FoldAngle;
+  /** Folded round vents: the kind of pipe bend, only when the user chose it (unset: long where it fits, else short). */
+  bend?: BendKind;
   /** The part the user changed last: kept before all others. */
-  lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect' | 'fold';
+  lead?: 'size' | 'count' | 'location' | 'arrangement' | 'aspect' | 'fold' | 'bend';
   /**
    * Where the vent goes (placement preferences, never part of fitting: they choose among the spots that fit).
    * Vent height: box bottom (external) to the vent centre (a pair: the mean of its centres), mm; the vent goes as near
@@ -341,7 +360,7 @@ export type FoldDir = 'up' | 'down' | 'left' | 'right';
  * A vent folded once, at one 90° bend or as a U-turn (180°). Leg 1 runs from the opening in the mounting panel into the
  * box; leg 2 runs from there to the inner opening: across the box (90°), or beside leg 1 back towards the mounting panel
  * (180°). Rectangular vents and slots turn at a sharp corner, or around a divider (leg 1's wall) against an end wall of
- * their own; round vents turn through one or two 90° mitred bends. The legs meet at the corner points on the vent's
+ * their own; round vents turn through one or two 90° pipe bends. The legs meet at the corner points on the vent's
  * centre line. Depths are from the inner face of the mounting panel. See ventFold.ts (lengths), ventLegs.ts (shape).
  */
 export interface VentFold {
@@ -355,6 +374,8 @@ export interface VentFold {
   /** From the corner point's depth on to the outside of the fold's end; 90°: `before`, back to leg 2's near side. */
   after: number;
   before: number;
+  /** Round: the pipe bend it turns through (180°: two of them). */
+  bend?: PipeBend & { kind: BendKind };
   /** 180°: centre-to-centre distance of the legs (rectangular: airway + divider). */
   spacing?: number;
   /** 180°, rectangular and slot: the turn gap (divider tip to end wall) and the divider's thickness. */

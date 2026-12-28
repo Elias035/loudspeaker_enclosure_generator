@@ -34,6 +34,7 @@ import {
 import { applyConstraints, constraintValue, fixedDims, tweeterOf } from './constraints';
 import { freedoms, pickOf } from './freedoms';
 import { roundedEndsLength } from './ventEnds';
+import { bendDeltaL } from './ventFold';
 import { vituixcadVent } from '../ui/ventText';
 import type { Constraint, DimKey, Driver, Project, VentPick, VentPlacement, VentSpec } from './types';
 
@@ -325,13 +326,16 @@ describe('vent', () => {
     // Straight: inside length 300 − 18 (front and rear alike) + 1 × Ø 50.
     expect(least(vp)).toBeCloseTo(282 + 50, 9);
     expect(least(far)).toBeCloseTo(282 + 100, 9);
-    // 90°: leg 2 (Ø 56 outside) against the mounting panel. U-turn: centre line 300 + 2 × 0.392 × 50, legs 56 apart, leg
-    // 2's opening Vent back (min) from the panel: the corners at (339.2 − 18 − 56 + gap) / 2, the bends' outside 28 beyond.
-    expect(least(vp, 90)).toBeCloseTo(56, 9);
-    expect(least(vp, 180)).toBeCloseTo((339.2 - 18 - 56 + 50) / 2 + 28, 9);
-    expect(least(far, 180)).toBeCloseTo((339.2 - 18 - 56 + 100) / 2 + 28, 9);
-    // So the driver sets the box's least depth here.
-    expect(computeRanges(vp).d.min.label).toBe('driver depth');
+    // 90°: leg 1 holds the bend (corner to socket 0.52 × Ø 56) and its socket (0.65 × Ø 56 deep, 1.15 × Ø 56 across).
+    // U-turn: two bends, 0.52 + 1.08 Ø apart; leg 2's opening Vent back (min) from the panel, so each corner is at half of
+    // what is left of the centre line + the gap.
+    const added = -2 * bendDeltaL({ kind: 'elbow', dia: 50, angle: 90, radius: 0.52 * 56 }).dL;
+    const line = 300 + added - 18 - 1.6 * 56;
+    expect(least(vp, 90)).toBeCloseTo((0.52 + 0.65 + 1.15 / 2) * 56, 9);
+    expect(least(vp, 180)).toBeCloseTo((line + 50) / 2 + (1.15 / 2) * 56, 9);
+    expect(least(far, 180)).toBeCloseTo((line + 100) / 2 + (1.15 / 2) * 56, 9);
+    // The bend needs more than the drivers here: the box's least depth inside.
+    expect(computeRanges(vp).d.min).toMatchObject({ label: 'vent length', value: expect.closeTo(least(vp, 90), 9) });
   });
 
   it('every bassReflex point holds net + displacements + vent, and keeps the end free', () => {

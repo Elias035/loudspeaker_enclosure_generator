@@ -6,13 +6,21 @@ import { atWidth, chooseVent, placeVent, ventConfigs, ventDisplacementAt, ventEn
 import { freedoms, pickOf } from './freedoms';
 import { roundedEndsLength } from './ventEnds';
 import { bendDeltaL } from './ventFold';
-import { boxesOverlap, placedLegs } from './ventLegs';
+import { boxesOverlap, leg2Socket, placedLegs, solidParts } from './ventLegs';
 import { facedPanel } from './ventJet';
 import { describeVent } from '../ui/ventText';
 import type { Dims, Project, VentPlacement, VentSpec } from './types';
 
 /** Ø 50 mm, cm². */
 const A50 = (Math.PI * 625) / 100;
+
+/** Inner Ø 50, with a short bend only; `LONG`: a long one too. */
+const PIPE = '56 × 3 | short 30, 64 × 36, 60';
+const LONG = `${PIPE} | long 112, 68 × 35`;
+/** Centre line saved by a bend's arc against its corner point, per mm of radius. */
+const ARC = 2 - Math.PI / 2;
+const SHORT_DL = -bendDeltaL({ kind: 'elbow', dia: 50, angle: 90, radius: 30 }).dL;
+const ring = (socket: number, depth: number) => (Math.PI / 4) * (socket ** 2 - 56 ** 2) * depth;
 
 /** A 2-way: a 1" tweeter (centre 82 mm from the top) over a 6.5" woofer (227 mm, Ø 166 flange, 78 mm deep), 12 L net. */
 const project = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Project => ({
@@ -33,7 +41,7 @@ const project = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Pr
   symmetric: false,
   basis: null,
   rules: { driverBackMin: 10 },
-  pipeTable: '56 × 3', // inner Ø 50
+  pipeTable: PIPE,
   ...extra,
 });
 const depth = (p: Project, d: number): Project => ({ ...p, dimConstraints: { ...p.dimConstraints, d: { on: true, mode: 'value', value: d } } });
@@ -54,7 +62,7 @@ describe('the least bend that fits', () => {
     expect(at(364, 440)).toBe(90);
     expect(at(364, 415)).toBe(180);
     expect(at(564, 415)).toBe(90); // tall enough again
-    expect(at(364, 370)).toBeUndefined();
+    expect(at(364, 350)).toBeUndefined();
   });
 
   it('comes before size: a smaller straight vent before a larger folded one; a picked size is kept, folded', () => {
@@ -110,19 +118,20 @@ describe('only the opening takes room on the baffle', () => {
 describe('90° bend', () => {
   const int = { w: 184, h: 564, d: 250 };
 
-  it('round: one mitred bend adds 0.392 D; the corner as deep as the back panel allows', () => {
+  it('round, short bend: the length its elbow adds; the corner as deep as its socket allows', () => {
     const v = choose(project({ location: 'front' }), int)!;
     const f = v.fold!;
     expect(f.angle).toBe(90);
-    expect(f.added).toBeCloseTo(0.392 * 50, 9);
+    expect(f.bend!.kind).toBe('short');
+    expect(f.added).toBeCloseTo(SHORT_DL, 9);
     expect(v.length).toBeCloseTo(300 + f.added, 9);
     expect(v.sharpLength).toBeCloseTo(300, 9);
     // Centre line: the baffle, leg 1 to the corner, leg 2 to its opening.
     expect(18 + f.corner + f.leg2).toBeCloseTo(v.length, 9);
-    expect(f.corner).toBeCloseTo(250 - 28, 9);
+    expect(f.corner).toBeCloseTo(250 - 32, 9);
     expect(v.insideLength).toBeCloseTo(250, 9);
     expect(v.endClearance).toBeGreaterThanOrEqual(50 - 1e-9);
-    expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2)) / 1e6, 9);
+    expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2 - 30 * ARC) + 2 * ring(64, 36)) / 1e6, 9);
     expect(describeVent(v)).toBe('front, Ø56 pipe × 320 mm, 90° up, inner Ø 50, 19.6 cm²');
     expect(facedPanel(v)).toBe('top panel');
   });
@@ -166,7 +175,7 @@ describe('90° bend', () => {
     const v = choose(p, { w: 184, h: 400, d: 240 }, 90)!;
     const ps = driverPositions(p.drivers, p.layout, p.material, p.clearances, 220, 436);
     const legs = placedLegs(v, 0);
-    for (const b of [legs.leg1, legs.leg2, legs.free]) {
+    for (const b of [...solidParts(legs), legs.free]) {
       for (const { driver: d, x, y } of ps) {
         // The driver as a full cylinder is stricter than its cone.
         const r = d.cutoutDia! / 2;
@@ -209,16 +218,16 @@ describe('90° bend', () => {
 });
 
 describe('U-turn', () => {
-  it('round: two mitred bends add 2 × 0.392 D; leg 2 opens Vent back (min) from the baffle', () => {
+  it('round: two short bends, the plain end of one in the socket of the other; leg 2 opens Vent back (min) from the baffle', () => {
     const v = choose(project({ location: 'front' }), { w: 184, h: 564, d: 190 }, 180)!;
     const f = v.fold!;
-    expect(f.added).toBeCloseTo(2 * 0.392 * 50, 9);
-    expect(f.spacing).toBeCloseTo(56, 9);
+    expect(f.added).toBeCloseTo(2 * SHORT_DL, 9);
+    expect(f.spacing).toBeCloseTo(30 + 60, 9);
     expect(f.corner - f.leg2).toBeCloseTo(50, 9);
     expect(18 + f.corner + f.spacing! + f.leg2).toBeCloseTo(v.length, 9);
     expect(v.endClearance).toBeCloseTo(50, 9);
     expect(facedPanel(v)).toBe('front panel');
-    expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2 + 56)) / 1e6, 9);
+    expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (f.corner + f.leg2 + 90 - 2 * 30 * ARC) + 3 * ring(64, 36)) / 1e6, 9);
   });
 
   it('behind a driver: leg 2 opens Vent back (min) from the driver, the volume the same', () => {
@@ -257,6 +266,87 @@ describe('U-turn', () => {
   it('not when leg 2 would end less than 0.75 w past its corner', () => {
     expect(only(ventConfigs(project({ length: 100 })), 180)).toHaveLength(0);
     expect(only(ventConfigs(project({ length: 300 })), 180).length).toBeGreaterThan(0);
+  });
+});
+
+describe('long bends', () => {
+  const p = project({ location: 'front', length: 500 }, { pipeTable: LONG });
+  const LONG_DL = -bendDeltaL({ kind: 'elbow', dia: 50, angle: 90, radius: 112 }).dL;
+
+  it('a long one where it fits, else a short one at the same size', () => {
+    const kind = (d: number) => choose(p, { w: 184, h: 564, d }, 90)?.fold!.bend!.kind;
+    expect(kind(250)).toBe('long');
+    expect(kind(170)).toBe('short'); // leg 1 needs 112 + 35 to its corner, the socket 34 more
+  });
+
+  it('a larger pipe with a short bend comes before a smaller one with a long bend', () => {
+    const free = project({
+      location: 'front', length: 400, sizing: 'free', refCount: 1, inputV: 10,
+      velocityRef: { vmax: 30, areaCm2: A50, length: 400, count: 1, netVolumeL: 12, inputV: 10 },
+    }, { pipeTable: `${LONG}\n60 × 3 | short 31, 69 × 39, 65 | long 120, 72 × 37` });
+    const order = [...new Set(only(ventConfigs(free), 90).map((c) => `${c.size.pipe!.od} ${c.fold!.bend!.kind}`))];
+    expect(order).toEqual(['60 long', '60 short', '56 long', '56 short']);
+  });
+
+  it('its corner a radius and a socket from the panel; the length, volume and U-turn spacing it makes', () => {
+    for (const angle of [90, 180] as const) {
+      const n = angle / 90;
+      const q = project({ location: 'front', length: angle === 90 ? 300 : 700 }, { pipeTable: LONG });
+      const cfgs = only(ventConfigs(q), angle).filter((c) => c.fold!.bend!.kind === 'long');
+      const v = chooseVent(cfgs, q, () => ({ w: 184, h: 764, d: 330 }))!.placement;
+      const f = v.fold!;
+      expect(f.added).toBeCloseTo(n * LONG_DL, 9);
+      expect(f.corner).toBeGreaterThanOrEqual(112 + 35 - 1e-9);
+      expect(f.leg2).toBeGreaterThanOrEqual(112 + 35 - 1e-9);
+      // A U-turn's two sockets meet mouth to mouth.
+      if (angle === 180) expect(f.spacing).toBeCloseTo(2 * (112 + 35), 9);
+      const line = f.corner + f.leg2 + (f.spacing ?? 0);
+      expect(18 + line).toBeCloseTo(v.length, 9);
+      expect(v.displacementL).toBeCloseTo((Math.PI * 28 ** 2 * (line - n * 112 * ARC) + 2 * n * ring(68, 35)) / 1e6, 9);
+    }
+  });
+
+  it('the boxes checked against drivers cover the bend’s arc, which runs inside the corner of its legs', () => {
+    for (const kind of ['long', 'short'] as const) {
+      const cfgs = only(ventConfigs(p), 90).filter((c) => c.fold!.bend!.kind === kind && c.fold!.axis === 'v');
+      const v = chooseVent(cfgs, p, () => ({ w: 184, h: 564, d: 250 }))!.placement;
+      const legs = placedLegs(v, 0);
+      const parts = solidParts(legs);
+      const s = v.fold!.dirs[0] === 'up' ? -1 : 1;
+      const { corner, bend } = v.fold!;
+      const has = (bs: typeof parts, y: number, z: number) => bs.some((b) => y > b.y0 - 1e-6 && y < b.y1 + 1e-6 && z > b.z0 - 1e-6 && z < b.z1 + 1e-6);
+      for (let t = 0; t <= 90; t += 1) {
+        const a = (t * Math.PI) / 180;
+        for (const r of [bend!.z - 28, bend!.z, bend!.z + 28]) {
+          const [y, z] = [v.centres[0].y + s * (bend!.z - r * Math.cos(a)), corner - bend!.z + r * Math.sin(a)];
+          expect(has(parts, y, z)).toBe(true);
+          if (kind === 'long' && t === 45) expect(has([legs.leg1, legs.leg2], y, z)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('a short bend’s plain end is leg 2 up to its length; beyond it, a pipe’s socket', () => {
+    const b = { z: 30, socketDia: 64, socketDepth: 36, plain: 60 };
+    expect([leg2Socket(b, 60), leg2Socket(b, 61), leg2Socket({ ...b, plain: undefined }, 61)]).toEqual([false, true, true]);
+  });
+
+  it('Bend is a chooser: the one picked is built; a pipe without a long bend has none', () => {
+    const given = { w: 220, h: 640, d: 286 };
+    const at = { w: 220, d: 286 };
+    const deep = (pipeTable: string) => depth(project({ location: 'front', length: 500 }, { netVolumeL: 24, pipeTable }), 286);
+    const p = deep(LONG);
+    const row = (q: Project, exact: ReturnType<typeof exactSolve>) =>
+      freedoms({ project: q, result: feasibleSet(q), steps: [], exact: exact!, given }).find((f) => f.key === 'ventBend');
+    const exact = exactSolve(p, at)!;
+    expect(exact.vent!.fold!.bend!.kind).toBe('long');
+    const pick = { ...pickOf(exact.vent!), fold: 90 as const, bend: 'short' as const, lead: 'bend' as const };
+    expect(exactSolve(p, at, pick)!.vent!.fold!.bend!.kind).toBe('short');
+    expect(pickOf(exact.vent!)).not.toHaveProperty('bend');
+    const status = row(p, exact)!.status;
+    expect(status.kind === 'choice' && [status.current, status.options.map((o) => o.label)]).toEqual(['long', ['short', 'long']]);
+    const none = deep(PIPE);
+    expect(row(none, exactSolve(none, at))!.status).toEqual({ kind: 'fixed', by: 'no standard long bend for Ø56' });
   });
 });
 
