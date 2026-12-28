@@ -18,7 +18,7 @@ const INIT_PROJECT: Project = {
     maxAspect: 1, // Max squeeze (long : short)
     endCorrection: 0.732, // VituixCAD's default
     sizing: 'fixed', // vent size: as set
-    // VmaxR (velocityRef) empty: auto vent size needs it
+    // VmaxR (velocityRef) empty: a free vent size needs it
   },
   netVolumeL: 0,
   drivers: [],

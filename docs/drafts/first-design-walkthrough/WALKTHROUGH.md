@@ -79,7 +79,7 @@ This tells the app how fast the air in the vent moves, so it can offer other ven
    below f3 (36.2 Hz), and by default the app counts velocity below f3 less (Rules: Vent velocity in band). The
    in-band velocity is the one that sizes the vent.
 4. If the driver database doesn't load, type **27.5** into VmaxR yourself. That's what the info text is for.
-5. Set **Vent size (Fb locked)** to **auto**. **▸ details** now also shows the range of sizes with the same Fb, from
+5. Set **Vent size (Fb locked)** to **free**. **▸ details** now also shows the range of sizes with the same Fb, from
    40 m/s down to 17.2 m/s.
 
 You can leave the **Rules** card alone; each rule's tooltip explains its default.
@@ -147,6 +147,6 @@ Example: from 32.6 L to 40 L. You don't need a new .vxe: change Vb in VituixCAD 
 5. **Constraints:** the box is about 20 % bigger, so values you fixed with `=` (like Depth = 300) can push the extra
    size into width or height, or give **Nothing fits**. Recheck them.
 6. **Free parameters:** your selection moves to the nearest design that fits. Set the sliders again until it reads
-   **✓ fully constrained**, and pick the vent size again if Vent size is auto.
+   **✓ fully constrained**, and pick the vent size again if Vent size is free.
 7. **Design card:** check **✓ everything fits**, then enter the **Equivalents in VituixCAD** there to confirm again. Save it as
    a new design. The 32.6 L one stays as it was, so you can tick both to compare.

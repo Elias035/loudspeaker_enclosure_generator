@@ -223,7 +223,7 @@ export function foldedLength(bends: Bend[]): { added: number; approximate: boole
 
 ## 8. Worked example
 
-The example's largest auto vent, 93.4 cm² × 244 mm (k 0.732, D₁ 109.1 mm, L_eff 323.8 mm), as a 40 × 233.5 mm channel
+The example's largest free vent, 93.4 cm² × 244 mm (k 0.732, D₁ 109.1 mm, L_eff 323.8 mm), as a 40 × 233.5 mm channel
 folded flatwise:
 - one 90° corner: build L_cl = 244 + 17.7 = 261.7 mm (uncompensated: Fb +2.7 %);
 - one 180° turn around an 18 mm divider, gap 40 mm: L_cl = 244 + 36.5 = 280.5 mm (uncompensated: +5.6 %);

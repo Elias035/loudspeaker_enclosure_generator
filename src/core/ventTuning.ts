@@ -18,8 +18,8 @@ export const SOUND_SPEED = 343_000;
 /** VituixCAD's default end correction: flanged end 0.85 r + free end 0.61 r ≈ 0.732 D. */
 export const DEFAULT_END_CORRECTION = 0.732;
 
-/** Sizes tried along the tuning curve in auto mode (log-spaced over the passing range). */
-const AUTO_SIZES = 5;
+/** Sizes tried along the tuning curve with Vent size free (log-spaced over the passing range). */
+const FREE_SIZES = 5;
 const EPS = 1e-9;
 
 /** Ø of a round airway with area `areaMm2`. */
@@ -125,18 +125,18 @@ export interface VentSize {
 }
 
 export interface VentSizing {
-  /** How sizes are chosen: as asked, except that 'auto' falls back to 'fixed' when it can't run. */
-  mode: 'fixed' | 'auto';
+  /** How sizes are chosen: as asked, except that 'free' falls back to 'fixed' when it can't run. */
+  mode: 'fixed' | 'free';
   velocity: VelocityState;
   /** The vent as set (VituixCAD's), with its velocity and resonance. */
   asSet: VentSize;
-  /** Auto: the area range from the max air velocity to the ideal one (rules), cm² (lo ≤ hi). */
+  /** Free: the area range from the max air velocity to the ideal one (rules), cm² (lo ≤ hi). */
   range?: { lo: number; hi: number };
   /** Sizes for the solver, preferred (largest, slowest) first. */
   sizes: VentSize[];
   /** Why no size can be tried. Empty when some can. */
   issues: string[];
-  /** Why auto sizing fell back to the vent as set, when it did. */
+  /** Why a free size fell back to the vent as set, when it did. */
   notes: string[];
 }
 
@@ -185,12 +185,12 @@ export function ventSizing(p: Project): VentSizing {
     return { ...out, mode: 'fixed', sizes };
   };
 
-  if (spec.sizing !== 'auto') return fixed();
+  if (spec.sizing !== 'free') return fixed();
   if (vel.kind !== 'ok') {
     out.notes.push(
       vel.kind === 'stale'
-        ? `Auto size needs VmaxR for the vent as set (the one entered was ${vel.why}).`
-        : 'Auto size needs VmaxR from VituixCAD.',
+        ? `A free size needs VmaxR for the vent as set (the one entered was ${vel.why}).`
+        : 'A free size needs VmaxR from VituixCAD.',
     );
     return fixed();
   }
@@ -214,7 +214,7 @@ export function ventSizing(p: Project): VentSizing {
     sizes.sort((a, b) => b.areaCm2 - a.areaCm2);
     if (sizes.length === 0) out.issues.push(`No standard pipe between ${fmt(sLo / 100)} and ${fmt(hi / 100)} cm² (Snap Ø). Turn Snap Ø off, or add pipes (Rules, Standard pipes).`);
   } else {
-    const n = hi / sLo < 1.01 ? 1 : AUTO_SIZES;
+    const n = hi / sLo < 1.01 ? 1 : FREE_SIZES;
     const areas = Array.from({ length: n }, (_, i) => (n === 1 ? hi : hi * Math.pow(sLo / hi, i / (n - 1))));
     for (const S of areas) {
       for (const count of counts) {
@@ -224,7 +224,7 @@ export function ventSizing(p: Project): VentSizing {
     }
   }
   if (sizes.length === 0 && out.issues.length === 0) out.issues.push('No vent with this tuning has a positive length.');
-  return { ...out, mode: 'auto', range: { lo: sLo / 100, hi: hi / 100 }, sizes };
+  return { ...out, mode: 'free', range: { lo: sLo / 100, hi: hi / 100 }, sizes };
 }
 
 /**

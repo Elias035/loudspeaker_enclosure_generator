@@ -223,7 +223,7 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
   // Size along the tuning curve.
   const sz = ventSizing(p);
   const size: Freedom = { key: 'ventSize', name: 'Vent size', value: v.areaCm2, status: { kind: 'fixed', by: 'Vent size (Fb locked): as set' } };
-  if (sz.mode === 'auto' && sz.range) {
+  if (sz.mode === 'free' && sz.range) {
     if (v.pipe) {
       // Snap Ø: one button per standard pipe in the velocity range, smallest first; those that don't fit dimmed.
       const pipes = sz.sizes.filter((s) => s.pipe && s.count === v.centres.length).sort((a, b) => a.areaCm2 - b.areaCm2);
@@ -240,8 +240,8 @@ function ventFreedoms(inp: FreedomInput, v: VentPlacement): Freedom[] {
       const { lo, hi } = sz.range;
       size.status = hi - lo >= 0.1 ? { kind: 'free', lo, hi, step: 0.1 } : { kind: 'fixed', by: 'the only size in the velocity range' };
     }
-  } else if (spec.sizing === 'auto') {
-    size.status = { kind: 'fixed', by: `as set (${sz.notes[0]?.replace(/\.$/, '') ?? 'auto size unavailable'})` };
+  } else if (spec.sizing === 'free') {
+    size.status = { kind: 'fixed', by: `as set (${sz.notes[0]?.replace(/\.$/, '') ?? 'free size unavailable'})` };
   }
   out.push(size);
 

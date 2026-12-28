@@ -269,12 +269,12 @@ export const PICK_ORDER = ['size', 'count', 'location', 'arrangement', 'aspect']
 export type PickPart = (typeof PICK_ORDER)[number];
 
 /**
- * The sizes a pick asks for (auto vent size only; null when it names none): the pipe for every allowed count, or the
+ * The sizes a pick asks for (Vent size free only; null when it names none): the pipe for every allowed count, or the
  * area on the tuning curve for every allowed count (with Snap Ø: the pipe nearest to it).
  */
 function pickedSizes(p: Project, pick: VentPick): VentSize[] | null {
   const sz = ventSizing(p);
-  if (sz.mode !== 'auto') return null;
+  if (sz.mode !== 'free') return null;
   const counts = ventCounts(p.vent);
   const ok = (s: VentSize) => s.length > 0;
   const pipe = pick.pipeOd !== undefined ? pipeByOd(p, pick.pipeOd) : undefined;
@@ -387,7 +387,7 @@ function choosePicked(configs: VentConfig[], p: Project, intFor: (cfg: VentConfi
 const sizesAt = (p: Project, areaCm2: number): VentSize[] => ventCounts(p.vent).map((c) => ventSizeAt(p, areaCm2, c)).filter((s) => s.length > 0);
 
 /**
- * The largest area from the bottom of the auto range up to `areaCm2` at which `choose` finds a vent, to 0.05 cm²
+ * The largest area from the bottom of the free range up to `areaCm2` at which `choose` finds a vent, to 0.05 cm²
  * (bisection: assumes that a vent that fits also fits smaller). Null when none fits even at the bottom.
  */
 function largestFitting(p: Project, areaCm2: number, choose: (a: number) => VentChoice | null): VentChoice | null {

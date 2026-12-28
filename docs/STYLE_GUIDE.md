@@ -248,15 +248,15 @@ fold. All values have units.
   `<file> ▾`; a file button is too wide for the value column, so it isn't a form row; with the example's built-in
   file, a muted `built-in, the example's driver only` before the choose button). Then
   VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
-  field) · Vent size (Fb locked) (as set / auto). Below them, only what needs action, as dimmed notes: prompts
+  field) · Vent size (Fb locked) (as set / free). Below them, only what needs action, as dimmed notes: prompts
   for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),
-  a stale or missing VmaxR, and why auto fell back. Then a `▸ details` fold, and under it the `▸ diagram` fold (the Vent diagram). The `▸ details` fold (`table.spec.wide`): the vent
-  model's Peak and In band (`19 m/s at 36.4 Hz`) and f3; the auto range as Area (auto) · Length (auto) · Air
-  velocity (auto) · f₁ (auto), and Pipes (Snap Ø). The vent as set is not repeated (it is in the file's details,
+  a stale or missing VmaxR, and why a free size fell back. Then a `▸ details` fold, and under it the `▸ diagram` fold (the Vent diagram). The `▸ details` fold (`table.spec.wide`): the vent
+  model's Peak and In band (`19 m/s at 36.4 Hz`) and f3; the free range as Area (free) · Length (free) · Air
+  velocity (free) · f₁ (free), and Pipes (Snap Ø). The vent as set is not repeated (it is in the file's details,
   or the fields above), nor the built vent's velocity and f₁ (hints at the Vent size slider).
   A database that can't be read goes in the red diagnosis box. Why
   nothing can be tried goes in a red `div.diagnosis`. There are no velocity or resonance limits
-  here: the auto range comes from the Rules, and both values are hints next to the Vent size
+  here: the free range comes from the Rules, and both values are hints next to the Vent size
   slider. Definitions: docs/VENT_REQUIREMENTS.md.
 - **Baffle layout** (collapsible): Symmetric (first; a checkbox in the value column: whole design, every element
   on the centre line or in a mirrored pair) · Driver position (it decides which margin is in force) · Top margin · one `Driver flange gap (A – B)` per
@@ -333,8 +333,8 @@ a reason that wraps lines up with its own first line) (the `=`
   `Baffle area: minimize`, the Enclosure-card setting, or the automatic rule); the dimension
   solved from the volume says `from the volume`. Free box dimensions get a slider over the
   sizes the constraints keep (picks the nearest such design); Vent size a slider along the
-  tuning curve over the auto range (continuous), with a **Snap Ø** checkbox right of it for a
-  round vent of auto size: on, the slider becomes a segmented chooser with one button per
+  tuning curve over the free range (continuous), with a **Snap Ø** checkbox right of it for a
+  round vent of free size: on, the slider becomes a segmented chooser with one button per
   standard pipe in the velocity range (`Ø90 | Ø110 | Ø125`, smallest first; src/core/pipes.ts),
   pipes that don't fit the box dimmed and disabled, each with area, length, velocity and f₁ as
   tooltip. Snap Ø is the one project setting in this section (it is about which
@@ -366,7 +366,7 @@ range: approximate`; a folded vent: `339 mm centreline, incl. 39 mm for the turn
 than VituixCAD shows)`, the loss as its tooltip) · Against (a tube using a panel as a wall). Under the table, when the stroke is known, a
 `▸ details` fold (`table.spec.wide`, background, not the next decision): Stroke `172 mm` · Jet forms (estimate)
 `at the set input` / `above 9.8 V` · Jet reaches (estimate) `back panel, above 29 V` (or `front panel`, `driver`);
-tooltips say what each is and that the jet is unverified. Right under it, only when auto sizing or the count
+tooltips say what each is and that the jet is unverified. Right under it, only when a free size or the count
 differs from the vent as set, a `▸ equivalents in VituixCAD` fold (dimmed `(to get same Fb and air velocity)` after
 the label, `table.spec.wide`): Vents · Area (per vent) · Length (cm), what to enter in VituixCAD to check it. Air
 velocity and f₁ are not repeated here: they are hints at the Vent size control.

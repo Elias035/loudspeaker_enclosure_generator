@@ -51,7 +51,7 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
   const modelled = vel.kind === 'ok' && vel.source === 'model' ? vel : null;
   const lengths = sz.sizes.filter((s) => s.count === sz.sizes[0]?.count).map((s) => s.length);
 
-  // Details: how the velocity was found (vent model) and the auto range. The vent as set is in the file's details
+  // Details: how the velocity was found (vent model) and the free range. The vent as set is in the file's details
   // (linked) or the fields above; the built vent's velocity and f₁ are hints at the Vent size slider.
   const rows: [string, ReactNode, string?][] = [];
   if (modelled) {
@@ -64,15 +64,15 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
       ]);
     rows.push(['f3', `${f1(modelled.f3)} Hz`]);
   }
-  const auto = sz.mode === 'auto' && range && sz.sizes.length > 0;
-  if (auto) {
+  const free = sz.mode === 'free' && range && sz.sizes.length > 0;
+  if (free) {
     const first = sz.sizes[0];
     const last = sz.sizes[sz.sizes.length - 1];
-    const why = 'Any vent with the same Fb, from the max air velocity down to the ideal one (Rules). The largest that fits is preferred; the Vent size slider (Free parameters) picks another.';
-    rows.push(['Area (auto)', `${span(range.lo, range.hi)} cm²`, why]);
-    if (lengths.length) rows.push(['Length (auto)', `${span(Math.min(...lengths), Math.max(...lengths), 0)} mm`, why]);
-    if (first.velocity !== undefined && last.velocity !== undefined) rows.push(['Air velocity (auto)', `${span(first.velocity, last.velocity)} m/s`, why]);
-    rows.push(['f₁ (auto)', `${span(first.resonanceHz, last.resonanceHz, 0)} Hz`, why]);
+    const why = 'Any vent with the same Fb, from the max air velocity down to the ideal one (Rules). The Vent size slider (Free parameters) picks one; it starts at the largest that fits with the least bend.';
+    rows.push(['Area (free)', `${span(range.lo, range.hi)} cm²`, why]);
+    if (lengths.length) rows.push(['Length (free)', `${span(Math.min(...lengths), Math.max(...lengths), 0)} mm`, why]);
+    if (first.velocity !== undefined && last.velocity !== undefined) rows.push(['Air velocity (free)', `${span(first.velocity, last.velocity)} m/s`, why]);
+    rows.push(['f₁ (free)', `${span(first.resonanceHz, last.resonanceHz, 0)} Hz`, why]);
     if (V.snapRound && V.shape === 'round') {
       const pipes = [...new Set(sz.sizes.filter((s) => s.pipe).map((s) => `${s.count > 1 ? '2 × ' : ''}${pipeLabel(s.pipe!)}`))];
       rows.push(['Pipes (Snap Ø)', pipes.length ? pipes.join(', ') : 'none in this range']);
@@ -132,11 +132,11 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
         <Row label="Vent size (Fb locked)">
           <select
             value={V.sizing}
-            title="Fb stays as set either way. As set: build the vent with its area and length. Auto: any vent with the same tuning (VituixCAD's Fb locked), from the max air velocity down to the ideal one (Rules); pick it with the Vent size slider in Free parameters. Needs the air velocity: the vent model or VmaxR."
+            title="Fb stays as set either way. As set: build the vent with its area and length. Free: any vent with the same tuning (VituixCAD's Fb locked), from the max air velocity down to the ideal one (Rules); pick it with the Vent size slider in Free parameters. Needs the air velocity: the vent model or VmaxR."
             onChange={(e) => setVent({ sizing: e.target.value as VentSpec['sizing'] })}
           >
             <option value="fixed">as set</option>
-            <option value="auto">auto</option>
+            <option value="free">free</option>
           </select>
         </Row>
       </div>
@@ -152,7 +152,7 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
 }
 
 /**
- * What needs action for the vent's air velocity (choose the driver database, type VmaxR, why auto fell back) and
+ * What needs action for the vent's air velocity (choose the driver database, type VmaxR, why a free size fell back) and
  * what can't be tried. Shown inside the Vent section, and under its header while it is folded.
  */
 export function VentPrompts({ project: p, linked, ventModel: vm }: Pick<Props, 'project' | 'linked' | 'ventModel'>) {

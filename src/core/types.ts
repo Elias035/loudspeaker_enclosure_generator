@@ -165,10 +165,10 @@ export interface VentSpec {
   /** The linked file's acoustic content (everything but the input level), to tell when VmaxR goes out of date. */
   fileSig?: string;
   /**
-   * 'fixed': build the vent as set (area, length). 'auto': any vent size with the same tuning (VituixCAD's model):
+   * 'fixed': build the vent as set (area, length). 'free': any vent size with the same tuning (VituixCAD's model):
    * from the max air velocity to the ideal one (rules), picked by the Vent size slider. See docs/VENT_REQUIREMENTS.md.
    */
-  sizing: 'fixed' | 'auto';
+  sizing: 'fixed' | 'free';
   /** VituixCAD's VmaxR at max input for the vent as set, with what it was read for (typed in). */
   velocityRef?: VelocityRef;
   /**
@@ -176,7 +176,7 @@ export interface VentSpec {
    * Takes the place of velocityRef while it matches the vent as set. See docs/VENT_REQUIREMENTS.md §2.
    */
   model?: VentModel;
-  /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size auto only. */
+  /** Round vent: standard pipes only (see pipes.ts), with the pipe's own wall. Vent size free only. */
   snapRound?: boolean;
   /**
    * Flare radius, mm, both ends: a quarter-round on the edge of the opening at the face of the panel the vent is mounted

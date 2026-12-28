@@ -21,7 +21,7 @@ it('searches a wide-open bass reflex project quickly', { timeout: 60000 }, () =>
     arrangement: 'auto' as const,
     maxAspect: 4,
     endCorrection: 0.732,
-    sizing: 'auto' as const,
+    sizing: 'free' as const,
     fb: 21.15,
     inputV: 56.5,
     fileSig: 'x',

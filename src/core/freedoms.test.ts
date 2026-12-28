@@ -28,7 +28,7 @@ const base = (vent: Partial<VentSpec> = {}, extra: Partial<Project> = {}): Proje
       endCorrection: 0.732,
       shape: 'round',
       location: 'auto',
-      sizing: 'auto',
+      sizing: 'free',
       velocityRef: { vmax: 25.1, areaCm2: 64, length: 156, count: 1, netVolumeL: 90 },
       ...vent,
     },
@@ -226,7 +226,7 @@ describe('free parameters', () => {
     }
   });
 
-  it('vent size: a slider over the auto range, or a button per pipe; fixed when as set', () => {
+  it('vent size: a slider over the free range, or a button per pipe; fixed when as set', () => {
     const cont = dof(base()).get('ventSize')!.status;
     expect(cont.kind).toBe('free');
     if (cont.kind === 'free') {

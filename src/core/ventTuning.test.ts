@@ -95,10 +95,10 @@ describe('air velocity', () => {
     expect(velocityState(typed)).toMatchObject({ kind: 'ok', source: 'typed', vmax: 25.1 });
   });
 
-  it('auto vent size uses the counted velocity', () => {
+  it('a free vent size uses the counted velocity', () => {
     const p = modelled();
-    const on = ventSizing({ ...p, vent: { ...p.vent, sizing: 'auto' } });
-    const off = ventSizing({ ...p, vent: { ...p.vent, sizing: 'auto' }, rules: { ventVelocityInBand: 0 } });
+    const on = ventSizing({ ...p, vent: { ...p.vent, sizing: 'free' } });
+    const off = ventSizing({ ...p, vent: { ...p.vent, sizing: 'free' }, rules: { ventVelocityInBand: 0 } });
     expect(on.range!.lo).toBeLessThan(off.range!.lo);
   });
 
@@ -119,10 +119,10 @@ describe('vent sizing', () => {
   });
 
   it('auto: from the max air velocity to the ideal one (rules), same tuning, largest first', () => {
-    const p = base({ ...ref(25.1), sizing: 'auto' });
+    const p = base({ ...ref(25.1), sizing: 'free' });
     const s = ventSizing(p);
     const K = tuningK(p.vent);
-    expect(s.mode).toBe('auto');
+    expect(s.mode).toBe('free');
     expect(s.range!.lo).toBeCloseTo((25.1 * 64) / 40, 9);
     expect(s.range!.hi).toBeCloseTo((25.1 * 64) / 17.2, 9);
     expect(s.sizes.length).toBe(5);
@@ -169,13 +169,13 @@ describe('vent sizing', () => {
   });
 
   it('auto falls back to the vent as set without VmaxR', () => {
-    const noRef = ventSizing(base({ sizing: 'auto' }));
+    const noRef = ventSizing(base({ sizing: 'free' }));
     expect(noRef.mode).toBe('fixed');
     expect(noRef.notes[0]).toMatch(/needs VmaxR/);
   });
 
   it('auto in the solver: every design is on the velocity range', () => {
-    const p = base({ ...ref(25.1), sizing: 'auto' });
+    const p = base({ ...ref(25.1), sizing: 'free' });
     const res = feasibleSet(p);
     expect(res.points.length).toBeGreaterThan(0);
     for (const pt of res.points) {

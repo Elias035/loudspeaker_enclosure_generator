@@ -35,7 +35,7 @@ Nothing to install: it runs in your browser.
    **Choose VituixCAD_Drivers.txt…** once and pick `C:\Users\Public\Documents\VituixCAD\Enclosure\VituixCAD_Drivers.txt`:
    the app then computes the vent's air velocity itself, and by default counts velocity below f3 less (Rules). For
    files it can't simulate (filters, passive parts, isobaric), copy **VmaxR** from VituixCAD's info panel instead.
-   Set **Vent size: auto**. Any vent with the same Fb
+   Set **Vent size: free**. Any vent with the same Fb
    from 40 m/s down to 17.2 m/s (Rules) can then be picked with the Vent size slider, which shows the air
    velocity and vent resonance as hints; the Design card says what to enter in VituixCAD. See [docs/VENT_REQUIREMENTS.md](docs/VENT_REQUIREMENTS.md).
 6. In the **Constraints** card, set constraints for what you have decided: Width, Height and Depth each `=` a value,

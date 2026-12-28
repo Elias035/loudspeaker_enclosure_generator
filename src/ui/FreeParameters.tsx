@@ -154,7 +154,7 @@ function FreedomRow({ f, vent, pick, project, onProjectChange, onBox, onVentPick
         </span>
       );
   }
-  if (f.key === 'ventSize' && project.vent.shape === 'round' && ventSizing(project).mode === 'auto')
+  if (f.key === 'ventSize' && project.vent.shape === 'round' && ventSizing(project).mode === 'free')
     control = (
       <span className="withsnap">
         {control}
@@ -191,7 +191,7 @@ function SizeDetail({ vent: v, project: p }: { vent: VentPlacement; project: Pro
   );
 }
 
-/** Snap Ø, next to the Vent size control (round vents of auto size): the slider becomes one button per standard pipe. */
+/** Snap Ø, next to the Vent size control (round vents of free size): the slider becomes one button per standard pipe. */
 function SnapToggle({ project: p, onProjectChange }: { project: Project; onProjectChange: (p: Project) => void }) {
   const pipes = pipesOf(p);
   const range = pipes.length ? ` (Ø${pipes[0].od}…${pipes[pipes.length - 1].od})` : '';

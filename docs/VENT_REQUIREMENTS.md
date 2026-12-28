@@ -84,7 +84,7 @@ output is already falling and little is played. With the rule on, velocity at f 
 
 **Range.** Below **Vent air velocity (ideal)** (Rules; default 17.2 m/s, VituixCAD's turbulence warning
 threshold, 5 % of c) a vent is practically free of noise and compression, so a larger vent gains nothing: it sets
-the largest auto size. **Vent air velocity (max)** (Rules; default 40 m/s, the top of the PA range) sets the
+the largest free size. **Vent air velocity (max)** (Rules; default 40 m/s, the top of the PA range) sets the
 smallest (section 5).
 
 **Scaling laws** (VituixCAD's model is linear):
@@ -184,11 +184,11 @@ both counts have the same velocity and the same f₁ (f₁ = c / (2·K·S)), but
 **Vent size: as set.** The solver builds the vent as set (each count with its length on the curve), whatever its
 velocity; the hints say what it suits.
 
-**Vent size (Fb locked): auto.** This needs the velocity (the vent model or VmaxR; with the in-band rule, the counted velocity); without it the app uses the vent as set and says why. The
-solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on the curve, and keeps the largest
+**Vent size (Fb locked): free.** This needs the velocity (the vent model or VmaxR; with the in-band rule, the counted velocity); without it the app uses the vent as set and says why. The
+solver tries 5 areas, log-spaced from S_hi down to S_lo, each with the length on the curve, and starts with the largest
 that fits in each box. With count `auto` it tries 1 and 2 vents.
 
-**Snap Ø.** Real round vents are usually drain pipes, so with Shape round and Vent size auto the
+**Snap Ø.** Real round vents are usually drain pipes, so with Shape round and Vent size free the
 sizes can be limited to standard pipes (Free parameters card: *Snap Ø* next to the Vent
 size slider). The default pipes are
 in [src/core/pipes.ts](../src/core/pipes.ts): PP "HT" soil and waste pipe, EN 1451-1, Ø32 × 1.8 …
@@ -226,14 +226,14 @@ the vent goes as near that height as it fits, on the centre line first; off the 
 good, on the left unless Right is ticked. Neither ever changes which vent fits.
 
 **Outputs.**
-- Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the auto range (area,
-  length, velocity, f₁). Always visible: why auto fell back. The vent as set is in the file's details (linked) or
+- Enclosure card, *Vent → details*: the vent model's peak, in-band velocity and f3; the free range (area,
+  length, velocity, f₁). Always visible: why a free size fell back. The vent as set is in the file's details (linked) or
   the fields above it.
 - Free parameters, under Vent size: `17.2 m/s peak (quiet) | f₁ 529 Hz`; `in band` instead of `peak` when the vent
   model counts velocity below f3 less.
 - Design card, Vent table: location, section, area, length (with flared ends, the overall length to build, panel face to inner lip,
-  and `incl. flares, 2 × r mm`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when auto
-  picked a different size or count, under that a
+  and `incl. flares, 2 × r mm`); under it a `▸ details` fold with the stroke and the jet hint (section 7); when the built vent
+  has another size or count than the vent as set, under that a
   `▸ equivalents in VituixCAD (to get same Fb and air velocity)` fold: Vents `1`, Area `93.4 cm²`, Length `24.4 cm`
   (the straight, sharp-ended tube, whatever the ends). Enter those in VituixCAD to confirm the response and VmaxR.
 - Saved designs, compare table: a *Vent air velocity / resonance* row.
@@ -339,7 +339,7 @@ Displacement is the U's outside volume; the inner end has the panel in front of 
 **Principle.** As for rounded ends (section 6): a bend makes the air's path count for less than its centreline length,
 so a folded vent is built longer, keeping the .vxe's L_eff = L + k·D₁; Fb and f₁ stay as VituixCAD predicts. One sharp
 90° corner in a 40 mm channel counts 17.7 mm short, one 180° turn around an 18 mm divider 36.5 mm: uncompensated, on
-the example's largest auto vent (93.4 cm² × 244 mm, as a 40 × 233.5 mm channel) Fb would rise 2.7 % and 5.6 %.
+the example's largest free vent (93.4 cm² × 244 mm, as a 40 × 233.5 mm channel) Fb would rise 2.7 % and 5.6 %.
 
 **Length to build.** **L_cl = L_curve + (rounded ends, section 6) − Σ ΔL_bend**. L_cl is the centreline through the
 corner points, from the outer face of the panel the vent is mounted in to the plane of the inner opening. The corner
@@ -388,4 +388,4 @@ compression and noise at high level than VituixCAD shows)`.
 - c is fixed at 343 m/s (20 °C).
 - A size range that is very narrow is tried as one size. The 5 sizes are a search resolution, not a rule.
 - Two vents make the solver much slower: on the example, count 2 or auto takes about 2.5 s, against 0.35 s for one
-  vent. The cost is the search for a pair of spots on the baffle (front vents), with or without auto sizing.
+  vent. The cost is the search for a pair of spots on the baffle (front vents), with a free size or not.

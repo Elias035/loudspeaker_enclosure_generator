@@ -53,7 +53,7 @@ export const ventPerformance = (pl: VentPlacement): string =>
 
 /**
  * The placed vent as VituixCAD takes it (number of vents, area per vent, length in cm: the straight, sharp-ended tube
- * with the same effective length), when it differs from the vent as set (auto size, or another count), else null.
+ * with the same effective length), when it differs from the vent as set (free size, or another count), else null.
  */
 export function vituixcadVent(pl: VentPlacement, spec: VentSpec): { count: number; areaCm2: number; lengthCm: number } | null {
   const count = pl.centres.length;
