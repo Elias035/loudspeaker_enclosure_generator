@@ -6,7 +6,7 @@ Ideas we want later. Not planned or scheduled; kept here so they stay out of the
 - Horizontal driver offset. Keep the layout maths general enough to add it.
   - Work in progress
 ## Vents
-Background for all of these: [VENT_RULES_PLAN.md](VENT_RULES_PLAN.md) and [../VENT_RESEARCH.md](../VENT_RESEARCH.md).
+Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) and [../VENT_RESEARCH.md](../VENT_RESEARCH.md).
 
 - Allow a driver to partly invade the vent back hard minimum. A driver is a smaller obstacle than a panel, so treating
   it like one (1 × D_eq) is conservative; a partial overlap of the vent's footprint, or a driver narrower than the vent,

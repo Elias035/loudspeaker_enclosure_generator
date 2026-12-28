@@ -8,7 +8,7 @@ are in [calc/folded_vent/](calc/folded_vent/). Date: 2026-12-14.
 
 VituixCAD models a vent as a straight tube: Map = ρ·(L + k·D₁)/S. The app builds what the .vxe describes, and where the
 built vent differs it changes the physical length so the .vxe's effective length L_eff = L + k·D₁ is kept (the
-principle of [VENT_RULES_PLAN.md](plans/VENT_RULES_PLAN.md) §0). A folded vent differs in its bends. So for each bend
+principle of [VENT_REQUIREMENTS.md](VENT_REQUIREMENTS.md) §6). A folded vent differs in its bends. So for each bend
 the app needs
 
   **ΔL = (effective length of the bent vent) − (its centreline length)**
