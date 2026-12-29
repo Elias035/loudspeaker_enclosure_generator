@@ -87,8 +87,9 @@
         "mode": "smallest"
       },
       "d": {
-        "on": false,
-        "mode": "smallest"
+        "on": true,
+        "mode": "value",
+        "value": 500
       }
     },
     "constraints": [],

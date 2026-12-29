@@ -77,12 +77,12 @@
       "gap": 10,
       "marginTop": 30,
       "marginBottom": 30,
-      "marginSide": 20,
+      "marginSide": 5,
       "offsetX": 0,
       "align": "auto"
     },
     "clearances": {
-      "basket": 0
+      "basket": 5
     },
     "bracing": {
       "mode": "percent",
@@ -91,7 +91,8 @@
     "dimConstraints": {
       "w": {
         "on": true,
-        "mode": "smallest"
+        "mode": "value",
+        "value": 180
       },
       "h": {
         "on": false,

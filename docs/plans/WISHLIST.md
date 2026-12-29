@@ -40,6 +40,3 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
   the first render and on every change: a heavy project or a very small Search step freezes the page. One project took
   40 s and the app didn't open (since sped up to about 3 s; `src/core/searchSpeed.test.ts` guards it). Folded vents made
   searches with no fixed dimension slower again: more boxes have a vent that fits, and each tries more vents.
-
-## Examples
-Instead of a single example file make the 'reset to example' open a set of options, each showcasing various features. At least folded vents and slots should be included. Still keep the current 2 x RS270 as the default example.

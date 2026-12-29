@@ -15,8 +15,8 @@ Nothing to install: it runs in your browser.
 - **Your data stays in your browser**, on your computer. Nothing is uploaded. Clearing the
   browser's site data deletes your designs, so use **Export JSON** now and then as a backup. **Import
   JSON** brings a backup back, or opens a project on another computer.
-- **Examples:** **Open example…** in the top bar opens a ready-made project: a pipe vent with bends, a slot vent and
-  others. It replaces the current inputs; saved designs stay.
+- **Examples:** **Open example…** in the top bar opens a ready-made project, such as a subwoofer with a bent
+  pipe vent. It replaces the current inputs; saved designs stay.
 - **Drivers:** add them by hand, or use *Import from datasheet*: give an AI the datasheet and the
   copied instructions, then open the file it writes.
 

@@ -1,7 +1,6 @@
 import type { Project, VentSpec } from './types';
 import rs270 from './examples/rs270-3way.json';
 import mx15 from './examples/mx15-sub.json';
-import rs225 from './examples/rs225-2way.json';
 import nd105 from './examples/nd105-compact.json';
 import driverDb from './examples/VituixCAD_Drivers.txt?raw';
 
@@ -41,14 +40,8 @@ export const EXAMPLES: Example[] = [
   {
     id: 'mx15-sub',
     title: '15″ subwoofer, MX15-22',
-    shows: 'Pipe vent with bends: a U-turn or 90°, depending on the height',
+    shows: 'Front pipe vent with a 90° bend, fixed depth',
     project: projectOf(mx15),
-  },
-  {
-    id: 'rs225-2way',
-    title: '2-way, RS225-8 + AMT3-4',
-    shows: 'Slot vent, straight or folded; rectangular tweeter',
-    project: projectOf(rs225),
   },
   {
     id: 'nd105-compact',

@@ -43,6 +43,13 @@ describe.each(EXAMPLES)('example: $title', ({ project }) => {
   });
 });
 
+it('the examples show what their descriptions say', () => {
+  const vent = (id: string) => opensOn(EXAMPLES.find((e) => e.id === id)!.project())!.vent!;
+  expect(vent('rs270-3way')).toMatchObject({ location: 'front', section: { kind: 'rect' }, flares: { outer: 18 } });
+  expect(vent('mx15-sub')).toMatchObject({ location: 'front', pipe: { od: 160 }, fold: { angle: 90 } });
+  expect(vent('nd105-compact')).toMatchObject({ location: 'rear', section: { kind: 'round' } });
+});
+
 it('the default example has Power to Re = Eg² / total Re (2 × RS270-4 in series: 7.8 Ω)', () => {
   const v = parseVxe(EXAMPLE_VXES[sampleProject().basis!.file]);
   expect(v.pg).toBe(50);
