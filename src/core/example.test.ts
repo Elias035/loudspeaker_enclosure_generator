@@ -1,25 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLE_DRIVER_DB, EXAMPLE_VXE, sampleProject } from './sample';
+import { EXAMPLE_DRIVER_DB, EXAMPLE_VXES, EXAMPLES, sampleProject } from './sample';
 import { parseDriverDb } from './driverDb';
-import { applyVxe, parseVxe, ventModelFor, vxeIssue } from './vxeFile';
+import { applyVxe, driverMatches, parseVxe, ventModelFor, vxeIssue } from './vxeFile';
+import { exactSolve, feasibleSet } from './solver';
+import { constraintSteps } from './constraints';
+import { keptOrNearest } from './freedoms';
+import type { Dims, Project } from './types';
 
-describe('built-in example files', () => {
-  const p = sampleProject();
-  const v = parseVxe(EXAMPLE_VXE.text);
+/** The design an example opens on: the first one its constraints keep, as the app selects it. */
+function opensOn(p: Project) {
+  const result = feasibleSet(p);
+  const { i } = keptOrNearest({ result, steps: constraintSteps(result.points, p) }, undefined);
+  if (i === null) return null;
+  const given: Partial<Dims> = { ...result.points[i].ext };
+  delete given[result.solvedDim];
+  return exactSolve(p, given);
+}
 
-  it('are the files the example is linked to, and change nothing when read', () => {
-    expect(p.basis).toEqual({ file: EXAMPLE_VXE.file, linked: true });
+describe.each(EXAMPLES)('example: $title', ({ project }) => {
+  const p = project();
+  const v = parseVxe(EXAMPLE_VXES[p.basis!.file]);
+
+  it('is linked to its built-in file, which changes nothing when read', () => {
+    expect(p.basis!.linked).toBe(true);
     expect(vxeIssue(v)).toBeNull();
     expect(applyVxe(p, v)).toEqual(p);
+    expect(driverMatches(p.drivers, v)).toBe(true);
   });
 
-  it('give the vent model the example stores', () => {
-    const r = ventModelFor(v, parseDriverDb(EXAMPLE_DRIVER_DB.text));
-    expect(r).toEqual({ model: p.vent.model });
+  it('stores the vent model the built-in files give', () => {
+    if (!v.vent) expect(p.vent.model).toBeUndefined();
+    else expect(ventModelFor(v, parseDriverDb(EXAMPLE_DRIVER_DB.text))).toEqual({ model: p.vent.model });
   });
 
-  it('have Power to Re = Eg² / total Re (2 × RS270-4 in series: 7.8 Ω)', () => {
-    expect(v.pg).toBe(50);
-    expect(v.eg! ** 2 / v.pg!).toBeCloseTo(2 * 3.9, 2);
+  it('opens on a design that fits, quickly', () => {
+    const t0 = performance.now();
+    const e = opensOn(p);
+    expect(performance.now() - t0).toBeLessThan(5000);
+    expect(e).not.toBeNull();
+    expect(e!.violations).toEqual([]);
+    expect(e!.ventIssues).toEqual([]);
   });
+});
+
+it('the default example has Power to Re = Eg² / total Re (2 × RS270-4 in series: 7.8 Ω)', () => {
+  const v = parseVxe(EXAMPLE_VXES[sampleProject().basis!.file]);
+  expect(v.pg).toBe(50);
+  expect(v.eg! ** 2 / v.pg!).toBeCloseTo(2 * 3.9, 2);
+});
+
+it('no two examples share an id, and every built-in .vxe is used', () => {
+  expect(new Set(EXAMPLES.map((e) => e.id)).size).toBe(EXAMPLES.length);
+  expect(Object.keys(EXAMPLE_VXES).sort()).toEqual([...new Set(EXAMPLES.map((e) => e.project().basis!.file))].sort());
 });

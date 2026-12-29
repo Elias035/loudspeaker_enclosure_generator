@@ -1,0 +1,104 @@
+{
+  "version": 21,
+  "project": {
+    "name": "15in subwoofer MX15-22",
+    "enclosure": "bassReflex",
+    "vent": {
+      "shape": "round",
+      "areaCm2": 93.0461504043469,
+      "length": 345.45710750803465,
+      "flangeGap": 10,
+      "count": 1,
+      "location": "auto",
+      "arrangement": "auto",
+      "maxAspect": 1,
+      "endCorrection": 0.732,
+      "sizing": "free",
+      "refCount": 1,
+      "fileSig": "DrvManufacturer=Dayton Audio|DrvModel=MX15-22|cmbDriverCount=1 driver|chkIsobaric=False|chkIsobaricSeries=False|txtMme=0|optDriverSeries=True|optDriverParallel=False|optDriverConn22=False|optDriverConn33=False|txtDrvName=Dayton Audio MX15-22|cmbEnclosureType=Bass reflex|txtBoxRVb=100|txtBoxRQa=25|txtBoxRQl=15|txtBoxRFb=25|chkBoxRFb=True|txtVentRLen=34.545710750803465|txtVentRDia=10.884394249575404|txtVentRArea=93.0461504043469|chkVentRArea=True|txtVentRQp=80|txtVentRNbr=1|txtEndCorR=0.732|chkHP=False|cmbHP=2nd order|txtHPFreq=10|txtHPOrd=2|txtHPQ=0.71|chkLP=False|cmbLP=2nd order|txtLPFreq=1000|txtLPOrd=2|txtLPQ=0.71|chkSLP=False|txtSLPGain=6|txtSLPFreq=40|txtSLPQ=0.71|txtSLPOrd=2|chkSHP=False|txtSHPGain=-3|txtSHPFreq=200|txtSHPQ=0.71|txtSHPOrd=2|chkPEQ1=False|txtPEQ1Gain=6|txtPEQ1Freq=30|txtPEQ1Q=1|chkPEQ2=False|txtPEQ2Gain=-3|txtPEQ2Freq=150|txtPEQ2Q=1|chkLT=False|txtLTfo=50|txtLTQo=0.5|txtLTfp=30|txtLTQp=0.707|chkLTtrack=False|chkCs=False|txtCs=470|chkLs=False|txtLs=2.2|txtRs=0|chkCp=False|txtCp=22|chkLp=False|txtLp=15|chkRp=False|txtRp=6.8",
+      "fb": 25,
+      "inputV": 56.498,
+      "model": {
+        "driverName": "Dayton Audio MX15-22",
+        "ts": {
+          "re": 3.99,
+          "bl": 20.6,
+          "sd": 819.8,
+          "mms": 348,
+          "cms": 0.1538,
+          "rms": 10.735
+        },
+        "count": 1,
+        "wiring": "series",
+        "mmeG": 0,
+        "rsOhm": 0,
+        "fb": 25,
+        "qa": 25,
+        "ql": 15,
+        "qp": 80,
+        "areaCm2": 93.0461504043469,
+        "length": 345.45710750803465,
+        "ventCount": 1,
+        "endCorrection": 0.732,
+        "netVolumeL": 100,
+        "inputV": 56.498,
+        "fileSig": "DrvManufacturer=Dayton Audio|DrvModel=MX15-22|cmbDriverCount=1 driver|chkIsobaric=False|chkIsobaricSeries=False|txtMme=0|optDriverSeries=True|optDriverParallel=False|optDriverConn22=False|optDriverConn33=False|txtDrvName=Dayton Audio MX15-22|cmbEnclosureType=Bass reflex|txtBoxRVb=100|txtBoxRQa=25|txtBoxRQl=15|txtBoxRFb=25|chkBoxRFb=True|txtVentRLen=34.545710750803465|txtVentRDia=10.884394249575404|txtVentRArea=93.0461504043469|chkVentRArea=True|txtVentRQp=80|txtVentRNbr=1|txtEndCorR=0.732|chkHP=False|cmbHP=2nd order|txtHPFreq=10|txtHPOrd=2|txtHPQ=0.71|chkLP=False|cmbLP=2nd order|txtLPFreq=1000|txtLPOrd=2|txtLPQ=0.71|chkSLP=False|txtSLPGain=6|txtSLPFreq=40|txtSLPQ=0.71|txtSLPOrd=2|chkSHP=False|txtSHPGain=-3|txtSHPFreq=200|txtSHPQ=0.71|txtSHPOrd=2|chkPEQ1=False|txtPEQ1Gain=6|txtPEQ1Freq=30|txtPEQ1Q=1|chkPEQ2=False|txtPEQ2Gain=-3|txtPEQ2Freq=150|txtPEQ2Q=1|chkLT=False|txtLTfo=50|txtLTQo=0.5|txtLTfp=30|txtLTQp=0.707|chkLTtrack=False|chkCs=False|txtCs=470|chkLs=False|txtLs=2.2|txtRs=0|chkCp=False|txtCp=22|chkLp=False|txtLp=15|chkRp=False|txtRp=6.8"
+      }
+    },
+    "netVolumeL": 100,
+    "drivers": [
+      {
+        "id": "vbdhcfcy",
+        "name": "Dayton Audio MX15-22",
+        "shape": "cone",
+        "mountDepth": 221,
+        "flangeDia": 391.7,
+        "cutoutDia": 357,
+        "basketDia": 356,
+        "magnetDia": 180,
+        "magnetDepth": 88
+      }
+    ],
+    "material": {
+      "panel": 18
+    },
+    "layout": {
+      "gap": 10,
+      "marginTop": 30,
+      "marginBottom": 30,
+      "marginSide": 20,
+      "offsetX": 0,
+      "align": "top"
+    },
+    "clearances": {
+      "basket": 0
+    },
+    "bracing": {
+      "mode": "percent",
+      "value": 5
+    },
+    "dimConstraints": {
+      "w": {
+        "on": true,
+        "mode": "smallest"
+      },
+      "h": {
+        "on": false,
+        "mode": "smallest"
+      },
+      "d": {
+        "on": false,
+        "mode": "smallest"
+      }
+    },
+    "constraints": [],
+    "symmetric": true,
+    "basis": {
+      "file": "Dayton Audio MX15-22 Bass reflex.vxe",
+      "linked": true
+    },
+    "rules": {}
+  },
+  "saved": [],
+  "viewing": null
+}

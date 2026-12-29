@@ -123,6 +123,22 @@ textarea.paste::placeholder { color: #6e6e6e; font-family: system-ui, sans-serif
 .projectlabel { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
 .row.tight { margin-top: 0; }
 
+/* Open example… */
+dialog.examples {
+  width: min(480px, calc(100vw - 32px)); padding: 0; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+}
+dialog.examples::backdrop { background: var(--page); opacity: 0.7; }
+dialog.examples .body { padding: 12px 14px; }
+dialog.examples .head { display: flex; align-items: center; justify-content: space-between; }
+dialog.examples h2 { margin: 0; }
+dialog.examples ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+button.example {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 7px 10px;
+  text-align: left; white-space: normal;
+}
+button.example > :last-child { grid-column: 1 / -1; }
+
 /* Collapsible sections */
 details.collapsible { margin-top: 10px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
 details.collapsible > summary {

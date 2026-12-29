@@ -144,11 +144,13 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
   grid of small dots.
 - Text fields that have a matching action submit on **Enter** (design name → Save).
 - Buttons in the top bar carry a tooltip explaining what they do and what they replace.
-- Top bar: Export/Import JSON are grouped at the right. "Reset to example" and "Initialize" are not
+- Top bar: Export/Import JSON are grouped at the right. "Open example…" and "Initialize" are not
   file actions: they sit apart at the far right, after that group, as `button.quiet` (text-only, outline
   on hover). Use `button.quiet` for any secondary action that must not read as part of a
   neighbouring button group.
-- Destructive actions confirm first.
+- Destructive actions confirm first. A choice made in a dialog that says what it replaces needs no second confirmation.
+- Dialogs: a native `<dialog>` opened with `showModal`, closed by Esc, ✕ or a click outside. For choosing among whole
+  things that need a line of explanation each (`Open example…`), not for settings. The button that opens it ends in `…`.
 
 ### Sliders and choosers
 - A slider or chooser in Free parameters **picks a design**; it never changes the project.
@@ -182,7 +184,10 @@ Dark theme only. All colours come from CSS variables in [src/styles.css](../src/
 ## 6. Card-specific decisions
 
 **Top bar** — title, `Name (for export):` field, then Export JSON / Import JSON /
-Reset to example / Initialize, each with a tooltip. Initialize loads the blank template in
+Open example… / Initialize, each with a tooltip. Open example… lists the example projects (`EXAMPLES` in
+`src/core/sample.ts`) in a dialog (`dialog.examples`): `Replaces the current inputs. Saved designs are kept.`, then one
+button per example with its title, net volume at the right, and under them, dimmed, what it shows; a click opens it.
+Initialize loads the blank template in
 `src/core/init.ts` (no drivers or constraints, values empty / auto / 0).
 
 **Drivers** — whole card collapsible to its title. One line per driver: `▸` fold, name,
@@ -217,7 +222,7 @@ them apart, as VituixCAD's Eg and Pg). When no driver name contains the file's d
 visible `p.softwarn`: `no driver like “RS270-4” in the driver list (file is for 2 drivers)`. Dimmed one-line prompts
 with a button: `Reconnect` (browser restarted; the browser wants a click before reading the
 file again), `Choose .vxe…` (no handle to the file here; also after `the example's file, built into the app (it
-follows no file on disk).` when the example's linked file is read from the app's own copy), `Re-open` (browsers
+follows no file on disk).` when an example's linked file is read from the app's own copy), `Re-open` (browsers
 that only read a file once). A file that can't be used goes in the red diagnosis box (`can't use <file> (the last
 values stay):`). Off: standalone, the same values become editable. Then Net volume (not linked), then sections, each with a diagram
 fold. All values have units.
@@ -244,8 +249,8 @@ fold. All values have units.
   name; a linked file sets it).
   Sizing, in the same section under those rows, 14 px apart from them (`.ventsizing`; no heading of its own): when linked, first a `div.filerow`
   line `Driver data (VituixCAD):` · `Choose VituixCAD_Drivers.txt…` (once chosen, a `button.quiet.filebtn`
-  `<file> ▾`; a file button is too wide for the value column, so it isn't a form row; with the example's built-in
-  file, a muted `built-in, the example's driver only` before the choose button). Then
+  `<file> ▾`; a file button is too wide for the value column, so it isn't a form row; with an example's built-in
+  file, a muted `built-in, the examples' drivers only` before the choose button). Then
   VmaxR (VituixCAD) `m/s` (a plain `span.readout` with the computed peak when the vent model applies, else the
   field) · Vent size (Fb locked) (as set / free). Below them, only what needs action, as dimmed notes: prompts
   for the driver database (choose it, `Reconnect`, or `No vent model: <why>. Type VmaxR from VituixCAD.`),
@@ -383,7 +388,7 @@ space behind the deepest driver and at the vent's inner end (thin line with end 
 above; tooltip says which). Its margins, the gap between the views and label offsets are fixed in screen pixels,
 so any box fits 420 × 380 px; in a narrower card the whole drawing shrinks (`svg.baffle.fit`), never overflows.
 
-**Saved designs** — empty on the first visit (the example project has none). Headers aligned with content, extra room between dimensions and
+**Saved designs** — empty on the first visit (the examples have none). Headers aligned with content, extra room between dimensions and
 net volume, no units in the dimensions column. Saved designs are locked: Load opens one
 read-only (the inputs, the dimension picker and the Design card are disabled, the picker is
 dimmed), with a bar above the Design card: `viewing saved design <name> (read-only)` ·

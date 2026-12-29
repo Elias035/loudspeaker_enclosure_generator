@@ -9,7 +9,7 @@ import { loadHandle, saveHandle } from './handleStore';
 /*
  * VituixCAD's driver database (VituixCAD_Drivers.txt), chosen once with the browser's file picker. With the linked
  * .vxe it gives the app's own vent model (src/core/ventModel.ts). Chrome and Edge keep a handle to the file and
- * re-read it whenever the .vxe is read again; other browsers read a chosen file once per session. With the example's
+ * re-read it whenever the .vxe is read again; other browsers read a chosen file once per session. With an example's
  * built-in .vxe, the built-in row for its driver (EXAMPLE_DRIVER_DB) is used unless the chosen database has the driver.
  */
 
@@ -19,7 +19,7 @@ const EXAMPLE_DB: DriverDbStatus = { file: EXAMPLE_DRIVER_DB.file, rows: parseDr
 
 /** The database as last read, or what is needed before it can be read. */
 export type DriverDbStatus =
-  /** `builtIn`: the app's own copy of the example's row. */
+  /** `builtIn`: the app's own copy of the examples' rows. */
   | { file: string; rows: DriverDbRow[]; builtIn?: true }
   | { file: string; problems: string[] }
   /** The browser wants a click before it reads the file again (after a restart). */

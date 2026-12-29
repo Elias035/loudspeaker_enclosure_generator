@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project } from '../core/types';
 import { applyVxe, parseVxe, VxeFileError, vxeIssue, type VxeEnclosure } from '../core/vxeFile';
 import { loadHandle, saveHandle } from './handleStore';
-import { EXAMPLE_VXE } from '../core/sample';
+import { EXAMPLE_VXES } from '../core/sample';
 
 /*
  * The VituixCAD enclosure file (.vxe) the open enclosure is based on, chosen with the browser's file picker.
  * Chrome and Edge keep a handle to the file (in IndexedDB) and re-read it whenever VituixCAD saves it again;
- * other browsers can only read a chosen file once. The example's file is built in (EXAMPLE_VXE): used when no file of
- * its name has been chosen here.
+ * other browsers can only read a chosen file once. The examples' files are built in (EXAMPLE_VXES): used when no file
+ * of that name has been chosen here.
  */
 
 /** Whether this browser can keep following a chosen file. */
@@ -22,7 +22,7 @@ const KEY = 'basis';
 
 /** The linked file as last read, or what is needed before it can be read. */
 export type VxeStatus =
-  /** `once`: read once, not followed. `builtIn`: the app's own copy of the example's file. */
+  /** `once`: read once, not followed. `builtIn`: the app's own copy of an example's file. */
   | { file: string; ok: VxeEnclosure; once: boolean; builtIn: boolean }
   | { file: string; problems: string[] }
   /** The browser wants a click before it reads the file again (after a restart). */
@@ -53,8 +53,8 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
   const [granted, setGranted] = useState(false);
   /** Last-modified time of the version applied, to notice saves. */
   const seen = useRef<number | null>(null);
-  /** Without a handle: the file read once in this session. */
-  const readOnce = useRef<string | null>(null);
+  /** Without a handle: the file read once in this session, kept for when the project links to it again. */
+  const readOnce = useRef<{ file: string; text: string } | null>(null);
   /** A newly chosen file, until it is first applied (the number of vents to build follows it then). */
   const firstImport = useRef<string | null>(null);
 
@@ -114,8 +114,8 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
     }
     if (!ready) return;
     if (!followed) {
-      if (readOnce.current === linkedFile) return;
-      if (linkedFile === EXAMPLE_VXE.file) apply(EXAMPLE_VXE.text, linkedFile, 'builtIn');
+      if (readOnce.current?.file === linkedFile) apply(readOnce.current.text, linkedFile, 'once');
+      else if (linkedFile in EXAMPLE_VXES) apply(EXAMPLE_VXES[linkedFile], linkedFile, 'builtIn');
       else setStatus({ file: linkedFile, needsFile: true });
       return;
     }
@@ -175,9 +175,10 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return;
-      readOnce.current = f.name;
+      const text = await f.text();
+      readOnce.current = { file: f.name, text };
       link(f.name);
-      apply(await f.text(), f.name, 'once');
+      apply(text, f.name, 'once');
     };
     input.click();
   };
@@ -192,7 +193,7 @@ export function useVxeBasis(project: Project, update: (f: (p: Project) => Projec
   const setLinked = (linked: boolean) => {
     if (!basis) return;
     if (!linked) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: false } } : p));
-    else if (handle?.name === basis.file || basis.file === EXAMPLE_VXE.file) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: true } } : p));
+    else if (handle?.name === basis.file || basis.file in EXAMPLE_VXES) update((p) => (p.basis ? { ...p, basis: { ...p.basis, linked: true } } : p));
     else choose();
   };
 

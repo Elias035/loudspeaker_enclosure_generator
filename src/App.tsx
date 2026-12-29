@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DimKey, Dims, FeasiblePoint, Project, VentPick } from './core/types';
 import { exactSolve, feasibleSet, type FeasibleResult } from './core/solver';
-import { sampleProject } from './core/sample';
 import { initProject } from './core/init';
 import { baffleOf } from './core/bounds';
 import { keptOrNearest } from './core/freedoms';
@@ -16,6 +15,7 @@ import { FreeParameters } from './ui/FreeParameters';
 import { DesignDetail } from './ui/DesignDetail';
 import { SavedDesigns } from './ui/SavedDesigns';
 import { TextField } from './ui/TextField';
+import { ExamplePicker } from './ui/ExamplePicker';
 import { useVxeBasis } from './ui/vxeSource';
 import { useVentModel } from './ui/driverDbSource';
 
@@ -97,6 +97,19 @@ export function App() {
     setShift(d.project.layout.shift);
   };
 
+  /** Back to the first design: nothing selected or picked. */
+  const clearSelection = () => {
+    setGiven({});
+    setVentPick(undefined);
+    setShift(undefined);
+  };
+
+  /** Replaces the inputs; the saved designs stay. */
+  const openProject = (p: Project) => {
+    setState((s) => ({ ...s, project: p, viewing: null }));
+    clearSelection();
+  };
+
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -109,9 +122,7 @@ export function App() {
   const importJson = async (file: File) => {
     try {
       setState({ ...parseState(await file.text()), viewing: null });
-      setGiven({});
-      setVentPick(undefined);
-      setShift(undefined);
+      clearSelection();
     } catch (e) {
       alert(`Could not import: ${(e as Error).message}`);
     }
@@ -152,30 +163,12 @@ export function App() {
             }}
           />
         </span>
-        <button
-          className="quiet"
-          title="Replace the current inputs with the example 3-way project. Saved designs are kept."
-          onClick={() => {
-            if (confirm('Replace the current inputs with the example project? Saved designs are kept.')) {
-              setState((s) => ({ ...s, project: sampleProject(), viewing: null }));
-              setGiven({});
-              setVentPick(undefined);
-              setShift(undefined);
-            }
-          }}
-        >
-          Reset to example
-        </button>
+        <ExamplePicker onOpen={openProject} />
         <button
           className="quiet"
           title="Clear the current inputs: no drivers or constraints, every value empty, auto or 0. Saved designs are kept."
           onClick={() => {
-            if (confirm('Clear the current inputs (drivers, constraints and all values)? Saved designs are kept.')) {
-              setState((s) => ({ ...s, project: initProject(), viewing: null }));
-              setGiven({});
-              setVentPick(undefined);
-              setShift(undefined);
-            }
+            if (confirm('Clear the current inputs (drivers, constraints and all values)? Saved designs are kept.')) openProject(initProject());
           }}
         >
           Initialize

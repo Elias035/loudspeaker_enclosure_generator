@@ -90,7 +90,7 @@ export function VentRequirements({ project: p, setVent, linked, ventModel: vm, c
             }`;
             return db && 'builtIn' in db ? (
               <>
-                <span className="muted">built-in, the example's driver only</span>
+                <span className="muted">built-in, the examples' drivers only</span>
                 <button title={title} onClick={vm.choose}>
                   Choose VituixCAD_Drivers.txt…
                 </button>

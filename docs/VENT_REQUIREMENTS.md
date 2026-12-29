@@ -172,7 +172,7 @@ Flare radius (section 6).
 **Vent as set and Number of vents.** The vent as set is VituixCAD's: the linked file's area, length and count, or the
 ones entered by hand. With Number of vents `auto`, hand-entered area and length are for one vent. It fixes the tuning
 constant K. **Number of vents** is what the solver may build: 1, 2 or auto, linked or not. It follows the file
-when a file is first chosen, and stays the user's choice after that. New projects and the example use 1, because
+when a file is first chosen, and stays the user's choice after that. New projects and the examples use 1, because
 2 and auto make the search slow; the form shows a soft warning (⚠) when either is selected.
 - The count as set keeps its own length.
 - Any other count gets its length on the curve, so Fb stays the same.
