@@ -87,7 +87,7 @@
         "mode": "smallest"
       },
       "d": {
-        "on": true,
+        "on": false,
         "mode": "value",
         "value": 500
       }

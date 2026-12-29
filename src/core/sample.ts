@@ -40,7 +40,7 @@ export const EXAMPLES: Example[] = [
   {
     id: 'mx15-sub',
     title: '15″ subwoofer, MX15-22',
-    shows: 'Front pipe vent with a 90° bend, fixed depth',
+    shows: 'Pipe vent with bends: a U-turn or 90°, depending on the height',
     project: projectOf(mx15),
   },
   {

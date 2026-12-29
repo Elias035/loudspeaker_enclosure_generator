@@ -46,7 +46,10 @@ describe.each(EXAMPLES)('example: $title', ({ project }) => {
 it('the examples show what their descriptions say', () => {
   const vent = (id: string) => opensOn(EXAMPLES.find((e) => e.id === id)!.project())!.vent!;
   expect(vent('rs270-3way')).toMatchObject({ location: 'front', section: { kind: 'rect' }, flares: { outer: 18 } });
-  expect(vent('mx15-sub')).toMatchObject({ location: 'front', pipe: { od: 160 }, fold: { angle: 90 } });
+  expect(vent('mx15-sub')).toMatchObject({ location: 'rear', pipe: { od: 160 }, fold: { angle: 180 } });
+  // Taller boxes, by the Height slider: a 90° bend.
+  const mx15 = EXAMPLES.find((e) => e.id === 'mx15-sub')!.project();
+  expect(new Set(feasibleSet(mx15).points.map((pt) => pt.vent?.fold?.angle))).toEqual(new Set([90, 180]));
   expect(vent('nd105-compact')).toMatchObject({ location: 'rear', section: { kind: 'round' } });
 });
 
