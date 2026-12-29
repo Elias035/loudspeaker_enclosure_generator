@@ -19,7 +19,6 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
   - choosing which way leg 2 goes (up, down, left, right); now the solver decides;
   - a single vent's 90° bend turning away from the middle of the box, where a driver blocks the way to the middle: very
     rare (1 of about 12,000 random boxes with a rear vent, none with a front vent);
-  - a rear slot whose leg 2 stops behind the drivers instead of running up the baffle (its volume then depends on the box);
   - flares drawn on a fold's side section (the length includes them already);
   - a turn gap wider than Turn gap (min) by itself when there is room (lower loss); now U-turns are built with exactly that
     gap, so only raising the rule widens it.
