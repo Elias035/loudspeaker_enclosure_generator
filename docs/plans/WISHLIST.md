@@ -15,10 +15,6 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
 - Folded vents: the app bends a vent by 90° or into a U-turn (VENT_REQUIREMENTS §8). Still to do:
   - 45° bends (the tuning rules cover round 45° elbows already), and more bends than a U-turn, for very shallow boxes;
   - two 45° drain bends in place of a 90° one: a wider turn with less loss than a short bend, where a long one doesn't fit;
-  - drain bends as the 87° they are, not 90° (leg 2 leans about 5 mm per 100 mm; the Design card says so);
-  - choosing which way leg 2 goes (up, down, left, right); now the solver decides;
-  - a single vent's 90° bend turning away from the middle of the box, where a driver blocks the way to the middle: very
-    rare (1 of about 12,000 random boxes with a rear vent, none with a front vent);
   - flares drawn on a fold's side section (the length includes them already);
   - a turn gap wider than Turn gap (min) by itself when there is room (lower loss); now U-turns are built with exactly that
     gap, so only raising the rule widens it.
@@ -29,7 +25,6 @@ Background for all of these: [../VENT_REQUIREMENTS.md](../VENT_REQUIREMENTS.md) 
 - Verify a folded vent's Fb by measurement (impedance dip).
 - Verify the jet hint (inner-end jet reaching a panel) by measurement. If it is confirmed, it could also prefer
   positions with more free space than the hard minimum.
-- Slot vents: an end correction for the 2D channel the slot opens into, and support for rounded ends.
 - Long boxes with the vent at one end: the box air's own mass lowers Fb by about 2 % at 10 D long and 8 % at 20 D long
   (3 D wide). Maybe a warning, together with box standing waves.
 - Rounded ends: a computed table for a rounded edge on a thick-walled tube (now the thin-flare table), and computed
