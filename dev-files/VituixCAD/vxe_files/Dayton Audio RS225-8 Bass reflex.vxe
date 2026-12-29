@@ -9,8 +9,8 @@
   <chkIsobaric>False</chkIsobaric>
   <chkIsobaricSeries>False</chkIsobaricSeries>
   <txtMme>0</txtMme>
-  <txtEg>18.028</txtEg>
-  <txtPg>50</txtPg>
+  <txtEg>22.804</txtEg>
+  <txtPg>80</txtPg>
   <optEg>False</optEg>
   <optPg>True</optPg>
   <optDriverSeries>True</optDriverSeries>
@@ -24,9 +24,9 @@
   <txtBoxRVb>50</txtBoxRVb>
   <txtBoxRQa>25</txtBoxRQa>
   <txtBoxRQl>15</txtBoxRQl>
-  <txtBoxRFb>29.10937999999999</txtBoxRFb>
+  <txtBoxRFb>32</txtBoxRFb>
   <chkBoxRFb>True</chkBoxRFb>
-  <txtVentRLen>25.40257740392415</txtVentRLen>
+  <txtVentRLen>20.054162467873255</txtVentRLen>
   <txtVentRDia>7.653039857325812</txtVentRDia>
   <txtVentRArea>46</txtVentRArea>
   <chkVentRArea>True</chkVentRArea>
